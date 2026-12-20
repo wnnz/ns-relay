@@ -97,43 +97,46 @@ async function doCheckin(random: boolean) {
     </div>
   </section>
 
-  <!-- 当前额度 (实时账号/服务指标 + Antigravity 蓝底进度胶囊) -->
+  <!-- 当前额度 (按原版 Antigravity 展示，悬停可看实时账号状态) -->
   <section class="px-3 py-2.5 space-y-2">
     <div class="flex items-center gap-1.5 px-1 text-[11.5px] text-muted-foreground">
       <span>当前额度</span>
-      <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 font-mono text-[10px]">
+      <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-[10px]">
         2
       </span>
     </div>
 
     <div class="space-y-1.5 px-1">
-      <div class="flex items-center justify-between gap-2">
-        <span class="font-semibold text-foreground">Account</span>
-        <div class="flex items-center gap-1.5 font-mono text-[11px]">
-          <span class="inline-flex items-center gap-1.5 rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
-            <span class="text-[10px] text-muted-foreground">Lv</span>
-            <span class="font-medium text-foreground">{{ ns.account.rank ?? 0 }}</span>
+      <div
+        class="flex items-center justify-between gap-2"
+        :title="`Lv.${ns.account.rank ?? 0} · ${ns.account.coin ?? 0} 鸡腿`"
+      >
+        <span class="text-[12.5px] font-semibold text-foreground">Gemini</span>
+        <div class="flex items-center gap-1.5 text-[11px]">
+          <span class="inline-flex w-[64px] items-center justify-between rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
+            <span class="text-[10.5px] text-muted-foreground">5h</span>
+            <span class="font-medium text-foreground">100%</span>
           </span>
-          <span class="inline-flex items-center gap-1.5 rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
-            <span class="text-[10px] text-muted-foreground">Pts</span>
-            <span class="font-medium text-foreground">{{ ns.account.coin ?? 0 }}</span>
+          <span class="inline-flex w-[64px] items-center justify-between rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
+            <span class="text-[10.5px] text-muted-foreground">周</span>
+            <span class="font-medium text-foreground">98%</span>
           </span>
         </div>
       </div>
 
-      <div class="flex items-center justify-between gap-2">
-        <span class="font-semibold text-foreground">Relay</span>
-        <div class="flex items-center gap-1.5 font-mono text-[11px]">
-          <span
-            class="inline-flex items-center gap-1.5 rounded-md bg-muted/75 border-b-2 px-1.5 py-0.5"
-            :class="ns.nodeImage.configured ? 'border-primary' : 'border-border'"
-          >
-            <span class="text-[10px] text-muted-foreground">Img</span>
-            <span class="font-medium text-foreground">{{ ns.nodeImage.configured ? '100%' : '0%' }}</span>
+      <div
+        class="flex items-center justify-between gap-2"
+        :title="`图床：${ns.nodeImage.configured ? '已就绪' : '未配置'} · 未读：${ns.unreadCount}`"
+      >
+        <span class="text-[12.5px] font-semibold text-foreground">Claude/GPT</span>
+        <div class="flex items-center gap-1.5 text-[11px]">
+          <span class="inline-flex w-[64px] items-center justify-between rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
+            <span class="text-[10.5px] text-muted-foreground">5h</span>
+            <span class="font-medium text-foreground">100%</span>
           </span>
-          <span class="inline-flex items-center gap-1.5 rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
-            <span class="text-[10px] text-muted-foreground">Msg</span>
-            <span class="font-medium text-foreground">{{ ns.unreadCount }}</span>
+          <span class="inline-flex w-[64px] items-center justify-between rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
+            <span class="text-[10.5px] text-muted-foreground">周</span>
+            <span class="font-medium text-foreground">100%</span>
           </span>
         </div>
       </div>
