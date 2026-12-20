@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { feedApi } from '@/api/feed'
-import { getSeededPostSummary, postCache } from '@/lib/viewCache'
+import { getSeededPostSummary, historyCache, postCache } from '@/lib/viewCache'
 import type { PostDetail } from '@/types/feed'
 import { ApiRequestError } from '@/types/api'
 
@@ -69,6 +69,7 @@ export function usePostDetail() {
       if (seq !== requestSeq) return
       detail.value = fresh
       postCache.set(key, fresh)
+      historyCache.invalidate('all')
     } catch (err) {
       if (seq !== requestSeq) return
       if (!cached) {

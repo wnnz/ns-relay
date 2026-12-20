@@ -7,9 +7,17 @@ import (
 )
 
 var (
-	reCurlCookieFlag = regexp.MustCompile(`(?i)(?:^|\s)(?:-b|--cookie)\s+['"]([^'"]+)['"]`)
-	reCurlCookieHdr  = regexp.MustCompile(`(?i)-H\s+['"]cookie:\s*([^'"]+)['"]`)
-	reCurlUAHdr      = regexp.MustCompile(`(?i)-H\s+['"]user-agent:\s*([^'"]+)['"]`)
+	reCurlCookieANSI   = regexp.MustCompile(`(?i)(?:^|\s)(?:-b|--cookie)\s+\$'((?:\\.|[^'\\])*)'`)
+	reCurlCookieSingle = regexp.MustCompile(`(?i)(?:^|\s)(?:-b|--cookie)\s+'([^']*)'`)
+	reCurlCookieDouble = regexp.MustCompile(`(?i)(?:^|\s)(?:-b|--cookie)\s+"((?:\\.|[^"\\])*)"`)
+
+	reCurlHdrCookieANSI   = regexp.MustCompile(`(?i)(?:-H|--header)\s+\$'cookie:\s*((?:\\.|[^'\\])*)'`)
+	reCurlHdrCookieSingle = regexp.MustCompile(`(?i)(?:-H|--header)\s+'cookie:\s*([^']*)'`)
+	reCurlHdrCookieDouble = regexp.MustCompile(`(?i)(?:-H|--header)\s+"cookie:\s*((?:\\.|[^"\\])*)"`)
+
+	reCurlUAANSI   = regexp.MustCompile(`(?i)(?:-H|--header)\s+\$'user-agent:\s*((?:\\.|[^'\\])*)'`)
+	reCurlUASingle = regexp.MustCompile(`(?i)(?:-H|--header)\s+'user-agent:\s*([^']*)'`)
+	reCurlUADouble = regexp.MustCompile(`(?i)(?:-H|--header)\s+"user-agent:\s*((?:\\.|[^"\\])*)"`)
 )
 
 // ParseImportedCredentials accepts raw Cookie strings, Cookie headers, or "Copy as cURL" text.
@@ -19,26 +27,30 @@ func ParseImportedCredentials(rawInput, explicitUA string) (Credentials, error) 
 		return Credentials{}, errors.New("输入内容不能为空，请粘贴 Cookie 字符串或 Copy as cURL")
 	}
 
-	// Normalize Windows CMD caret-escaped cURL snippets before matching.
+	// Normalize Windows CMD caret-escaped and Bash line-continued cURL snippets before matching.
 	normalized := strings.ReplaceAll(text, "^\r\n", " ")
 	normalized = strings.ReplaceAll(normalized, "^\n", " ")
 	normalized = strings.ReplaceAll(normalized, "\\\r\n", " ")
 	normalized = strings.ReplaceAll(normalized, "\\\n", " ")
+	normalized = strings.ReplaceAll(normalized, `^\^"`, `\"`)
 	normalized = strings.ReplaceAll(normalized, `^"`, `"`)
+	normalized = strings.ReplaceAll(normalized, `^{`, `{`)
+	normalized = strings.ReplaceAll(normalized, `^}`, `}`)
 
 	cookieStr := ""
 	detectedUA := strings.TrimSpace(explicitUA)
 
-	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(normalized)), "curl ") {
-		if m := reCurlCookieFlag.FindStringSubmatch(normalized); len(m) > 1 {
-			cookieStr = m[1]
-		} else if m := reCurlCookieHdr.FindStringSubmatch(normalized); len(m) > 1 {
-			cookieStr = m[1]
+	isCurl := strings.HasPrefix(strings.ToLower(strings.TrimSpace(normalized)), "curl ")
+	if isCurl {
+		cookieStr = matchQuotedCurlValue(normalized, reCurlCookieANSI, reCurlCookieSingle, reCurlCookieDouble)
+		if cookieStr == "" {
+			cookieStr = matchQuotedCurlValue(normalized, reCurlHdrCookieANSI, reCurlHdrCookieSingle, reCurlHdrCookieDouble)
 		}
 		if detectedUA == "" {
-			if m := reCurlUAHdr.FindStringSubmatch(normalized); len(m) > 1 {
-				detectedUA = strings.TrimSpace(m[1])
-			}
+			detectedUA = strings.TrimSpace(matchQuotedCurlValue(normalized, reCurlUAANSI, reCurlUASingle, reCurlUADouble))
+		}
+		if cookieStr == "" {
+			return Credentials{}, errors.New("未在 cURL 命令中检测到 Cookie 参数 (-b / Cookie 请求头)，请确认已在登录状态下复制")
 		}
 	}
 
@@ -55,6 +67,42 @@ func ParseImportedCredentials(rawInput, explicitUA string) (Credentials, error) 
 		Cookie:    cleaned,
 		UserAgent: detectedUA,
 	}, nil
+}
+
+func matchQuotedCurlValue(s string, ansiRe, singleRe, doubleRe *regexp.Regexp) string {
+	if m := ansiRe.FindStringSubmatch(s); len(m) > 1 {
+		return unescapeShellString(m[1])
+	}
+	if m := singleRe.FindStringSubmatch(s); len(m) > 1 {
+		return m[1]
+	}
+	if m := doubleRe.FindStringSubmatch(s); len(m) > 1 {
+		return unescapeShellString(m[1])
+	}
+	return ""
+}
+
+func unescapeShellString(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); i++ {
+		if s[i] == '\\' && i+1 < len(s) {
+			i++
+			switch s[i] {
+			case 'n':
+				b.WriteByte('\n')
+			case 'r':
+				b.WriteByte('\r')
+			case 't':
+				b.WriteByte('\t')
+			default:
+				b.WriteByte(s[i])
+			}
+			continue
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
 }
 
 // HasAuthCookie checks whether canonical cookie string carries known NodeSeek session keys.

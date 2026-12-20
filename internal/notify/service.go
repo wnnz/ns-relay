@@ -132,9 +132,11 @@ func (s *Service) Update(ctx context.Context, in UpdateInput) (PublicView, error
 		return PublicView{}, err
 	}
 	applyUpdateInput(&cfg, in)
-	meta := map[string]any{"updatedAt": time.Now().UTC().Format(time.RFC3339)}
-	if err := s.vault.SaveJSON(ctx, vault.KeyPushConfig, cfg, meta); err != nil {
-		return PublicView{}, err
+	if s.vault != nil {
+		meta := map[string]any{"updatedAt": time.Now().UTC().Format(time.RFC3339)}
+		if err := s.vault.SaveJSON(ctx, vault.KeyPushConfig, cfg, meta); err != nil {
+			return PublicView{}, err
+		}
 	}
 	return s.toPublicView(ctx, cfg), nil
 }

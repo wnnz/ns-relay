@@ -95,6 +95,9 @@ func (c *Client) SaveAPIKey(ctx context.Context, apiKey string) (ConfigStatus, e
 	if len(apiKey) < 8 {
 		return ConfigStatus{}, errors.New("NodeImage API Key 格式不正确")
 	}
+	if c.vault == nil {
+		return ConfigStatus{}, errors.New("未初始化密钥存储")
+	}
 	now := time.Now().UTC()
 	meta := map[string]any{"updatedAt": now.Format(time.RFC3339)}
 	if err := c.vault.SaveJSON(ctx, vault.KeyNodeImageToken, storedKey{APIKey: apiKey}, meta); err != nil {

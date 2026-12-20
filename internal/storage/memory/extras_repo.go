@@ -70,6 +70,18 @@ func (s *Store) RecordWatchHit(_ context.Context, hit storage.WatchHit) (bool, e
 	return true, nil
 }
 
+func (s *Store) MarkWatchHitNotified(_ context.Context, ruleID, postID int64) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.watchHits {
+		if s.watchHits[i].RuleID == ruleID && s.watchHits[i].PostID == postID {
+			s.watchHits[i].Notified = true
+			break
+		}
+	}
+	return nil
+}
+
 func (s *Store) ListWatchHits(_ context.Context, limit int) ([]storage.WatchHit, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

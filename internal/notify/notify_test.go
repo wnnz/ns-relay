@@ -3,8 +3,11 @@ package notify
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/wnnz/ns-relay/internal/crypto"
@@ -47,5 +50,15 @@ func TestSendWebhookAndBark(t *testing.T) {
 	}
 	if len(received) != 2 {
 		t.Fatalf("expected 2 webhook/bark deliveries, got %d", len(received))
+	}
+
+	urlErr := &url.Error{
+		Op:  "Post",
+		URL: "https://api.telegram.org/bot123456:SUPER_SECRET_TOKEN/sendMessage",
+		Err: errors.New("i/o timeout"),
+	}
+	sanitized := sanitizeTransportError(urlErr)
+	if strings.Contains(sanitized.Error(), "SUPER_SECRET_TOKEN") {
+		t.Fatalf("transport error leaked bot token: %v", sanitized)
 	}
 }

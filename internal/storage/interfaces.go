@@ -9,6 +9,9 @@ import (
 // ErrNotFound indicates a requested record does not exist.
 var ErrNotFound = errors.New("record not found")
 
+// ErrConflict indicates a uniqueness or state precondition conflict.
+var ErrConflict = errors.New("record conflict")
+
 // AdminUser represents an NSRelay gate administrator account.
 type AdminUser struct {
 	ID           int64
@@ -131,6 +134,7 @@ type AuthRepo interface {
 	CreateSession(ctx context.Context, session GateSession) error
 	GetSession(ctx context.Context, tokenHash string) (GateSession, error)
 	DeleteSession(ctx context.Context, tokenHash string) error
+	DeleteOtherSessions(ctx context.Context, userID int64, keepTokenHash string) error
 	DeleteExpiredSessions(ctx context.Context) error
 }
 
@@ -167,6 +171,7 @@ type ExtrasRepo interface {
 	UpdateWatchRule(ctx context.Context, rule WatchRule) (WatchRule, error)
 	DeleteWatchRule(ctx context.Context, id int64) error
 	RecordWatchHit(ctx context.Context, hit WatchHit) (bool, error)
+	MarkWatchHitNotified(ctx context.Context, ruleID, postID int64) error
 	ListWatchHits(ctx context.Context, limit int) ([]WatchHit, error)
 	ListMuteRules(ctx context.Context) ([]MuteRule, error)
 	CreateMuteRule(ctx context.Context, kind, pattern string) (MuteRule, error)

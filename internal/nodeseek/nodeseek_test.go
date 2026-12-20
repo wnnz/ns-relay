@@ -39,6 +39,32 @@ func TestParseImportedCredentials_RawAndCurl(t *testing.T) {
 			wantAuth: true,
 		},
 		{
+			name:     "curl single quotes with embedded json double quotes",
+			raw:      `curl 'https://www.nodeseek.com/' -b 'g_state={"i_l":0}; session=json_sess; pjwt=json_jwt'`,
+			wantSub:  `g_state={"i_l":0}; session=json_sess; pjwt=json_jwt`,
+			wantAuth: true,
+		},
+		{
+			name:     "curl bash ansi-c dollar-single-quote",
+			raw:      `curl 'https://www.nodeseek.com/' -b $'session=ansi_sess; note=\'ok\''`,
+			wantSub:  `session=ansi_sess; note='ok'`,
+			wantAuth: true,
+		},
+		{
+			name: "curl windows cmd caret escaping",
+			raw: "curl ^\"https://www.nodeseek.com/^\" ^\r\n" +
+				"  -H ^\"user-agent: Mozilla/5.0 WinCMD^\" ^\r\n" +
+				"  -b ^\"g_state={^\\^\"i_l^\\^\":0}; session=cmd_sess^\"",
+			wantSub:  `g_state={"i_l":0}; session=cmd_sess`,
+			wantUA:   "Mozilla/5.0 WinCMD",
+			wantAuth: true,
+		},
+		{
+			name:      "curl without cookie must error cleanly",
+			raw:       `curl 'https://www.nodeseek.com/?foo=bar' -H 'accept: text/html'`,
+			expectErr: true,
+		},
+		{
 			name:      "empty input",
 			raw:       "   ",
 			expectErr: true,

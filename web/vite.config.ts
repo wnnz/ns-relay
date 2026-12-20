@@ -23,5 +23,20 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const norm = id.replace(/\\/g, '/')
+          if (!norm.includes('node_modules')) return
+          if (norm.includes('markdown-it') || norm.includes('dompurify')) return 'vendor-markdown'
+          if (norm.includes('reka-ui') || norm.includes('lucide-vue-next') || norm.includes('@floating-ui')) {
+            return 'vendor-ui'
+          }
+          if (norm.includes('/vue/') || norm.includes('vue-router') || norm.includes('pinia') || norm.includes('@vue/')) {
+            return 'vendor-vue'
+          }
+        },
+      },
+    },
   },
 })

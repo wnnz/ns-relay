@@ -23,8 +23,21 @@ const { route, router, ns, breadcrumbTitle, openSearch } = useShellNav()
 const sidebarOpen = ref(true)
 const inspectorOpen = ref(true)
 const scrollDots = [0, 1, 2, 3, 4, 5, 6, 7]
+const activeDot = ref(0)
 const scrollPaneRef = ref<HTMLElement | null>(null)
 const savedScroll = new Map<string, number>()
+
+function updateActiveDot() {
+  const el = scrollPaneRef.value
+  if (!el) return
+  const max = el.scrollHeight - el.clientHeight
+  if (max <= 8) {
+    activeDot.value = 0
+    return
+  }
+  const ratio = Math.min(1, Math.max(0, el.scrollTop / max))
+  activeDot.value = Math.min(7, Math.round(ratio * 7))
+}
 
 watch(
   () => route.fullPath,
@@ -33,7 +46,10 @@ watch(
     if (!el) return
     if (prevPath) savedScroll.set(prevPath, el.scrollTop)
     await nextTick()
-    el.scrollTop = nextPath.startsWith('/post/') ? 0 : (savedScroll.get(nextPath) ?? 0)
+    if (!nextPath.includes('#')) {
+      el.scrollTop = nextPath.startsWith('/post/') ? 0 : (savedScroll.get(nextPath) ?? 0)
+    }
+    updateActiveDot()
   },
 )
 </script>
@@ -146,8 +162,8 @@ watch(
           <span
             v-for="dot in scrollDots"
             :key="dot"
-            class="h-1.5 w-1.5 rounded-full"
-            :class="dot === 5 ? 'bg-foreground/75' : 'bg-border'"
+            class="h-1.5 w-1.5 rounded-full transition-colors"
+            :class="dot === activeDot ? 'bg-foreground/75' : 'bg-border'"
           />
         </div>
 
@@ -160,6 +176,7 @@ watch(
             id="ag-scroll-pane"
             ref="scrollPaneRef"
             class="min-w-0 flex-1 lg:min-h-0 lg:overflow-y-auto ag-thin-scroll"
+            @scroll.passive="updateActiveDot"
           >
             <div :class="inspectorOpen ? 'xl:pr-[324px]' : ''">
               <main class="max-w-[780px] mx-auto w-full px-2.5 pt-1.5 pb-20 md:px-6 md:pt-3 md:pb-6">

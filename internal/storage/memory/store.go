@@ -61,6 +61,9 @@ func (s *Store) CountAdmins(context.Context) (int, error) {
 func (s *Store) CreateAdmin(_ context.Context, username, passwordHash string) (storage.AdminUser, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if len(s.admins) > 0 {
+		return storage.AdminUser{}, storage.ErrConflict
+	}
 	u := storage.AdminUser{
 		ID:           s.nextID,
 		Username:     username,
@@ -130,6 +133,17 @@ func (s *Store) DeleteSession(_ context.Context, tokenHash string) error {
 	return nil
 }
 
+func (s *Store) DeleteOtherSessions(_ context.Context, userID int64, keepTokenHash string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for k, v := range s.sessions {
+		if v.UserID == userID && k != keepTokenHash {
+			delete(s.sessions, k)
+		}
+	}
+	return nil
+}
+
 func (s *Store) DeleteExpiredSessions(context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -149,6 +163,7 @@ func (s *Store) UpsertSecret(_ context.Context, rec storage.SecretRecord) error 
 	cp := make([]byte, len(rec.Ciphertext))
 	copy(cp, rec.Ciphertext)
 	rec.Ciphertext = cp
+	rec.Meta = cloneMeta(rec.Meta)
 	s.secrets[rec.Key] = rec
 	return nil
 }
@@ -160,7 +175,22 @@ func (s *Store) GetSecret(_ context.Context, key string) (storage.SecretRecord, 
 	if !ok {
 		return storage.SecretRecord{}, storage.ErrNotFound
 	}
+	cp := make([]byte, len(rec.Ciphertext))
+	copy(cp, rec.Ciphertext)
+	rec.Ciphertext = cp
+	rec.Meta = cloneMeta(rec.Meta)
 	return rec, nil
+}
+
+func cloneMeta(src map[string]any) map[string]any {
+	if src == nil {
+		return nil
+	}
+	dst := make(map[string]any, len(src))
+	for k, v := range src {
+		dst[k] = v
+	}
+	return dst
 }
 
 func (s *Store) DeleteSecret(_ context.Context, key string) error {

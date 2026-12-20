@@ -71,8 +71,11 @@ func NewRouter(deps Dependencies) http.Handler {
 	userH := &userHandler{ns: deps.NodeSeek, lib: deps.Store}
 	imageH := &imageHandler{client: deps.NodeImage}
 	updateH := &updateHandler{svc: updaterSvc}
+	loginLimiter := newLoginRateLimiter()
 
 	r.Route("/api/v1", func(api chi.Router) {
+		api.Use(sameOriginGuard)
+
 		api.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 			if err := deps.Store.Ping(r.Context()); err != nil {
 				writeError(w, http.StatusServiceUnavailable, "DB_UNAVAILABLE", "数据库连接异常")
@@ -87,8 +90,8 @@ func NewRouter(deps Dependencies) http.Handler {
 
 		// Public gate auth endpoints
 		api.Get("/auth/status", authH.status)
-		api.Post("/auth/setup", authH.setup)
-		api.Post("/auth/login", authH.login)
+		api.Post("/auth/setup", loginLimiter.middleware(authH.setup))
+		api.Post("/auth/login", loginLimiter.middleware(authH.login))
 		api.Post("/auth/logout", authH.logout)
 
 		// Protected NSRelay APIs

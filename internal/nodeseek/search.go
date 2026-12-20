@@ -1,11 +1,13 @@
 package nodeseek
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 )
 
 // Search queries NodeSeek posts by keyword with optional category filtering.
@@ -19,6 +21,17 @@ func (c *Client) Search(ctx context.Context, query, category string, page int) (
 		page = 1
 	}
 
+	cacheKey := fmt.Sprintf("search:%s:%d:%s", cat, page, strings.ToLower(q))
+	v, err := c.cache.Do(cacheKey, 30*time.Second, func() (any, error) {
+		return c.searchUncached(ctx, q, cat, page)
+	})
+	if err != nil {
+		return FeedResult{}, err
+	}
+	return v.(FeedResult), nil
+}
+
+func (c *Client) searchUncached(ctx context.Context, q, cat string, page int) (FeedResult, error) {
 	target := fmt.Sprintf("%s/search?q=%s&page=%d", c.baseURL, url.QueryEscape(q), page)
 	if cat != "all" {
 		target += "&category=" + url.QueryEscape(cat)
@@ -30,7 +43,7 @@ func (c *Client) Search(ctx context.Context, query, category string, page int) (
 		items, hasMore, parseErr := ParseFeedHTML(body, c.baseURL, cat)
 		if parseErr == nil {
 			filtered := filterByCategory(items, cat)
-			if len(filtered) > 0 {
+			if len(filtered) > 0 || (len(items) == 0 && bytes.Contains(body, []byte("post-list"))) {
 				return FeedResult{
 					Category: cat,
 					Page:     page,

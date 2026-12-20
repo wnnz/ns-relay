@@ -3,9 +3,11 @@ package nodeimage
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 )
 
@@ -66,11 +68,15 @@ func (c *Client) ListImages(ctx context.Context) ([]ImageItem, error) {
 
 // DeleteImage removes an uploaded image via DELETE /api/v1/delete/{id}.
 func (c *Client) DeleteImage(ctx context.Context, id string) error {
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return errors.New("图片 ID 不能为空")
+	}
 	apiKey, err := c.resolveAPIKey(ctx)
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, c.apiBase+"/api/v1/delete/"+id, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, c.apiBase+"/api/v1/delete/"+url.PathEscape(id), nil)
 	if err != nil {
 		return err
 	}

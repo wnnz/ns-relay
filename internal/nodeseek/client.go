@@ -85,7 +85,9 @@ func (c *Client) ClearCredentials(ctx context.Context) error {
 	if c.vault == nil {
 		return nil
 	}
-	return c.vault.Delete(ctx, vault.KeyNodeSeekCreds)
+	err := c.vault.Delete(ctx, vault.KeyNodeSeekCreds)
+	c.cache.Clear()
+	return err
 }
 
 // doRequest executes a rate-limited request against upstream with optional credentials and headers.
@@ -116,7 +118,7 @@ func (c *Client) doRequest(ctx context.Context, method, targetURL string, body [
 	}
 	req.Header.Set("User-Agent", ua)
 	req.Header.Set("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8")
-	if strings.HasPrefix(targetURL, c.baseURL) {
+	if isSameOriginURL(req.URL, c.baseURL) {
 		req.Header.Set("Referer", c.baseURL+"/")
 		req.Header.Set("Origin", c.baseURL)
 		if bound && creds.Cookie != "" {
@@ -196,4 +198,15 @@ func isCloudflareChallenge(status int, header http.Header, body []byte) bool {
 	return strings.Contains(snippet, "just a moment") ||
 		strings.Contains(snippet, "cf-browser-verification") ||
 		strings.Contains(snippet, "challenges.cloudflare.com")
+}
+
+func isSameOriginURL(target *url.URL, baseRaw string) bool {
+	if target == nil || baseRaw == "" {
+		return false
+	}
+	base, err := url.Parse(baseRaw)
+	if err != nil || base.Host == "" {
+		return false
+	}
+	return strings.EqualFold(target.Scheme, base.Scheme) && strings.EqualFold(target.Host, base.Host)
 }

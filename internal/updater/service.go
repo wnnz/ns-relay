@@ -161,6 +161,10 @@ func (s *Service) UpdateConfig(ctx context.Context, next Config) (Status, error)
 
 // CheckNow queries GitHub Releases (respecting a 5-min cache unless force is true).
 func (s *Service) CheckNow(ctx context.Context, force bool) (Status, error) {
+	return s.refreshLatest(ctx, force, true)
+}
+
+func (s *Service) refreshLatest(ctx context.Context, force bool, allowSideEffects bool) (Status, error) {
 	s.mu.Lock()
 	if !force && !s.checkedAt.IsZero() && time.Since(s.checkedAt) < 5*time.Minute {
 		s.mu.Unlock()
@@ -181,10 +185,11 @@ func (s *Service) CheckNow(ctx context.Context, force bool) (Status, error) {
 	s.mu.Unlock()
 
 	st := s.Status(ctx)
-	if st.UpdateAvailable && rel != nil {
+	if allowSideEffects && st.UpdateAvailable && rel != nil {
 		s.handleNewRelease(ctx, st.Config, *rel, st.Mode)
+		return s.Status(ctx), nil
 	}
-	return s.Status(ctx), nil
+	return st, nil
 }
 
 func (s *Service) handleNewRelease(ctx context.Context, cfg Config, rel ReleaseInfo, mode string) {
@@ -200,7 +205,8 @@ func (s *Service) handleNewRelease(ctx context.Context, cfg Config, rel ReleaseI
 		}
 	}
 
-	if cfg.AutoApply && (mode == ModeBinary || mode == ModeWebhook) {
+	_, curIsSemver := ParseSemver(s.currentInfo().Version)
+	if cfg.AutoApply && curIsSemver && (mode == ModeBinary || mode == ModeWebhook) {
 		s.mu.Lock()
 		alreadyTried := s.lastAutoTag == rel.Tag
 		if !alreadyTried {

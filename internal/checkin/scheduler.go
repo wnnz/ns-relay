@@ -54,6 +54,7 @@ type Service struct {
 	nowFn    func() time.Time
 
 	mu          sync.Mutex
+	execMu      sync.Mutex
 	retryDate   string
 	retryCount  int
 	lastTryTime time.Time
@@ -174,17 +175,30 @@ func (s *Service) tick(ctx context.Context) {
 		}
 		return
 	}
+	already := strings.Contains(res.Message, "已") || strings.Contains(strings.ToLower(res.Message), "already")
+	if !res.Success && !already {
+		log.Printf("auto-checkin rejected (%s): msg=%s", today, res.Message)
+		if s.notifier != nil {
+			_ = s.notifier.Send(ctx, "checkin", "NSRelay 每日自动签到未成功", res.Message, s.notifier.PublicBaseURL(ctx)+"/settings")
+		}
+		return
+	}
 	log.Printf("auto-checkin completed (%s): success=%v msg=%s gain=%d", today, res.Success, res.Message, res.Gain)
 	if s.notifier != nil {
 		title := "NSRelay 每日自动签到完成"
 		if res.Gain > 0 {
 			title = "NSRelay 每日自动签到 +" + strconv.Itoa(res.Gain) + " 鸡腿"
+		} else if already {
+			title = "NSRelay 今日已签到"
 		}
 		_ = s.notifier.Send(ctx, "checkin", title, res.Message, s.notifier.PublicBaseURL(ctx)+"/settings")
 	}
 }
 
 func (s *Service) execute(ctx context.Context, trigger string, random bool) (nodeseek.CheckinResult, error) {
+	s.execMu.Lock()
+	defer s.execMu.Unlock()
+
 	now := s.nowFn().In(s.loc)
 	today := now.Format("2006-01-02")
 

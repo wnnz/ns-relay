@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -82,16 +83,29 @@ func (h *watchHandler) updateRule(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
 		return
 	}
+	kw := strings.TrimSpace(body.Keywords)
+	if kw == "" {
+		writeError(w, http.StatusBadRequest, "EMPTY_KEYWORDS", "请填写至少一个监控关键词")
+		return
+	}
+	name := strings.TrimSpace(body.Name)
+	if name == "" {
+		name = kw
+	}
 	rule, err := h.repo.UpdateWatchRule(r.Context(), storage.WatchRule{
 		ID:              id,
-		Name:            strings.TrimSpace(body.Name),
+		Name:            name,
 		Category:        nodeseek.NormalizeCategory(body.Category),
-		Keywords:        strings.TrimSpace(body.Keywords),
+		Keywords:        kw,
 		ExcludeKeywords: strings.TrimSpace(body.ExcludeKeywords),
 		Enabled:         body.Enabled,
 	})
 	if err != nil {
-		writeError(w, http.StatusNotFound, "WATCH_NOT_FOUND", "监控规则不存在")
+		if errors.Is(err, storage.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "WATCH_NOT_FOUND", "监控规则不存在")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "WATCH_UPDATE_FAILED", "更新监控规则失败")
 		return
 	}
 	writeJSON(w, http.StatusOK, rule)
@@ -126,7 +140,7 @@ func (h *watchHandler) scanNow(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := h.monitor.ScanOnce(r.Context())
 	if err != nil {
-		writeError(w, http.StatusBadGateway, "WATCH_SCAN_FAILED", err.Error())
+		writeUpstreamError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, res)

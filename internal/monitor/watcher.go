@@ -27,6 +27,7 @@ type Service struct {
 	loc    *time.Location
 
 	mu              sync.Mutex
+	scanMu          sync.Mutex
 	lastHealthDate  string
 	lastExpiryAlert string
 }
@@ -58,6 +59,9 @@ func (s *Service) Start(ctx context.Context) {
 			return
 		case <-time.After(3 * time.Second):
 			s.maybeCheckCookieHealth(ctx)
+			if _, err := s.ScanOnce(ctx); err != nil {
+				log.Printf("initial watch scan error: %v", err)
+			}
 		}
 	}()
 
@@ -77,6 +81,9 @@ func (s *Service) Start(ctx context.Context) {
 
 // ScanOnce checks enabled watch rules against the official RSS feed and pushes new matches.
 func (s *Service) ScanOnce(ctx context.Context) (ScanSummary, error) {
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+
 	rules, err := s.repo.ListWatchRules(ctx)
 	if err != nil {
 		return ScanSummary{}, err
@@ -96,7 +103,10 @@ func (s *Service) ScanOnce(ctx context.Context) (ScanSummary, error) {
 		return ScanSummary{}, err
 	}
 	summary := ScanSummary{ScannedPosts: len(posts)}
-	baseURL := s.notify.PublicBaseURL(ctx)
+	baseURL := ""
+	if s.notify != nil {
+		baseURL = s.notify.PublicBaseURL(ctx)
+	}
 
 	for _, rule := range active {
 		for _, post := range posts {
@@ -109,17 +119,23 @@ func (s *Service) ScanOnce(ctx context.Context) (ScanSummary, error) {
 				Title:    post.Title,
 				Category: post.Category,
 				Author:   post.Author,
-				Notified: true,
+				Notified: false,
 			})
 			if err != nil || !isNew {
 				continue
 			}
 			summary.NewHits++
+			if s.notify == nil {
+				continue
+			}
 			title := fmt.Sprintf("[蹲鸡命中 · %s] %s", rule.Name, post.CategoryName)
 			body := fmt.Sprintf("%s\n作者：%s", post.Title, post.Author)
 			link := fmt.Sprintf("%s/post/%d", baseURL, post.ID)
-			if err := s.notify.Send(ctx, notify.EventKeywordHit, title, body, link); err == nil {
+			if err := s.notify.Send(ctx, notify.EventKeywordHit, title, body, link); err != nil {
+				log.Printf("watch notify error (rule=%d post=%d): %v", rule.ID, post.ID, err)
+			} else {
 				summary.Notified++
+				_ = s.repo.MarkWatchHitNotified(ctx, rule.ID, post.ID)
 			}
 		}
 	}
@@ -145,19 +161,25 @@ func (s *Service) maybeCheckCookieHealth(ctx context.Context) {
 		s.mu.Unlock()
 		return
 	}
-	s.lastHealthDate = today
 	s.mu.Unlock()
 
 	info, expired, err := s.ns.CheckSessionHealth(ctx)
-	if err != nil {
+	if err != nil || !info.Bound {
 		return
 	}
+	s.mu.Lock()
+	s.lastHealthDate = today
+	s.mu.Unlock()
+
 	if expired {
 		s.sendExpiryAlertOncePerDay(ctx, info.StatusNote)
 	}
 }
 
 func (s *Service) sendExpiryAlertOncePerDay(ctx context.Context, note string) {
+	if s.notify == nil {
+		return
+	}
 	today := time.Now().In(s.loc).Format("2006-01-02")
 	s.mu.Lock()
 	if s.lastExpiryAlert == today {

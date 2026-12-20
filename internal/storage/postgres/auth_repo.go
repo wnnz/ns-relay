@@ -19,9 +19,13 @@ func (s *Store) CreateAdmin(ctx context.Context, username, passwordHash string) 
 	var u storage.AdminUser
 	err := s.pool.QueryRow(ctx, `
 		INSERT INTO admin_users (username, password_hash)
-		VALUES ($1, $2)
+		SELECT $1, $2
+		WHERE NOT EXISTS (SELECT 1 FROM admin_users)
 		RETURNING id, username, password_hash, created_at
 	`, username, passwordHash).Scan(&u.ID, &u.Username, &u.PasswordHash, &u.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return u, storage.ErrConflict
+	}
 	return u, err
 }
 
@@ -85,6 +89,11 @@ func (s *Store) GetSession(ctx context.Context, tokenHash string) (storage.GateS
 
 func (s *Store) DeleteSession(ctx context.Context, tokenHash string) error {
 	_, err := s.pool.Exec(ctx, `DELETE FROM gate_sessions WHERE token_hash = $1`, tokenHash)
+	return err
+}
+
+func (s *Store) DeleteOtherSessions(ctx context.Context, userID int64, keepTokenHash string) error {
+	_, err := s.pool.Exec(ctx, `DELETE FROM gate_sessions WHERE user_id = $1 AND token_hash <> $2`, userID, keepTokenHash)
 	return err
 }
 

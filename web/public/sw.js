@@ -1,4 +1,4 @@
-const CACHE = 'nsrelay-shell-v3'
+const CACHE = 'nsrelay-shell-v4'
 
 self.addEventListener('install', (event) => {
   self.skipWaiting()
@@ -26,8 +26,10 @@ self.addEventListener('fetch', (event) => {
         (hit) =>
           hit ||
           fetch(req).then((res) => {
-            const copy = res.clone()
-            caches.open(CACHE).then((c) => c.put(req, copy))
+            if (res.ok && res.status === 200) {
+              const copy = res.clone()
+              caches.open(CACHE).then((c) => c.put(req, copy))
+            }
             return res
           }),
       ),

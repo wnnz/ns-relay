@@ -33,6 +33,12 @@ func TestSemverAndChecksum(t *testing.T) {
 	if !IsNewer("v1.2.0-rc.1", "v1.2.0") {
 		t.Fatal("stable release must be newer than prerelease")
 	}
+	if !IsNewer("v1.2.0-rc.2", "v1.2.0-rc.10") {
+		t.Fatal("numeric prerelease rc.10 must be newer than rc.2")
+	}
+	if IsNewer("v1.2.0-rc.10", "v1.2.0-rc.2") {
+		t.Fatal("numeric prerelease rc.2 must not be newer than rc.10")
+	}
 
 	wantHash := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 	got, ok := ParseChecksum(wantHash+"  nsrelay-linux-amd64\n", "nsrelay-linux-amd64")

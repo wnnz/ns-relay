@@ -43,6 +43,7 @@ const rankOptions = [
   { value: 4, label: '仅 Lv.4 及以上' },
   { value: 5, label: '仅 Lv.5 及以上' },
   { value: 6, label: '仅 Lv.6 及以上' },
+  { value: 255, label: '仅自己可见 (私有)' },
 ]
 
 const {
@@ -107,6 +108,7 @@ async function submit() {
           v-model="title"
           name="ns-post-title"
           no-autofill
+          class="h-9"
           placeholder="输入清晰简洁的主题标题..."
         />
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">

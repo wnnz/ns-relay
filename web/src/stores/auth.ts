@@ -43,6 +43,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function clearSession() {
+    clearAllViewCaches()
     authenticated.value = false
     username.value = ''
   }

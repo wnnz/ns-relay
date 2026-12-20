@@ -36,6 +36,12 @@ export function useKeyboardShortcuts() {
           path: route.path,
           query: { ...route.query, page: next > 1 ? String(next) : undefined },
         })
+        const pane = document.getElementById('ag-scroll-pane')
+        if (pane) {
+          pane.scrollTo({ top: 0, behavior: 'smooth' })
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        }
       }
     }
   }

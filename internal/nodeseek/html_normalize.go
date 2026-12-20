@@ -30,7 +30,12 @@ func normalizeContentHTML(sel *goquery.Selection, baseURL string) string {
 
 	sel.Find("a").Each(func(_ int, a *goquery.Selection) {
 		href := strings.TrimSpace(a.AttrOr("href", ""))
-		if href == "" || strings.HasPrefix(href, "#") || strings.HasPrefix(strings.ToLower(href), "javascript:") {
+		if href == "" || strings.HasPrefix(href, "#") {
+			return
+		}
+		lowerHref := strings.ToLower(href)
+		if strings.HasPrefix(lowerHref, "javascript:") || strings.HasPrefix(lowerHref, "vbscript:") || strings.HasPrefix(lowerHref, "data:") {
+			a.RemoveAttr("href")
 			return
 		}
 		resolved := resolveURL(baseURL, href)

@@ -45,13 +45,15 @@ const actions = computed<CommandAction[]>(() => {
     icon: Compass,
     run: () => void router.push({ path: '/', query: c.slug === 'all' ? {} : { category: c.slug } }),
   }))
-  const skinActions: CommandAction[] = SKINS.map((s) => ({
-    id: `skin-${s.id}`,
-    label: `切换皮肤：${s.name}`,
-    hint: s.shortName,
-    icon: Palette,
-    run: () => prefs.setSkin(s.id),
-  }))
+  const skinActions: CommandAction[] = prefs.canUseDisguiseSkin
+    ? SKINS.map((s) => ({
+        id: `skin-${s.id}`,
+        label: `切换皮肤：${s.name}`,
+        hint: s.shortName,
+        icon: Palette,
+        run: () => prefs.setSkin(s.id),
+      }))
+    : []
   const all = [...base, ...skinActions, ...catActions]
   const q = query.value.trim().toLowerCase()
   if (!q) return all
@@ -82,8 +84,10 @@ function submitDirectSearch() {
     <div class="space-y-3">
       <Input
         v-model="query"
+        name="ns-cmd-query"
+        no-autofill
         placeholder="输入板块名、操作或按回车直接搜索帖子..."
-        @keydown.enter.prevent="actions.length > 0 && !query.trim() ? execute(actions[0]) : submitDirectSearch()"
+        @keydown.enter.prevent="actions.length > 0 ? execute(actions[0]) : submitDirectSearch()"
       />
 
       <div class="max-h-72 overflow-y-auto space-y-1 pr-0.5">

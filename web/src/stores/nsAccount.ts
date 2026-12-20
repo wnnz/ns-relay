@@ -34,20 +34,28 @@ export const useNsAccountStore = defineStore('nsAccount', () => {
     searchModalOpen.value = true
   }
 
+  let bootstrapPromise: Promise<void> | null = null
+
   async function bootstrap() {
-    const [cats, acc, img, auto, mutes] = await Promise.allSettled([
-      feedApi.categories(),
-      accountApi.status(),
-      imagesApi.status(),
-      accountApi.autoCheckinState(),
-      extrasApi.listMuteRules(),
-    ])
-    if (cats.status === 'fulfilled') categories.value = cats.value
-    if (acc.status === 'fulfilled') account.value = acc.value
-    if (img.status === 'fulfilled') nodeImage.value = img.value
-    if (auto.status === 'fulfilled') autoCheckin.value = auto.value
-    if (mutes.status === 'fulfilled') muteRules.value = mutes.value
-    if (account.value.bound) void pollUnread()
+    if (bootstrapPromise) return bootstrapPromise
+    bootstrapPromise = (async () => {
+      const [cats, acc, img, auto, mutes] = await Promise.allSettled([
+        feedApi.categories(),
+        accountApi.status(),
+        imagesApi.status(),
+        accountApi.autoCheckinState(),
+        extrasApi.listMuteRules(),
+      ])
+      if (cats.status === 'fulfilled') categories.value = cats.value
+      if (acc.status === 'fulfilled') account.value = acc.value
+      if (img.status === 'fulfilled') nodeImage.value = img.value
+      if (auto.status === 'fulfilled') autoCheckin.value = auto.value
+      if (mutes.status === 'fulfilled') muteRules.value = mutes.value
+      if (account.value.bound) void pollUnread()
+    })().finally(() => {
+      bootstrapPromise = null
+    })
+    return bootstrapPromise
   }
 
   async function refreshAccount() {
@@ -112,6 +120,7 @@ export const useNsAccountStore = defineStore('nsAccount', () => {
     const res = await accountApi.checkin(random)
     lastCheckin.value = res
     void refreshAutoCheckin()
+    void refreshAccount()
     return res
   }
 

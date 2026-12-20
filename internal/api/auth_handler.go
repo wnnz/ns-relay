@@ -46,7 +46,7 @@ func (h *authHandler) setup(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, auth.ErrAlreadyInitialized):
 			writeError(w, http.StatusConflict, "ALREADY_INITIALIZED", "管理员账号已初始化，请直接登录")
 		case errors.Is(err, auth.ErrWeakInput):
-			writeError(w, http.StatusBadRequest, "WEAK_INPUT", "用户名至少 3 位且密码至少 8 位")
+			writeError(w, http.StatusBadRequest, "WEAK_INPUT", "用户名需 3-64 位，且密码长度需在 8-72 位之间")
 		default:
 			writeError(w, http.StatusInternalServerError, "SETUP_FAILED", "初始化管理员失败")
 		}
@@ -112,12 +112,16 @@ func (h *authHandler) changePassword(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
 		return
 	}
-	if err := h.svc.ChangePassword(r.Context(), user.ID, body.CurrentPassword, body.NewPassword); err != nil {
+	currentToken := ""
+	if c, err := r.Cookie(auth.SessionCookieName); err == nil {
+		currentToken = c.Value
+	}
+	if err := h.svc.ChangePassword(r.Context(), user.ID, body.CurrentPassword, body.NewPassword, currentToken); err != nil {
 		switch {
 		case errors.Is(err, auth.ErrInvalidCredentials):
 			writeError(w, http.StatusBadRequest, "INVALID_PASSWORD", "当前密码不正确")
 		case errors.Is(err, auth.ErrWeakInput):
-			writeError(w, http.StatusBadRequest, "WEAK_PASSWORD", "新密码长度不能少于 8 位")
+			writeError(w, http.StatusBadRequest, "WEAK_PASSWORD", "新密码长度需在 8-72 位之间")
 		default:
 			writeError(w, http.StatusInternalServerError, "UPDATE_FAILED", "修改密码失败")
 		}

@@ -1,7 +1,7 @@
 /* Structural surface and typography tuning for Antigravity 2.0 desktop skin */
 
 [data-skin='antigravity'] {
-  --sticky-top-lg: 2.5rem;
+  --sticky-top-lg: 0rem;
 }
 
 @media (min-width: 1024px) {

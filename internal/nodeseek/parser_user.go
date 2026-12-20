@@ -95,8 +95,10 @@ func (c *Client) ImportAndVerifyCredentials(ctx context.Context, rawInput, userA
 		"hasSession": info.HasSession,
 		"updatedAt":  info.UpdatedAt.Format(time.RFC3339),
 	}
-	if err := c.vault.SaveJSON(ctx, vault.KeyNodeSeekCreds, creds, meta); err != nil {
-		return AccountInfo{}, err
+	if c.vault != nil {
+		if err := c.vault.SaveJSON(ctx, vault.KeyNodeSeekCreds, creds, meta); err != nil {
+			return AccountInfo{}, err
+		}
 	}
 	c.cache.Clear()
 
@@ -121,19 +123,22 @@ func (c *Client) ImportAndVerifyCredentials(ctx context.Context, rawInput, userA
 	meta["rank"] = info.Rank
 	meta["coin"] = info.Coin
 	meta["statusNote"] = info.StatusNote
-	_ = c.vault.SaveJSON(ctx, vault.KeyNodeSeekCreds, creds, meta)
+	if c.vault != nil {
+		_ = c.vault.SaveJSON(ctx, vault.KeyNodeSeekCreds, creds, meta)
+	}
 	return info, nil
 }
 
 // CheckSessionHealth probes whether the currently bound NodeSeek Cookie is still logged in.
 func (c *Client) CheckSessionHealth(ctx context.Context) (AccountInfo, bool, error) {
-	creds, bound, meta, err := c.LoadCredentials(ctx)
+	creds, bound, origMeta, err := c.LoadCredentials(ctx)
 	if err != nil || !bound {
 		return AccountInfo{Bound: false}, false, err
 	}
 	probed, note := c.probeSignedInUser(ctx)
-	if meta == nil {
-		meta = map[string]any{}
+	meta := make(map[string]any, len(origMeta)+7)
+	for k, v := range origMeta {
+		meta[k] = v
 	}
 	expired := false
 	if probed.UID > 0 || probed.Username != "" {
@@ -152,7 +157,9 @@ func (c *Client) CheckSessionHealth(ctx context.Context) (AccountInfo, bool, err
 		}
 	}
 	meta["updatedAt"] = time.Now().UTC().Format(time.RFC3339)
-	_ = c.vault.SaveJSON(ctx, vault.KeyNodeSeekCreds, creds, meta)
+	if c.vault != nil {
+		_ = c.vault.SaveJSON(ctx, vault.KeyNodeSeekCreds, creds, meta)
+	}
 	info, err := c.AccountStatus(ctx)
 	return info, expired, err
 }

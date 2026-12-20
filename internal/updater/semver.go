@@ -72,7 +72,42 @@ func IsNewer(current, latest string) bool {
 	if cv.pre == "" && lv.pre != "" {
 		return false
 	}
-	return lv.pre > cv.pre
+	return comparePrerelease(lv.pre, cv.pre) > 0
+}
+
+func comparePrerelease(a, b string) int {
+	if a == b {
+		return 0
+	}
+	ap := strings.Split(a, ".")
+	bp := strings.Split(b, ".")
+	for i := 0; i < len(ap) && i < len(bp); i++ {
+		if ap[i] == bp[i] {
+			continue
+		}
+		ai, aErr := strconv.Atoi(ap[i])
+		bi, bErr := strconv.Atoi(bp[i])
+		if aErr == nil && bErr == nil {
+			if ai > bi {
+				return 1
+			}
+			return -1
+		}
+		if aErr == nil {
+			return -1
+		}
+		if bErr == nil {
+			return 1
+		}
+		if ap[i] > bp[i] {
+			return 1
+		}
+		return -1
+	}
+	if len(ap) > len(bp) {
+		return 1
+	}
+	return -1
 }
 
 // ExpectedAssetName returns the GitHub Release filename for a GOOS/GOARCH target.

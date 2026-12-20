@@ -8,6 +8,8 @@ import (
 	"golang.org/x/sync/singleflight"
 )
 
+const maxCacheEntries = 512
+
 type cacheEntry struct {
 	value     any
 	expiresAt time.Time
@@ -38,12 +40,33 @@ func (c *TTLCache) Get(key string) (any, bool) {
 	return entry.value, true
 }
 
-// Set stores a value with the specified TTL.
+// Set stores a value with the specified TTL and bounds memory growth.
 func (c *TTLCache) Set(key string, val any, ttl time.Duration) {
+	now := time.Now()
 	c.mu.Lock()
+	if _, exists := c.entries[key]; !exists && len(c.entries) >= maxCacheEntries {
+		for k, v := range c.entries {
+			if now.After(v.expiresAt) {
+				delete(c.entries, k)
+			}
+		}
+		if len(c.entries) >= maxCacheEntries {
+			var oldestKey string
+			var oldestExp time.Time
+			for k, v := range c.entries {
+				if oldestKey == "" || v.expiresAt.Before(oldestExp) {
+					oldestKey = k
+					oldestExp = v.expiresAt
+				}
+			}
+			if oldestKey != "" {
+				delete(c.entries, oldestKey)
+			}
+		}
+	}
 	c.entries[key] = cacheEntry{
 		value:     val,
-		expiresAt: time.Now().Add(ttl),
+		expiresAt: now.Add(ttl),
 	}
 	c.mu.Unlock()
 }

@@ -30,10 +30,18 @@ func SPAHandler() http.Handler {
 			if statErr == nil && !info.IsDir() {
 				if strings.HasPrefix(clean, "assets/") {
 					w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+				} else if clean == "index.html" || clean == "sw.js" || clean == "manifest.webmanifest" {
+					w.Header().Set("Cache-Control", "no-cache")
 				}
 				fileServer.ServeHTTP(w, r)
 				return
 			}
+		}
+
+		// Never fall back to text/html index.html for missing hashed bundles or static assets.
+		if strings.HasPrefix(clean, "assets/") || isStaticAssetPath(clean) {
+			http.NotFound(w, r)
+			return
 		}
 
 		indexBytes, err := fs.ReadFile(sub, "index.html")
@@ -48,4 +56,13 @@ func SPAHandler() http.Handler {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(indexBytes)
 	})
+}
+
+func isStaticAssetPath(clean string) bool {
+	switch strings.ToLower(path.Ext(clean)) {
+	case ".js", ".mjs", ".css", ".map", ".wasm", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".webp", ".woff", ".woff2", ".ttf":
+		return true
+	default:
+		return false
+	}
 }

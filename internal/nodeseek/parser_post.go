@@ -47,11 +47,6 @@ func (c *Client) FetchPost(ctx context.Context, postID int64, page int) (PostDet
 		if err != nil {
 			return nil, err
 		}
-		return parsedPostBundle{detail: detail, csrfToken: csrf}, nil
-	})
-	if err == nil {
-		b := v.(parsedPostBundle)
-		detail := b.detail
 		if page > 1 && (detail.Author == "" || detail.Author == "坛友") {
 			if p1, _, p1Err := c.FetchPost(ctx, postID, 1); p1Err == nil {
 				detail.Author = p1.Author
@@ -67,6 +62,16 @@ func (c *Client) FetchPost(ctx context.Context, postID int64, page int) (PostDet
 					}
 				}
 			}
+		}
+		return parsedPostBundle{detail: detail, csrfToken: csrf}, nil
+	})
+	if err == nil {
+		b := v.(parsedPostBundle)
+		detail := b.detail
+		if len(detail.Comments) > 0 {
+			cp := make([]CommentItem, len(detail.Comments))
+			copy(cp, detail.Comments)
+			detail.Comments = cp
 		}
 		return detail, b.csrfToken, nil
 	}

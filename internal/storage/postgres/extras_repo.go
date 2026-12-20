@@ -83,6 +83,14 @@ func (s *Store) RecordWatchHit(ctx context.Context, hit storage.WatchHit) (bool,
 	return false, nil
 }
 
+func (s *Store) MarkWatchHitNotified(ctx context.Context, ruleID, postID int64) error {
+	_, err := s.pool.Exec(ctx, `
+		UPDATE watch_hits SET notified = TRUE
+		WHERE rule_id = $1 AND post_id = $2
+	`, ruleID, postID)
+	return err
+}
+
 func (s *Store) ListWatchHits(ctx context.Context, limit int) ([]storage.WatchHit, error) {
 	if limit <= 0 {
 		limit = 30

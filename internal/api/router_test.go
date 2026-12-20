@@ -65,6 +65,24 @@ func TestGateAuthAndProtectedRoutes(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("categories expected 200, got %d", rec.Code)
 	}
+
+	// 4. Second setup attempt must be rejected with 409 Conflict
+	body2, _ := json.Marshal(map[string]string{"username": "attacker", "password": "Password123!"})
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/setup", bytes.NewReader(body2)))
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("duplicate setup expected 409, got %d", rec.Code)
+	}
+
+	// 5. Cross-site POST must be blocked by CSRF guard
+	csrfReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
+	csrfReq.AddCookie(cookies[0])
+	csrfReq.Header.Set("Sec-Fetch-Site", "cross-site")
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, csrfReq)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("cross-site POST expected 403, got %d", rec.Code)
+	}
 }
 
 func TestValidateProxyTargetBlocksPrivateHosts(t *testing.T) {
@@ -72,6 +90,8 @@ func TestValidateProxyTargetBlocksPrivateHosts(t *testing.T) {
 		"http://127.0.0.1/a.png",
 		"http://10.0.0.1/a.png",
 		"http://192.168.1.1/a.png",
+		"http://100.100.100.200/latest/meta-data",
+		"http://100.64.0.1/a.png",
 		"http://localhost:8080/a.png",
 		"file:///etc/passwd",
 		"javascript:alert(1)",

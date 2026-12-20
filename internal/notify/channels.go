@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -84,7 +85,7 @@ func (s *Service) postJSON(ctx context.Context, target string, payload any, extr
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(raw))
 	if err != nil {
-		return err
+		return errors.New("推送通道地址格式无效")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	for k, v := range extra {
@@ -92,13 +93,22 @@ func (s *Service) postJSON(ctx context.Context, target string, payload any, extr
 	}
 	resp, err := s.httpClient.Do(req)
 	if err != nil {
-		return err
+		return sanitizeTransportError(err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 400 {
 		return fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 	return nil
+}
+
+// sanitizeTransportError strips request URLs from *url.Error so bot tokens and Bark keys never leak.
+func sanitizeTransportError(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) && ue.Err != nil {
+		return fmt.Errorf("连接推送服务端失败: %v", ue.Err)
+	}
+	return errors.New("推送请求发送失败")
 }
 
 func eventEnabled(cfg Config, event string) bool {

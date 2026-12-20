@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 
 	"github.com/wnnz/ns-relay/internal/nodeseek"
@@ -36,7 +37,8 @@ func writeUpstreamError(w http.ResponseWriter, err error) {
 		writeError(w, ue.HTTPStatus, ue.Code, ue.Message)
 		return
 	}
-	writeError(w, http.StatusBadGateway, "UPSTREAM_ERROR", err.Error())
+	log.Printf("[api] upstream/internal error: %v", err)
+	writeError(w, http.StatusBadGateway, "UPSTREAM_ERROR", "上游或内部服务请求失败，请稍后重试")
 }
 
 func decodeJSON(r *http.Request, dst any) error {

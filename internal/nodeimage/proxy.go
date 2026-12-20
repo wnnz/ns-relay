@@ -37,8 +37,11 @@ var proxyHTTPClient = &http.Client{
 		if len(via) >= 5 {
 			return errors.New("too many redirects")
 		}
-		if req.URL.Scheme != "http" && req.URL.Scheme != "https" {
-			return errors.New("invalid redirect scheme")
+		if _, err := ValidateProxyTarget(req.URL.String()); err != nil {
+			return err
+		}
+		if !isTrustedRefererHost(strings.ToLower(req.URL.Hostname())) {
+			req.Header.Del("Referer")
 		}
 		return nil
 	},
@@ -58,7 +61,7 @@ func FetchProxyImage(ctx context.Context, rawURL string) (*ProxiedImage, error) 
 	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 	req.Header.Set("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
 	hostLower := strings.ToLower(parsed.Hostname())
-	if strings.HasSuffix(hostLower, "nodeseek.com") || strings.HasSuffix(hostLower, "nodeimage.com") {
+	if isTrustedRefererHost(hostLower) {
 		req.Header.Set("Referer", "https://www.nodeseek.com/")
 	}
 
@@ -127,7 +130,27 @@ func safeDialContext(ctx context.Context, network, addr string) (net.Conn, error
 	return dialer.DialContext(ctx, network, net.JoinHostPort(ips[0].IP.String(), port))
 }
 
+func isTrustedRefererHost(hostLower string) bool {
+	return hostLower == "nodeseek.com" ||
+		strings.HasSuffix(hostLower, ".nodeseek.com") ||
+		hostLower == "nodeimage.com" ||
+		strings.HasSuffix(hostLower, ".nodeimage.com")
+}
+
 func isBlockedIP(ip net.IP) bool {
-	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
-		ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified()
+	if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
+		ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified() {
+		return true
+	}
+	if ip4 := ip.To4(); ip4 != nil {
+		// RFC 6598 Carrier-Grade NAT / Tailscale / cloud metadata (100.64.0.0/10)
+		if ip4[0] == 100 && ip4[1] >= 64 && ip4[1] <= 127 {
+			return true
+		}
+		// RFC 2544 benchmark range (198.18.0.0/15)
+		if ip4[0] == 198 && (ip4[1] == 18 || ip4[1] == 19) {
+			return true
+		}
+	}
+	return false
 }

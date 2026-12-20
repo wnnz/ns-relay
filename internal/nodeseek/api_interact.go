@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"math/big"
 	"strings"
+	"time"
+
+	"github.com/wnnz/ns-relay/internal/vault"
 )
 
 const csrfAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
@@ -47,12 +50,39 @@ func (c *Client) CheckIn(ctx context.Context, random bool) (CheckinResult, error
 	}
 	gain := intFromAny(res["gain"])
 	current := intFromAny(res["current"])
+	if success || current > 0 || gain > 0 {
+		c.syncAccountCoin(ctx, current, gain)
+		c.cache.DeletePrefix("user:")
+	}
 	return CheckinResult{
 		Success: success,
 		Message: msg,
 		Gain:    gain,
 		Current: current,
 	}, nil
+}
+
+func (c *Client) syncAccountCoin(ctx context.Context, current, gain int) {
+	if c.vault == nil {
+		return
+	}
+	creds, bound, meta, err := c.LoadCredentials(ctx)
+	if err != nil || !bound {
+		return
+	}
+	nextMeta := make(map[string]any, len(meta)+2)
+	for k, v := range meta {
+		nextMeta[k] = v
+	}
+	if current > 0 {
+		nextMeta["coin"] = current
+	} else if gain > 0 {
+		if oldCoin, ok := nextMeta["coin"].(float64); ok && oldCoin > 0 {
+			nextMeta["coin"] = int(oldCoin) + gain
+		}
+	}
+	nextMeta["updatedAt"] = time.Now().UTC().Format(time.RFC3339)
+	_ = c.vault.SaveJSON(ctx, vault.KeyNodeSeekCreds, creds, nextMeta)
 }
 
 // CreateComment posts a Markdown reply to an existing NodeSeek post.
@@ -76,6 +106,8 @@ func (c *Client) CreateComment(ctx context.Context, postID int64, content string
 		return nil, newRejectedError(msg)
 	}
 	c.cache.DeletePrefix(fmt.Sprintf("post:%d:", postID))
+	c.cache.DeletePrefix("feed:")
+	c.cache.DeletePrefix("user:")
 	return res, nil
 }
 
@@ -117,6 +149,8 @@ func (c *Client) CreateDiscussion(ctx context.Context, req NewPostRequest) (map[
 	}
 	c.cache.DeletePrefix("feed:all:")
 	c.cache.DeletePrefix("feed:" + cat + ":")
+	c.cache.Delete("rss:latest")
+	c.cache.DeletePrefix("user:")
 	return res, nil
 }
 
