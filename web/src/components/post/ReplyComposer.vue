@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { ArrowRight, ChevronDown, CircleDot, PencilLine, Send, Shield, Sparkles } from 'lucide-vue-next'
+import { computed, nextTick, ref, watch } from 'vue'
+import { ArrowRight, ChevronDown, PencilLine, Send, Shield, Sparkles } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import MarkdownToolbar from '@/components/compose/MarkdownToolbar.vue'
@@ -36,11 +36,21 @@ const rawTextarea = computed(() =>
 
 const draft = useDraft(() => `nsrelay_draft_reply_${props.postId}`, content)
 
+function autoResize() {
+  const el = nativeAreaRef.value
+  if (!el) return
+  el.style.height = 'auto'
+  el.style.height = `${Math.min(el.scrollHeight, 160)}px`
+}
+
+watch(content, () => void nextTick(autoResize))
+
 watch(
   () => props.postId,
   () => {
     content.value = ''
     draft.restore()
+    void nextTick(autoResize)
   },
 )
 
@@ -64,8 +74,13 @@ function quoteFloor(author: string, floor: number) {
   if (!content.value.includes(mention)) {
     content.value = content.value ? `${content.value}\n${mention}` : mention
   }
-  sectionRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  requestAnimationFrame(() => rawTextarea.value?.focus())
+  if (prefs.skin !== 'antigravity') {
+    sectionRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+  requestAnimationFrame(() => {
+    rawTextarea.value?.focus()
+    autoResize()
+  })
 }
 
 defineExpose({ quoteFloor })
@@ -90,20 +105,21 @@ async function submit() {
 </script>
 
 <template>
-  <!-- Antigravity 2.0: bottom-pinned floating prompt composer matching real Antigravity UI -->
-  <div v-if="prefs.skin === 'antigravity'" class="mt-auto sticky bottom-0 z-20 bg-background/95 pt-3 pb-2">
+  <!-- Antigravity 2.0: compact fixed bottom composer teleported outside scroll pane -->
+  <Teleport v-if="prefs.skin === 'antigravity'" defer to="#ag-composer-slot">
     <section
       ref="sectionRef"
-      class="ns-reply-box rounded-2xl border border-border bg-background px-4 pt-3 pb-2.5 space-y-2 transition-colors"
+      class="ns-reply-box rounded-2xl border border-border bg-background px-3.5 pt-2.5 pb-2 space-y-1.5 transition-colors"
       :class="isDragging ? 'ring-2 ring-primary' : ''"
     >
       <textarea
         v-if="!previewMode"
         ref="nativeAreaRef"
         v-model="content"
-        rows="3"
-        placeholder="输入消息，@ 引用，Ctrl+V 粘贴图片，Ctrl+Enter 发送..."
-        class="w-full resize-none bg-transparent text-[13.5px] leading-relaxed text-foreground placeholder:text-muted-foreground/75 focus:outline-none"
+        rows="1"
+        placeholder="输入消息，@ 引用，Ctrl+V 粘贴图片，Ctrl+Enter 发送"
+        class="block w-full min-h-[24px] max-h-[160px] resize-none overflow-y-auto bg-transparent text-[13.5px] leading-6 text-foreground placeholder:text-muted-foreground/75 focus:outline-none"
+        @input="autoResize"
         @paste="handlePaste"
         @drop="handleDrop"
         @dragover="handleDragOver"
@@ -111,12 +127,12 @@ async function submit() {
         @keydown.ctrl.enter.prevent="submit"
         @keydown.meta.enter.prevent="submit"
       />
-      <div v-else class="min-h-[82px] py-1">
+      <div v-else class="max-h-[160px] overflow-y-auto py-0.5">
         <MarkdownBody v-if="content.trim()" :markdown="content" />
         <p v-else class="text-xs text-muted-foreground">暂无预览内容</p>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
           <MarkdownToolbar
             compact
@@ -127,14 +143,14 @@ async function submit() {
             @insert-snippet="appendSnippet"
             @toggle-preview="previewMode = !previewMode"
           />
-          <span class="hidden sm:inline-flex items-center gap-1 pl-1 text-foreground/85 font-medium">
-            <Sparkles class="h-3 w-3 text-muted-foreground" />
-            <span>Antigravity</span>
+          <span class="hidden sm:inline-flex items-center gap-1 pl-0.5">
+            <Sparkles class="h-3.5 w-3.5 text-primary" />
+            <span class="font-medium text-foreground">Antigravity</span>
+            <span class="text-muted-foreground">Markdown</span>
             <ChevronDown class="h-3 w-3 opacity-60" />
           </span>
-          <span class="inline-flex items-center gap-1 pl-1 font-mono text-[11px] text-muted-foreground/85">
-            <CircleDot class="h-3 w-3 opacity-70" />
-            <span>{{ content.length }} chars</span>
+          <span v-if="content.length > 0" class="font-mono text-[11px] opacity-75">
+            {{ content.length }} 字符
           </span>
         </div>
 
@@ -159,20 +175,21 @@ async function submit() {
               <span class="hidden sm:inline">预览</span>
             </template>
           </button>
-          <Button
-            size="icon"
-            class="h-8 w-8 rounded-xl shadow-xs"
+          <button
+            type="button"
+            class="inline-flex h-7 w-7 items-center justify-center rounded-xl transition-colors disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+            :class="content.trim() ? 'bg-primary text-primary-foreground' : 'bg-foreground text-background'"
             :disabled="submitting || uploadingCount > 0 || !content.trim()"
             title="发送回复 (Ctrl+Enter)"
             aria-label="发送回复"
             @click="submit"
           >
-            <ArrowRight class="h-4 w-4" />
-          </Button>
+            <ArrowRight class="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
     </section>
-  </div>
+  </Teleport>
 
   <!-- Default NSRelay glassmorphism reply box -->
   <section v-else ref="sectionRef" class="glass-card rounded-2xl p-3.5 space-y-2">

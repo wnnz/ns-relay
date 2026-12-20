@@ -86,6 +86,7 @@ watch(
 
 function goPage(next: number) {
   void router.push({ path: `/post/${postId.value}`, query: next > 1 ? { page: String(next) } : {} })
+  document.getElementById('ag-scroll-pane')?.scrollTo({ top: 0, behavior: 'smooth' })
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 

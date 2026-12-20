@@ -37,79 +37,80 @@ function submitSearch() {
 </script>
 
 <template>
-  <div class="mt-auto sticky bottom-0 z-20 bg-background/95 pt-2 pb-2">
+  <Teleport defer to="#ag-composer-slot">
     <form
-      class="ns-reply-box rounded-2xl border border-border bg-background px-4 pt-3 pb-2.5 space-y-2"
+      class="ns-reply-box rounded-2xl border border-border bg-background px-3.5 pt-2.5 pb-2 space-y-1.5"
       @submit.prevent="submitSearch"
     >
-    <input
-      v-model="query"
-      type="text"
-      name="ag-feed-prompt"
-      autocomplete="off"
-      data-1p-ignore="true"
-      data-lpignore="true"
-      :placeholder="`输入消息检索「${categoryTitle}」，按 Enter 搜索或点击 + 新建会话...`"
-      class="h-8 w-full bg-transparent text-[13.5px] text-foreground placeholder:text-muted-foreground/75 focus:outline-none"
-    />
+      <input
+        v-model="query"
+        type="text"
+        name="ag-feed-prompt"
+        autocomplete="off"
+        data-1p-ignore="true"
+        data-lpignore="true"
+        :placeholder="`输入消息，检索「${categoryTitle}」或点击 + 新建会话`"
+        class="h-6 w-full bg-transparent text-[13.5px] leading-6 text-foreground placeholder:text-muted-foreground/75 focus:outline-none"
+      />
 
-    <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-      <div class="flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          class="h-7 w-7 text-muted-foreground hover:text-foreground"
-          title="发布新主题"
-          @click="ns.newPostOpen = true"
-        >
-          <Plus class="h-4 w-4" />
-        </Button>
-        <span class="inline-flex items-center gap-1 text-foreground/80">
-          <Sparkles class="h-3 w-3 text-muted-foreground" />
-          <span>Antigravity</span>
-        </span>
-        <div class="inline-flex items-center gap-0.5 pl-1">
-          <button
-            v-for="src in sources"
-            :key="src.value"
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
+          <Button
             type="button"
-            class="rounded-md px-1.5 py-0.5 text-[11px] transition-colors cursor-pointer"
-            :class="
-              prefs.feedSource === src.value
-                ? 'bg-secondary font-medium text-foreground'
-                : 'text-muted-foreground hover:text-foreground'
-            "
-            @click="prefs.feedSource = src.value"
+            size="icon"
+            variant="ghost"
+            class="h-7 w-7 text-muted-foreground hover:text-foreground"
+            title="发布新主题"
+            @click="ns.newPostOpen = true"
           >
-            {{ src.label }}
+            <Plus class="h-4 w-4" />
+          </Button>
+          <span class="inline-flex items-center gap-1">
+            <Sparkles class="h-3.5 w-3.5 text-primary" />
+            <span class="font-medium text-foreground">Antigravity</span>
+            <span class="text-muted-foreground">{{ categoryTitle }}</span>
+          </span>
+          <div class="inline-flex items-center gap-0.5 pl-1">
+            <button
+              v-for="src in sources"
+              :key="src.value"
+              type="button"
+              class="rounded-md px-1.5 py-0.5 text-[11px] transition-colors cursor-pointer"
+              :class="
+                prefs.feedSource === src.value
+                  ? 'bg-secondary font-medium text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              "
+              @click="prefs.feedSource = src.value"
+            >
+              {{ src.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            class="h-7 w-7 text-muted-foreground"
+            :disabled="refreshing"
+            title="刷新当前列表"
+            @click="emit('refresh')"
+          >
+            <RefreshCw class="h-3.5 w-3.5" :class="refreshing ? 'animate-spin' : ''" />
+          </Button>
+          <button
+            type="submit"
+            class="inline-flex h-7 w-7 items-center justify-center rounded-xl transition-colors cursor-pointer"
+            :class="query.trim() ? 'bg-primary text-primary-foreground' : 'bg-foreground text-background hover:opacity-90'"
+            title="搜索主题"
+            aria-label="搜索主题"
+          >
+            <ArrowRight class="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
-
-      <div class="flex items-center gap-1 shrink-0">
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          class="h-7 w-7 text-muted-foreground"
-          :disabled="refreshing"
-          title="刷新当前列表"
-          @click="emit('refresh')"
-        >
-          <RefreshCw class="h-3.5 w-3.5" :class="refreshing ? 'animate-spin' : ''" />
-        </Button>
-        <Button
-          type="submit"
-          size="icon"
-          class="h-8 w-8 rounded-xl"
-          title="搜索主题"
-          aria-label="搜索主题"
-        >
-          <ArrowRight class="h-4 w-4" />
-        </Button>
-      </div>
-    </div>
     </form>
-  </div>
+  </Teleport>
 </template>

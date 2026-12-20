@@ -49,7 +49,7 @@ async function doCheckin(random: boolean) {
 
 <template>
   <aside
-    class="hidden xl:flex w-[264px] shrink-0 flex-col sticky top-[3.25rem] self-start max-h-[calc(100dvh-4rem)] overflow-y-auto no-scrollbar m-2.5 rounded-xl border border-border bg-canvas/75 p-3 space-y-3.5 text-xs"
+    class="hidden xl:flex w-[264px] shrink-0 flex-col self-stretch overflow-y-auto no-scrollbar m-2.5 rounded-xl border border-border bg-canvas/75 p-3 space-y-3 text-xs"
   >
     <!-- 概览 -->
     <section class="space-y-1">

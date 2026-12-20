@@ -4,6 +4,18 @@
   --sticky-top-lg: 2.5rem;
 }
 
+@media (min-width: 1024px) {
+  html[data-skin='antigravity'] {
+    scrollbar-gutter: auto;
+    overflow: hidden;
+  }
+}
+
+.ag-thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
 [data-skin='antigravity'] .glass-card,
 [data-skin='antigravity'] .glass-panel,
 [data-skin='antigravity'] .glass-bar,

@@ -87,6 +87,7 @@ function goPage(next: number) {
   if (activeCategory.value !== 'all') query.category = activeCategory.value
   if (next > 1) query.page = String(next)
   void router.push({ path: '/', query })
+  document.getElementById('ag-scroll-pane')?.scrollTo({ top: 0, behavior: 'smooth' })
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -246,7 +247,7 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
     </div>
 
     <AntigravityFeedPromptBar
-      v-if="prefs.skin === 'antigravity'"
+      v-if="isActive && prefs.skin === 'antigravity'"
       :category="activeCategory"
       :category-title="categoryTitle"
       :refreshing="refreshing"

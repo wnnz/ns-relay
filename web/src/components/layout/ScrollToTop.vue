@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { ArrowUp } from 'lucide-vue-next'
+import { usePreferencesStore } from '@/stores/preferences'
 
+const prefs = usePreferencesStore()
 const visible = ref(false)
 
 function onScroll() {
@@ -18,7 +20,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
 
 <template>
   <button
-    v-if="visible"
+    v-if="visible && prefs.skin === 'default'"
     type="button"
     class="glass-bar fixed bottom-20 right-4 md:bottom-6 md:right-6 z-40 inline-flex h-10 w-10 items-center justify-center rounded-xl text-foreground hover:text-primary hover:scale-105 transition-all cursor-pointer"
     title="回到顶部"

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import { usePreferencesStore } from '@/stores/preferences'
 
+const prefs = usePreferencesStore()
 const progress = ref(0)
 
 function update() {
@@ -20,7 +22,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2.5px] bg-transparent">
+  <div v-if="prefs.skin === 'default'" class="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2.5px] bg-transparent">
     <div
       class="h-full bg-gradient-to-r from-sky-500 to-indigo-500 transition-[width] duration-75"
       :style="{ width: `${progress}%` }"
