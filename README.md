@@ -22,23 +22,15 @@
 - **版本检查与自动更新**：内置 GitHub Releases 版本巡检，支持独立二进制 SHA-256 校验自更新、Webhook 远程触发以及 Podman `AutoUpdate=registry`。
 - **双层安全隔离**：NSRelay 独立门禁账号（`bcrypt` + `HttpOnly` Session）保护私有实例；NodeSeek Cookie / `Copy as cURL` 与第三方密钥均以 `AES-256-GCM` 加密存入 PostgreSQL。
 
-## 🤖 AI 一键部署到服务器（复制即用提示词）
+## 🤖 AI 一键部署（复制即用）
 
-将下面这段提示词直接复制给任意支持终端 / SSH 的 AI 助手（如 Antigravity、Claude Code、Codex、Cursor 等），只需填好服务器和访问地址（也可留空让 AI 询问），即可全自动完成安装与验收：
+直接复制下面这段话发给任意支持终端 / SSH 的 AI 助手（Antigravity、Claude Code、Codex、Cursor 等）即可：
 
 ````text
-请帮我将开源项目 NSRelay（https://github.com/wnnz/ns-relay）部署到我的服务器上。
-
-我的信息（没有可留空，缺项请先向我确认）：
-- 服务器：<当前本机 / SSH 地址>
-- 访问地址：<如 https://ns.example.com，不绑域名可填“仅 IP+端口”>
-
-请按以下原则全自动完成部署：
-1. 先探测服务器环境（系统架构、是否已有 Docker/Podman、PostgreSQL、Nginx/Caddy 及端口占用），严禁修改或影响服务器上已有的其他网站、容器、数据库和证书。
-2. 结合仓库中的部署模板与 Releases，自动选择最适合当前服务器的部署方式（优先容器，其次 Linux 单二进制 + systemd）与数据库方案（有 PostgreSQL 则新建独立库，没有则自动新建持久化 PostgreSQL）。
-3. 自动生成高强度随机数据库密码与 `SECRET_KEY`，配置文件权限设为 `600`，不要在回复中明文打印密码和密钥；HTTPS 访问时设 `COOKIE_SECURE=true`，纯 HTTP 设 `false`。
-4. 若我提供了域名，自动配置反向代理与 HTTPS（允许至少 25MB 请求体以支持图床上传，并透传 Host 与 X-Forwarded-* 请求头）。
-5. 启动后验证服务运行正常且 `/api/v1/health` 返回 `status: ok`，最后只给我访问地址、配置路径及常用日志/升级命令即可。
+请参考 https://github.com/wnnz/ns-relay 将 NSRelay 部署到我的服务器上（缺少服务器地址或域名请先问我）：
+1. 自动探测环境并选择最合适的部署方式（容器或单二进制）和 PostgreSQL 数据库（优先复用已有库），不要影响服务器上现有服务。
+2. 自动生成随机密码和 SECRET_KEY（不要明文输出），如提供域名请一并配置 HTTPS 反向代理。
+3. 启动后验证 `/api/v1/health` 返回正常，最后告诉我访问地址与常用维护命令。
 ````
 
 ## 快速本地开发
