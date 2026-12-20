@@ -7,37 +7,37 @@
 /* ==================== Antigravity 2.0 Light ==================== */
 [data-skin='antigravity'] {
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-  --canvas: #f5f6f8;
+  --canvas: #fafafa;
   --background: #ffffff;
-  --foreground: #1f2328;
+  --foreground: #27272a;
   --card: #ffffff;
-  --card-foreground: #1f2328;
+  --card-foreground: #27272a;
   --popover: #ffffff;
-  --popover-foreground: #1f2328;
-  --primary: #4c7ef3;
+  --popover-foreground: #27272a;
+  --primary: #4b7cf3;
   --primary-foreground: #ffffff;
-  --secondary: #ebedf0;
-  --secondary-foreground: #1f2328;
-  --muted: #f2f4f7;
-  --muted-foreground: #68707c;
-  --accent: rgba(31, 35, 40, 0.06);
-  --accent-foreground: #1f2328;
-  --border: #e5e7ec;
-  --input: #d9dde5;
-  --ring: #4c7ef3;
+  --secondary: #eaeaea;
+  --secondary-foreground: #27272a;
+  --muted: #f3f3f4;
+  --muted-foreground: #71717a;
+  --accent: rgba(39, 39, 42, 0.06);
+  --accent-foreground: #27272a;
+  --border: #ebebec;
+  --input: #dcdce0;
+  --ring: #4b7cf3;
   --link: #2952b3;
   --link-hover: #1d3c85;
 
   --glass-bg-subtle: #ffffff;
   --glass-bg-elevated: rgba(255, 255, 255, 0.96);
   --glass-bg-overlay: #ffffff;
-  --glass-pill-bg: #f1f3f6;
-  --glass-border-outer: #e5e7ec;
+  --glass-pill-bg: #f3f3f4;
+  --glass-border-outer: #ebebec;
   --glass-inner-rim: transparent;
   --glass-highlight: transparent;
   --glass-shadow: none;
-  --glass-shadow-hover: 0 2px 10px rgba(15, 23, 42, 0.06);
-  --glass-overlay-shadow: 0 18px 46px rgba(15, 23, 42, 0.14);
+  --glass-shadow-hover: 0 2px 10px rgba(0, 0, 0, 0.05);
+  --glass-overlay-shadow: 0 18px 46px rgba(0, 0, 0, 0.12);
   --glass-blur: 0px;
   --glass-blur-heavy: 12px;
 }

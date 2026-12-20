@@ -20,78 +20,78 @@ const ns = useNsAccountStore()
 
 <template>
   <aside
-    class="hidden xl:flex w-[276px] shrink-0 flex-col self-start max-h-[calc(100%-1.5rem)] overflow-y-auto no-scrollbar m-3 rounded-2xl border border-border bg-background shadow-sm divide-y divide-border/60 text-xs select-none"
+    class="ag-floating-card hidden xl:flex w-[244px] shrink-0 flex-col absolute top-2.5 right-3.5 z-10 max-h-[calc(100%-1.5rem)] overflow-y-auto no-scrollbar rounded-2xl border border-border/75 bg-background divide-y divide-border/55 text-xs select-none"
   >
     <!-- 概览 -->
-    <section class="px-3 py-2.5 space-y-0.5">
-      <div class="flex items-center justify-between px-1 pb-1 text-[11.5px] text-muted-foreground">
+    <section class="px-2.5 py-2 space-y-0.5">
+      <div class="flex items-center justify-between px-1 pb-0.5 text-[11px] text-muted-foreground">
         <span>概览</span>
-        <span class="inline-flex items-center gap-1.5 opacity-65">
+        <span class="inline-flex items-center gap-1.5 opacity-60">
           <Pin class="h-3 w-3" />
           <MoreVertical class="h-3 w-3" />
         </span>
       </div>
       <RouterLink
         to="/"
-        class="flex h-8 items-center gap-2.5 rounded-lg px-1.5 text-[13px] text-foreground/90 hover:bg-secondary/75 transition-colors"
+        class="flex h-7 items-center gap-2 rounded-lg px-1.5 text-[12px] text-foreground/90 hover:bg-secondary/75 transition-colors"
       >
-        <FileSearch class="h-4 w-4 text-muted-foreground" />
+        <FileSearch class="h-3.5 w-3.5 text-muted-foreground" />
         <span>审查</span>
       </RouterLink>
       <button
         type="button"
-        class="flex h-8 w-full items-center gap-2.5 rounded-lg px-1.5 text-[13px] text-foreground/90 hover:bg-secondary/75 transition-colors cursor-pointer"
+        class="flex h-7 w-full items-center gap-2 rounded-lg px-1.5 text-[12px] text-foreground/90 hover:bg-secondary/75 transition-colors cursor-pointer"
         @click="ns.openSearch()"
       >
-        <FileText class="h-4 w-4 text-muted-foreground" />
+        <FileText class="h-3.5 w-3.5 text-muted-foreground" />
         <span>文件</span>
       </button>
       <button
         type="button"
-        class="flex h-8 w-full items-center gap-2.5 rounded-lg px-1.5 text-[13px] text-foreground/90 hover:bg-secondary/75 transition-colors cursor-pointer"
+        class="flex h-7 w-full items-center gap-2 rounded-lg px-1.5 text-[12px] text-foreground/90 hover:bg-secondary/75 transition-colors cursor-pointer"
         @click="ns.commandPaletteOpen = true"
       >
-        <TerminalSquare class="h-4 w-4 text-muted-foreground" />
+        <TerminalSquare class="h-3.5 w-3.5 text-muted-foreground" />
         <span>终端</span>
       </button>
       <RouterLink
         to="/settings"
-        class="flex h-8 items-center justify-between gap-2 rounded-lg px-1.5 text-[13px] text-foreground/90 hover:bg-secondary/75 transition-colors"
+        class="flex h-7 items-center justify-between gap-2 rounded-lg px-1.5 text-[12px] text-foreground/90 hover:bg-secondary/75 transition-colors"
       >
-        <span class="flex items-center gap-2.5">
-          <Puzzle class="h-4 w-4 text-muted-foreground" />
+        <span class="flex items-center gap-2">
+          <Puzzle class="h-3.5 w-3.5 text-muted-foreground" />
           <span>插件</span>
         </span>
-        <ChevronRight class="h-3.5 w-3.5 text-muted-foreground/70" />
+        <ChevronRight class="h-3 w-3 text-muted-foreground/70" />
       </RouterLink>
     </section>
 
     <!-- 子智能体 -->
-    <section class="px-3 py-2">
+    <section class="px-2.5 py-1.5">
       <button
         type="button"
-        class="flex w-full items-center gap-1.5 px-1 text-[11.5px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+        class="flex w-full items-center gap-1.5 px-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
         title="快速发布新主题"
         @click="ns.newPostOpen = true"
       >
         <span>子智能体</span>
-        <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 font-mono text-[10px]">
+        <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-[10px]">
           1
         </span>
       </button>
     </section>
 
     <!-- 侧边对话 (消息通知 / 收藏与足迹) -->
-    <section class="px-3 py-2.5 space-y-1">
-      <div class="flex items-center gap-1.5 px-1 pb-0.5 text-[11.5px] text-muted-foreground">
+    <section class="px-2.5 py-2 space-y-0.5">
+      <div class="flex items-center gap-1.5 px-1 pb-0.5 text-[11px] text-muted-foreground">
         <span>侧边对话</span>
-        <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 font-mono text-[10px]">
+        <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-[10px]">
           2
         </span>
       </div>
       <RouterLink
         to="/notifications"
-        class="flex h-8 items-center justify-between gap-2 rounded-lg px-1.5 text-[13px] transition-colors"
+        class="flex h-7 items-center justify-between gap-2 rounded-lg px-1.5 text-[12px] transition-colors"
         :class="
           route.name === 'notifications'
             ? 'bg-secondary font-medium text-foreground'
@@ -104,14 +104,14 @@ const ns = useNsAccountStore()
         </span>
         <span
           v-if="ns.unreadCount > 0"
-          class="rounded-md bg-primary/14 px-1.5 py-0 font-mono text-[10px] font-semibold text-primary shrink-0"
+          class="rounded-md bg-primary/14 px-1.5 py-0 text-[10px] font-semibold text-primary shrink-0"
         >
           {{ ns.unreadCount > 99 ? '99+' : ns.unreadCount }}
         </span>
       </RouterLink>
       <RouterLink
         to="/library"
-        class="flex h-8 items-center gap-2 rounded-lg px-1.5 text-[13px] transition-colors"
+        class="flex h-7 items-center gap-2 rounded-lg px-1.5 text-[12px] transition-colors"
         :class="
           route.name === 'library'
             ? 'bg-secondary font-medium text-foreground'
@@ -124,36 +124,36 @@ const ns = useNsAccountStore()
     </section>
 
     <!-- 后台任务 -->
-    <section class="px-3 py-2">
+    <section class="px-2.5 py-1.5">
       <RouterLink
         to="/settings"
-        class="flex items-center gap-1.5 px-1 text-[11.5px] text-muted-foreground hover:text-foreground transition-colors"
+        class="flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
       >
         <span>后台任务</span>
-        <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 font-mono text-[10px]">
+        <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-[10px]">
           {{ ns.autoCheckin.config.enabled ? 1 : 0 }}
         </span>
       </RouterLink>
     </section>
 
     <!-- 产物 -->
-    <section class="px-3 py-2.5 space-y-1">
-      <div class="flex items-center gap-1.5 px-1 pb-0.5 text-[11.5px] text-muted-foreground">
+    <section class="px-2.5 py-2 space-y-0.5">
+      <div class="flex items-center gap-1.5 px-1 pb-0.5 text-[11px] text-muted-foreground">
         <span>产物</span>
-        <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 font-mono text-[10px]">
+        <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-[10px]">
           2
         </span>
       </div>
       <RouterLink
         to="/"
-        class="flex h-8 items-center gap-2 rounded-lg px-1.5 text-[13px] text-foreground/90 hover:bg-secondary/75 transition-colors"
+        class="flex h-7 items-center gap-2 rounded-lg px-1.5 text-[12px] text-foreground/90 hover:bg-secondary/75 transition-colors"
       >
         <BookOpen class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         <span class="truncate">Walkthrough</span>
       </RouterLink>
       <RouterLink
         to="/settings"
-        class="flex h-8 items-center gap-2 rounded-lg px-1.5 text-[13px] text-foreground/90 hover:bg-secondary/75 transition-colors"
+        class="flex h-7 items-center gap-2 rounded-lg px-1.5 text-[12px] text-foreground/90 hover:bg-secondary/75 transition-colors"
       >
         <FileText class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         <span class="truncate">Implementation Plan</span>

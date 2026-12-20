@@ -35,10 +35,10 @@ async function doCheckin(random: boolean) {
 
 <template>
   <!-- 任务进度 (实时会话与快捷签到) -->
-  <section class="px-3 py-2.5 space-y-2">
-    <div class="flex items-center gap-1.5 px-1 text-[11.5px] text-muted-foreground">
+  <section class="px-2.5 py-2 space-y-1.5">
+    <div class="flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground">
       <span>任务进度</span>
-      <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-primary/15 px-1 font-mono text-[10px] font-semibold text-primary">
+      <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-primary/15 px-1 text-[10px] font-semibold text-primary">
         {{ ns.account.rank ?? 0 }}
       </span>
     </div>
@@ -46,10 +46,10 @@ async function doCheckin(random: boolean) {
     <component
       :is="ns.account.uid ? 'RouterLink' : 'div'"
       :to="ns.account.uid ? `/user/${ns.account.uid}` : undefined"
-      class="flex items-center gap-2.5 px-1 py-0.5 text-[12.5px] hover:text-primary transition-colors"
+      class="flex items-center gap-2 px-1 py-0.5 text-[12px] hover:text-primary transition-colors"
     >
       <Sparkles
-        class="h-4 w-4 shrink-0"
+        class="h-3.5 w-3.5 shrink-0"
         :class="ns.account.verified ? 'text-foreground' : 'text-muted-foreground'"
       />
       <span class="truncate text-foreground">
@@ -58,7 +58,7 @@ async function doCheckin(random: boolean) {
       </span>
     </component>
 
-    <div class="flex items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
+    <div class="flex items-center justify-between gap-2 px-1 text-[10.5px] text-muted-foreground">
       <div v-if="ns.account.bound" class="flex items-center gap-2">
         <button
           type="button"
@@ -91,15 +91,15 @@ async function doCheckin(random: boolean) {
         <ChevronRight class="h-3 w-3" />
       </button>
 
-      <span class="font-mono text-[10.5px] shrink-0">
+      <span class="shrink-0">
         {{ autoTime ? `定时 ${autoTime}` : '就绪' }}
       </span>
     </div>
   </section>
 
   <!-- 当前额度 (按原版 Antigravity 展示，悬停可看实时账号状态) -->
-  <section class="px-3 py-2.5 space-y-2">
-    <div class="flex items-center gap-1.5 px-1 text-[11.5px] text-muted-foreground">
+  <section class="px-2.5 py-2 space-y-1.5">
+    <div class="flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground">
       <span>当前额度</span>
       <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-[10px]">
         2
@@ -108,34 +108,34 @@ async function doCheckin(random: boolean) {
 
     <div class="space-y-1.5 px-1">
       <div
-        class="flex items-center justify-between gap-2"
+        class="flex items-center justify-between gap-1.5"
         :title="`Lv.${ns.account.rank ?? 0} · ${ns.account.coin ?? 0} 鸡腿`"
       >
-        <span class="text-[12.5px] font-semibold text-foreground">Gemini</span>
-        <div class="flex items-center gap-1.5 text-[11px]">
-          <span class="inline-flex w-[64px] items-center justify-between rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
-            <span class="text-[10.5px] text-muted-foreground">5h</span>
+        <span class="text-[12px] font-semibold text-foreground">Gemini</span>
+        <div class="flex items-center gap-1 text-[10.5px]">
+          <span class="inline-flex w-[56px] items-center justify-between rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
+            <span class="text-[10px] text-muted-foreground">5h</span>
             <span class="font-medium text-foreground">100%</span>
           </span>
-          <span class="inline-flex w-[64px] items-center justify-between rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
-            <span class="text-[10.5px] text-muted-foreground">周</span>
+          <span class="inline-flex w-[56px] items-center justify-between rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
+            <span class="text-[10px] text-muted-foreground">周</span>
             <span class="font-medium text-foreground">98%</span>
           </span>
         </div>
       </div>
 
       <div
-        class="flex items-center justify-between gap-2"
+        class="flex items-center justify-between gap-1.5"
         :title="`图床：${ns.nodeImage.configured ? '已就绪' : '未配置'} · 未读：${ns.unreadCount}`"
       >
-        <span class="text-[12.5px] font-semibold text-foreground">Claude/GPT</span>
-        <div class="flex items-center gap-1.5 text-[11px]">
-          <span class="inline-flex w-[64px] items-center justify-between rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
-            <span class="text-[10.5px] text-muted-foreground">5h</span>
+        <span class="text-[12px] font-semibold text-foreground">Claude/GPT</span>
+        <div class="flex items-center gap-1 text-[10.5px]">
+          <span class="inline-flex w-[56px] items-center justify-between rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
+            <span class="text-[10px] text-muted-foreground">5h</span>
             <span class="font-medium text-foreground">100%</span>
           </span>
-          <span class="inline-flex w-[64px] items-center justify-between rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
-            <span class="text-[10.5px] text-muted-foreground">周</span>
+          <span class="inline-flex w-[56px] items-center justify-between rounded-md bg-muted/75 border-b-2 border-primary px-1.5 py-0.5">
+            <span class="text-[10px] text-muted-foreground">周</span>
             <span class="font-medium text-foreground">100%</span>
           </span>
         </div>

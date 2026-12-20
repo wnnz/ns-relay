@@ -43,11 +43,11 @@ watch(
     <MobileTopBar />
 
     <!-- Antigravity 2.0 Top Window Bar (Desktop) -->
-    <header class="hidden lg:flex h-10 sticky top-0 z-30 shrink-0 items-center justify-between bg-canvas px-2.5 select-none">
+    <header class="hidden lg:flex h-9 sticky top-0 z-30 shrink-0 items-center justify-between bg-canvas px-2 select-none">
       <div class="flex items-center gap-1 min-w-0">
         <div
-          class="flex items-center gap-0.5 shrink-0 transition-all duration-200"
-          :class="sidebarOpen ? 'w-[234px]' : 'w-auto pr-2'"
+          class="flex items-center gap-1 shrink-0 transition-all duration-200"
+          :class="sidebarOpen ? 'w-[220px]' : 'w-auto pr-2'"
         >
           <RouterLink
             to="/"
@@ -136,7 +136,7 @@ watch(
 
       <!-- Large Pure-White Rounded Antigravity Center Canvas -->
       <div
-        class="flex-1 min-w-0 flex lg:h-[calc(100%-0.5rem)] lg:mr-2 lg:mb-2 lg:rounded-2xl lg:border lg:border-border lg:bg-background lg:overflow-hidden"
+        class="relative flex-1 min-w-0 flex lg:h-[calc(100%-0.5rem)] lg:mr-2 lg:mb-2 lg:rounded-2xl lg:border lg:border-border/80 lg:bg-background lg:overflow-hidden"
         :class="sidebarOpen ? '' : 'lg:ml-2'"
       >
         <div
@@ -152,25 +152,25 @@ watch(
         </div>
 
         <div class="min-w-0 flex-1 flex flex-col lg:h-full lg:overflow-hidden">
-          <div
-            id="ag-topbar-slot"
-            class="hidden lg:block shrink-0 w-full max-w-[820px] mx-auto px-6 pt-3 pb-1 empty:hidden"
-          />
+          <div class="hidden lg:block shrink-0 w-full" :class="inspectorOpen ? 'xl:pr-[264px]' : ''">
+            <div id="ag-topbar-slot" class="max-w-[780px] mx-auto w-full px-6 pt-3 pb-1 empty:hidden" />
+          </div>
 
           <div
             id="ag-scroll-pane"
             ref="scrollPaneRef"
             class="min-w-0 flex-1 lg:min-h-0 lg:overflow-y-auto ag-thin-scroll"
           >
-            <main class="max-w-[820px] mx-auto w-full px-2.5 pt-1.5 pb-20 md:px-6 md:pt-3 md:pb-6">
-              <slot />
-            </main>
+            <div :class="inspectorOpen ? 'xl:pr-[264px]' : ''">
+              <main class="max-w-[780px] mx-auto w-full px-2.5 pt-1.5 pb-20 md:px-6 md:pt-3 md:pb-6">
+                <slot />
+              </main>
+            </div>
           </div>
 
-          <div
-            id="ag-composer-slot"
-            class="hidden lg:block shrink-0 w-full max-w-[820px] mx-auto px-6 pt-1.5 pb-3 empty:hidden"
-          />
+          <div class="hidden lg:block shrink-0 w-full" :class="inspectorOpen ? 'xl:pr-[264px]' : ''">
+            <div id="ag-composer-slot" class="max-w-[780px] mx-auto w-full px-6 pt-1.5 pb-3 empty:hidden" />
+          </div>
         </div>
 
         <AntigravityInspector v-if="inspectorOpen" />
