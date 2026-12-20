@@ -30,7 +30,11 @@ const router = createRouter({
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
   scrollBehavior(_to, _from, saved) {
-    if (saved) return saved
+    if (saved) {
+      return new Promise((resolve) => {
+        requestAnimationFrame(() => resolve(saved))
+      })
+    }
     return { top: 0 }
   },
 })

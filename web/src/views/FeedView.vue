@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ChevronLeft, ChevronRight, Compass, RefreshCw, Rss, Search } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
@@ -16,11 +16,14 @@ import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore, type FeedSource } from '@/stores/preferences'
 import { getSkinMeta } from '@/lib/skins'
 
+defineOptions({ name: 'FeedView' })
+
 const route = useRoute()
 const router = useRouter()
 const ns = useNsAccountStore()
 const prefs = usePreferencesStore()
-const { loading, error, feed, load } = useFeed()
+const { loading, refreshing, error, feed, load } = useFeed()
+const isActive = ref(true)
 
 const activeCategory = computed(() => String(route.query.category || 'all'))
 const currentPage = computed(() => Math.max(1, Number(route.query.page || 1)))
@@ -49,6 +52,7 @@ const mutedCount = computed(() => Math.max(0, feed.value.items.length - filtered
 watch(
   [categoryTitle, () => prefs.skin],
   ([title, skin]) => {
+    if (!isActive.value || route.name !== 'feed') return
     document.title = `${title} · ${getSkinMeta(skin).tabSuffix}`
   },
   { immediate: true },
@@ -57,10 +61,21 @@ watch(
 watch(
   [activeCategory, currentPage, () => prefs.feedSource],
   () => {
+    if (!isActive.value || route.name !== 'feed') return
     void load(activeCategory.value, currentPage.value)
   },
   { immediate: true },
 )
+
+onActivated(() => {
+  isActive.value = true
+  document.title = `${categoryTitle.value} · ${getSkinMeta(prefs.skin).tabSuffix}`
+  void load(activeCategory.value, currentPage.value)
+})
+
+onDeactivated(() => {
+  isActive.value = false
+})
 
 function selectCategory(slug: string) {
   void router.push({ path: '/', query: slug === 'all' ? {} : { category: slug } })
@@ -78,7 +93,7 @@ function setSource(src: FeedSource) {
   prefs.feedSource = src
 }
 
-usePullRefreshHandler(() => load(activeCategory.value, currentPage.value))
+usePullRefreshHandler(() => load(activeCategory.value, currentPage.value, { force: true }))
 
 const sourceTabs: Array<{ value: FeedSource; label: string }> = [
   { value: 'auto', label: '智能' },
@@ -118,12 +133,12 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
         <Button
           variant="ghost"
           size="icon"
-          :disabled="loading"
+          :disabled="refreshing"
           title="刷新列表"
           aria-label="刷新列表"
-          @click="load(activeCategory, currentPage)"
+          @click="load(activeCategory, currentPage, { force: true })"
         >
-          <RefreshCw class="h-3.5 w-3.5" :class="loading ? 'animate-spin' : ''" />
+          <RefreshCw class="h-3.5 w-3.5" :class="refreshing ? 'animate-spin' : ''" />
         </Button>
       </template>
     </PageHeader>

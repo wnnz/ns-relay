@@ -9,12 +9,17 @@ useTheme()
 
 const route = useRoute()
 const isPublic = computed(() => Boolean(route.meta.public))
+const keepAliveViews = ['FeedView', 'NotificationsView', 'LibraryView']
 </script>
 
 <template>
   <RouterView v-if="isPublic" />
   <AppShell v-else>
-    <RouterView />
+    <RouterView v-slot="{ Component }">
+      <KeepAlive :include="keepAliveViews">
+        <component :is="Component" />
+      </KeepAlive>
+    </RouterView>
   </AppShell>
   <ToastHost />
 </template>

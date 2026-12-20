@@ -17,6 +17,7 @@ import GlassIconBadge from '@/components/ui/GlassIconBadge.vue'
 import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import SearchRecentList from './SearchRecentList.vue'
 import { feedApi } from '@/api/feed'
+import { seedPostSummaries } from '@/lib/viewCache'
 import { useSearchHistory, type RecentSearchItem } from '@/composables/useSearchHistory'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { formatRelativeTime } from '@/lib/utils'
@@ -68,6 +69,7 @@ async function runSearch() {
   error.value = ''
   try {
     result.value = await feedApi.search(q, 1, category.value)
+    seedPostSummaries(result.value.items)
   } catch (err) {
     error.value = err instanceof ApiRequestError ? err.message : '搜索失败'
   } finally {

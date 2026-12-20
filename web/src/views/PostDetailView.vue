@@ -11,10 +11,9 @@ import {
   UserCheck,
 } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
-import Badge from '@/components/ui/Badge.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import GlassSelect from '@/components/ui/GlassSelect.vue'
-import MarkdownBody from '@/components/post/MarkdownBody.vue'
+import PostThreadHeader from '@/components/post/PostThreadHeader.vue'
 import CommentCard from '@/components/post/CommentCard.vue'
 import ReplyComposer from '@/components/post/ReplyComposer.vue'
 import ReadingProgress from '@/components/post/ReadingProgress.vue'
@@ -26,7 +25,7 @@ import { usePreferencesStore } from '@/stores/preferences'
 import { useToastStore } from '@/stores/toast'
 import { getSkinMeta } from '@/lib/skins'
 import { feedApi } from '@/api/feed'
-import { formatRelativeTime } from '@/lib/utils'
+import { bookmarksCache, postCache } from '@/lib/viewCache'
 import type { CommentItem } from '@/types/feed'
 import { ApiRequestError } from '@/types/api'
 
@@ -35,7 +34,7 @@ const router = useRouter()
 const ns = useNsAccountStore()
 const prefs = usePreferencesStore()
 const toast = useToastStore()
-const { loading, error, detail, load } = usePostDetail()
+const { loading, bodyLoading, error, detail, load } = usePostDetail()
 const collecting = ref(false)
 const opOnly = ref(false)
 const composerRef = ref<{ quoteFloor: (author: string, floor: number) => void } | null>(null)
@@ -93,7 +92,12 @@ function onQuoteReply(comment: CommentItem) {
   composerRef.value?.quoteFloor(comment.author, comment.floor)
 }
 
-usePullRefreshHandler(() => load(postId.value, currentPage.value))
+usePullRefreshHandler(() => load(postId.value, currentPage.value, { force: true }))
+
+function onReplySubmitted() {
+  postCache.invalidatePrefix(`${postId.value}:`)
+  void load(postId.value, currentPage.value, { force: true })
+}
 
 async function toggleBookmark() {
   if (!detail.value) return
@@ -114,6 +118,8 @@ async function toggleBookmark() {
       summary: detail.value.title,
     })
     detail.value.bookmarked = res.bookmarked
+    postCache.set(`${detail.value.id}:${currentPage.value}`, { ...detail.value })
+    bookmarksCache.clear()
     toast.push(add ? '已同步至 NodeSeek 官方收藏' : '已从 NodeSeek 官方收藏移除', {
       variant: 'success',
     })
@@ -169,44 +175,7 @@ async function toggleBookmark() {
     <template v-else-if="detail">
       <UpstreamBanner :notice="detail.notice" />
 
-      <article class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
-        <header :class="detail.contentHtml ? 'space-y-2 pb-2.5 border-b border-border/70' : 'space-y-2'">
-          <div class="flex flex-wrap items-center gap-2">
-            <Badge variant="default" class="text-[11px] px-2 py-0">{{ detail.categoryName }}</Badge>
-            <span class="font-mono text-xs text-muted-foreground">#{{ detail.id }}</span>
-            <span v-if="detail.publishedAt" class="text-xs text-muted-foreground ml-auto">
-              {{ formatRelativeTime(detail.publishedAt) }}
-            </span>
-          </div>
-          <h1 class="text-base sm:text-lg font-semibold leading-snug tracking-tight">
-            {{ detail.title }}
-          </h1>
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-            <div class="flex items-center gap-2">
-              <RouterLink
-                v-if="detail.authorUid"
-                :to="`/user/${detail.authorUid}`"
-                class="font-medium text-foreground hover:text-primary"
-              >
-                {{ detail.author }}
-              </RouterLink>
-              <span v-else-if="detail.author" class="font-medium text-foreground">{{ detail.author }}</span>
-              <span v-if="detail.views > 0">· {{ detail.views }} 浏览</span>
-              <span v-if="detail.replies > 0">· {{ detail.replies }} 回复</span>
-            </div>
-            <button
-              v-if="detail.page > 1 && !detail.contentHtml"
-              type="button"
-              class="text-xs font-medium text-primary hover:underline cursor-pointer"
-              @click="goPage(1)"
-            >
-              回到第 1 页查看主楼
-            </button>
-          </div>
-        </header>
-
-        <MarkdownBody v-if="detail.contentHtml" :html="detail.contentHtml" />
-      </article>
+      <PostThreadHeader :detail="detail" :body-loading="bodyLoading" @go-first-page="goPage(1)" />
 
       <section class="space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2 px-1">
@@ -263,7 +232,7 @@ async function toggleBookmark() {
         </div>
       </section>
 
-      <ReplyComposer ref="composerRef" :post-id="detail.id" @submitted="load(postId, currentPage)" />
+      <ReplyComposer ref="composerRef" :post-id="detail.id" @submitted="onReplySubmitted" />
     </template>
   </div>
 </template>

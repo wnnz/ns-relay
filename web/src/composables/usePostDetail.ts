@@ -1,24 +1,87 @@
 import { ref } from 'vue'
 import { feedApi } from '@/api/feed'
+import { getSeededPostSummary, postCache } from '@/lib/viewCache'
 import type { PostDetail } from '@/types/feed'
 import { ApiRequestError } from '@/types/api'
 
+function buildPreviewDetail(postId: number, page: number): PostDetail | null {
+  const s = getSeededPostSummary(postId)
+  if (!s) return null
+  return {
+    id: s.id,
+    title: s.title,
+    category: s.category,
+    categoryName: s.categoryName,
+    author: s.author,
+    authorUid: s.authorUid,
+    authorAvatar: s.authorAvatar,
+    publishedAt: s.publishedAt,
+    views: s.views,
+    replies: s.replies,
+    contentHtml: '',
+    page,
+    totalPages: page,
+    collected: false,
+    bookmarked: false,
+    source: s.source || 'web',
+    url: s.url || `https://www.nodeseek.com/post-${postId}-${page}`,
+    comments: [],
+  }
+}
+
 export function usePostDetail() {
   const loading = ref(false)
+  const bodyLoading = ref(false)
   const error = ref<string | null>(null)
   const detail = ref<PostDetail | null>(null)
 
-  async function load(postId: number, page = 1) {
-    loading.value = true
-    error.value = null
-    try {
-      detail.value = await feedApi.postDetail(postId, page)
-    } catch (err) {
-      error.value = err instanceof ApiRequestError ? err.message : '加载帖子详情失败'
-    } finally {
+  let requestSeq = 0
+
+  async function load(postId: number, page = 1, opts?: { force?: boolean }) {
+    const force = Boolean(opts?.force)
+    const key = `${postId}:${page}`
+    const cached = postCache.get(key)
+
+    if (cached && !force) {
+      detail.value = cached.data
+      error.value = null
       loading.value = false
+      bodyLoading.value = false
+      if (cached.fresh) {
+        return
+      }
+    } else if (!cached) {
+      const preview = buildPreviewDetail(postId, page)
+      detail.value = preview
+      loading.value = !preview
+      bodyLoading.value = Boolean(preview)
+    }
+
+    const seq = ++requestSeq
+    error.value = null
+    if (cached) {
+      loading.value = false
+      bodyLoading.value = false
+    }
+
+    try {
+      const fresh = await feedApi.postDetail(postId, page)
+      if (seq !== requestSeq) return
+      detail.value = fresh
+      postCache.set(key, fresh)
+    } catch (err) {
+      if (seq !== requestSeq) return
+      if (!cached) {
+        error.value = err instanceof ApiRequestError ? err.message : '加载帖子详情失败'
+        detail.value = null
+      }
+    } finally {
+      if (seq === requestSeq) {
+        loading.value = false
+        bodyLoading.value = false
+      }
     }
   }
 
-  return { loading, error, detail, load }
+  return { loading, bodyLoading, error, detail, load }
 }

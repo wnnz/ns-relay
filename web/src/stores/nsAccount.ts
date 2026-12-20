@@ -4,6 +4,7 @@ import { accountApi } from '@/api/account'
 import { imagesApi } from '@/api/images'
 import { feedApi } from '@/api/feed'
 import { extrasApi } from '@/api/extras'
+import { clearAllViewCaches } from '@/lib/viewCache'
 import type { AccountInfo, AutoCheckinState, CheckinResult, NodeImageStatus } from '@/types/account'
 import type { Category } from '@/types/feed'
 import type { MuteRule } from '@/types/extras'
@@ -95,12 +96,14 @@ export const useNsAccountStore = defineStore('nsAccount', () => {
 
   async function importCookie(raw: string, userAgent = '') {
     account.value = await accountApi.importCookie(raw, userAgent)
+    clearAllViewCaches()
     if (account.value.bound) void pollUnread()
     return account.value
   }
 
   async function unbindCookie() {
     await accountApi.unbind()
+    clearAllViewCaches()
     account.value = { bound: false, verified: false, hasSession: false }
     unreadCount.value = 0
   }

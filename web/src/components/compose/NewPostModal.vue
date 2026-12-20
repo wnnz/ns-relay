@@ -14,6 +14,7 @@ import { useDraft } from '@/composables/useDraft'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { useToastStore } from '@/stores/toast'
 import { feedApi } from '@/api/feed'
+import { feedCache } from '@/lib/viewCache'
 import { ApiRequestError } from '@/types/api'
 
 const router = useRouter()
@@ -68,6 +69,9 @@ async function submit() {
       category: category.value,
       rank: rank.value,
     })
+    const postedCat = category.value
+    feedCache.invalidatePrefix('all:')
+    feedCache.invalidatePrefix(`${postedCat}:`)
     title.value = ''
     content.value = ''
     rank.value = 0

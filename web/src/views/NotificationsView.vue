@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onActivated, ref, watch } from 'vue'
 import { AtSign, Bell, Check, CheckCheck, KeyRound, Mail, MessageCircleReply } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -7,12 +7,15 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
 import AvatarImg from '@/components/ui/AvatarImg.vue'
 import { accountApi } from '@/api/account'
+import { notificationsCache } from '@/lib/viewCache'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { useToastStore } from '@/stores/toast'
 import { usePullRefreshHandler } from '@/composables/usePullToRefresh'
 import { formatRelativeTime } from '@/lib/utils'
 import type { NotificationCounts, NotificationItem } from '@/types/account'
 import { ApiRequestError } from '@/types/api'
+
+defineOptions({ name: 'NotificationsView' })
 
 const ns = useNsAccountStore()
 const toast = useToastStore()
@@ -47,22 +50,37 @@ function actionLabel(item: NotificationItem): string {
   return '站内私信'
 }
 
-async function load() {
+async function load(force = false) {
   if (!ns.account.bound) {
     items.value = []
     return
   }
-  loading.value = true
+  const cacheKey = kind.value
+  const cached = notificationsCache.get(cacheKey)
+  if (cached && !force) {
+    items.value = cached.data.items
+    if (cached.data.counts) counts.value = cached.data.counts
+    ns.unreadCount = cached.data.unreadTotal
+    error.value = ''
+    loading.value = false
+    if (cached.fresh) return
+  }
+
+  loading.value = !cached
   error.value = ''
   try {
-    const res = await accountApi.notifications(kind.value)
+    const res = await accountApi.notifications(cacheKey)
+    notificationsCache.set(cacheKey, res)
+    if (kind.value !== cacheKey) return
     items.value = res.items
     if (res.counts) {
       counts.value = res.counts
     }
     ns.unreadCount = res.unreadTotal
   } catch (err) {
-    error.value = err instanceof ApiRequestError ? err.message : '加载通知失败'
+    if (!cached) {
+      error.value = err instanceof ApiRequestError ? err.message : '加载通知失败'
+    }
   } finally {
     loading.value = false
   }
@@ -75,6 +93,7 @@ async function markOne(item: NotificationItem) {
     item.read = true
     counts.value = updated
     ns.unreadCount = updated.unreadTotal
+    notificationsCache.invalidate(kind.value)
   } catch (err) {
     const msg = err instanceof ApiRequestError ? err.message : '标记已读失败'
     toast.push('操作失败', { description: msg, variant: 'error' })
@@ -88,6 +107,7 @@ async function markAll() {
     items.value = items.value.map((i) => ({ ...i, read: true }))
     counts.value = updated
     ns.unreadCount = updated.unreadTotal
+    notificationsCache.invalidate(kind.value)
     toast.push('已全部标为已读', { variant: 'success' })
   } catch (err) {
     const msg = err instanceof ApiRequestError ? err.message : '操作失败'
@@ -98,7 +118,8 @@ async function markAll() {
 }
 
 watch([kind, () => ns.account.bound], () => void load(), { immediate: true })
-usePullRefreshHandler(() => load())
+onActivated(() => void load())
+usePullRefreshHandler(() => load(true))
 </script>
 
 <template>
@@ -134,7 +155,7 @@ usePullRefreshHandler(() => load())
 
     <div v-else-if="error" class="glass-card rounded-2xl p-8 text-center space-y-3">
       <p class="text-sm text-destructive">{{ error }}</p>
-      <Button size="sm" variant="secondary" @click="load">重试</Button>
+      <Button size="sm" variant="secondary" @click="load(true)">重试</Button>
     </div>
 
     <div v-else-if="items.length === 0" class="glass-card rounded-2xl p-8 text-center text-xs text-muted-foreground">

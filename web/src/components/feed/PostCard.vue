@@ -1,19 +1,47 @@
 <script setup lang="ts">
+import { onUnmounted } from 'vue'
 import { Eye, MessageSquare, Pin, Sparkles } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import AvatarImg from '@/components/ui/AvatarImg.vue'
+import { prefetchPost } from '@/lib/viewCache'
 import { formatRelativeTime } from '@/lib/utils'
 import type { PostSummary } from '@/types/feed'
 
-defineProps<{
+const props = defineProps<{
   post: PostSummary
 }>()
+
+let hoverTimer: number | null = null
+
+function onMouseEnter() {
+  if (hoverTimer !== null) window.clearTimeout(hoverTimer)
+  hoverTimer = window.setTimeout(() => {
+    prefetchPost(props.post.id)
+    hoverTimer = null
+  }, 130)
+}
+
+function onMouseLeave() {
+  if (hoverTimer !== null) {
+    window.clearTimeout(hoverTimer)
+    hoverTimer = null
+  }
+}
+
+function onTouchStart() {
+  prefetchPost(props.post.id)
+}
+
+onUnmounted(onMouseLeave)
 </script>
 
 <template>
   <RouterLink
     :to="`/post/${post.id}`"
     class="group flex items-center gap-2.5 sm:gap-3 px-3 py-2 sm:px-3.5 sm:py-2.5 transition-colors hover:bg-background/55 dark:hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+    @mouseenter="onMouseEnter"
+    @mouseleave="onMouseLeave"
+    @touchstart.passive="onTouchStart"
   >
     <AvatarImg
       :src="post.authorAvatar"

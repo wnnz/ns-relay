@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { Bookmark, ChevronLeft, ChevronRight, Clock, KeyRound, Lock, RefreshCw, Trash2 } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
 import { feedApi } from '@/api/feed'
+import { bookmarksCache, historyCache, postCache } from '@/lib/viewCache'
 import { formatRelativeTime } from '@/lib/utils'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { useToastStore } from '@/stores/toast'
 import { usePullRefreshHandler } from '@/composables/usePullToRefresh'
 import type { Bookmark as BookmarkModel, ReadHistoryItem } from '@/types/account'
 import { ApiRequestError } from '@/types/api'
+
+defineOptions({ name: 'LibraryView' })
 
 const ns = useNsAccountStore()
 const toast = useToastStore()
@@ -28,31 +31,52 @@ const tabItems = computed(() => [
   { value: 'history' as const, label: `阅读足迹 (${history.value.length})`, icon: Clock },
 ])
 
-async function loadBookmarks(targetPage = page.value) {
+async function loadBookmarks(targetPage = page.value, force = false) {
   if (!ns.account.bound) {
     bookmarks.value = []
     hasMore.value = false
     return
   }
-  loadingBookmarks.value = true
+  const key = `p:${targetPage}`
+  const cached = bookmarksCache.get(key)
+  if (cached && !force) {
+    bookmarks.value = cached.data.items
+    page.value = cached.data.page
+    hasMore.value = cached.data.hasMore
+    bookmarkError.value = ''
+    loadingBookmarks.value = false
+    if (cached.fresh) return
+  }
+
+  loadingBookmarks.value = !cached
   bookmarkError.value = ''
   try {
     const res = await feedApi.bookmarks(targetPage)
+    bookmarksCache.set(key, res)
     bookmarks.value = res.items
     page.value = res.page
     hasMore.value = res.hasMore
   } catch (err) {
-    bookmarkError.value = err instanceof ApiRequestError ? err.message : '同步官方收藏失败'
+    if (!cached) {
+      bookmarkError.value = err instanceof ApiRequestError ? err.message : '同步官方收藏失败'
+    }
   } finally {
     loadingBookmarks.value = false
   }
 }
 
-async function loadHistory() {
+async function loadHistory(force = false) {
+  const cached = historyCache.get('all')
+  if (cached && !force) {
+    history.value = cached.data
+    if (cached.fresh) return
+  }
   try {
-    history.value = await feedApi.history()
+    const res = await feedApi.history()
+    historyCache.set('all', res)
+    history.value = res
   } catch {
-    history.value = []
+    if (!cached) history.value = []
   }
 }
 
@@ -60,6 +84,8 @@ async function removeBookmark(id: number) {
   try {
     await feedApi.removeBookmark(id)
     bookmarks.value = bookmarks.value.filter((item) => item.postId !== id)
+    bookmarksCache.clear()
+    postCache.invalidatePrefix(`${id}:`)
     toast.push('已从 NodeSeek 官方收藏中移除', { variant: 'success' })
   } catch (err) {
     const msg = err instanceof ApiRequestError ? err.message : '移除失败'
@@ -70,6 +96,7 @@ async function removeBookmark(id: number) {
 async function clearHistory() {
   await feedApi.clearHistory()
   history.value = []
+  historyCache.clear()
   toast.push('已清空阅读足迹')
 }
 
@@ -85,7 +112,12 @@ onMounted(() => {
   void loadHistory()
 })
 
-usePullRefreshHandler(() => Promise.all([loadBookmarks(page.value), loadHistory()]))
+onActivated(() => {
+  void loadBookmarks(page.value)
+  void loadHistory()
+})
+
+usePullRefreshHandler(() => Promise.all([loadBookmarks(page.value, true), loadHistory(true)]))
 </script>
 
 <template>
@@ -103,7 +135,7 @@ usePullRefreshHandler(() => Promise.all([loadBookmarks(page.value), loadHistory(
           size="sm"
           variant="ghost"
           :disabled="loadingBookmarks"
-          @click="loadBookmarks(page)"
+          @click="loadBookmarks(page, true)"
         >
           <RefreshCw class="h-3.5 w-3.5" :class="loadingBookmarks ? 'animate-spin' : ''" />
           同步

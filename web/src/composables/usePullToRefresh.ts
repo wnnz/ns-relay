@@ -1,4 +1,4 @@
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
 import { useNsAccountStore } from '@/stores/nsAccount'
 
 type RefreshHandler = () => Promise<unknown> | unknown
@@ -14,14 +14,18 @@ const pulling = ref(false)
 let activeHandler: RefreshHandler | null = null
 
 export function usePullRefreshHandler(handler: RefreshHandler) {
-  onMounted(() => {
+  const bind = () => {
     activeHandler = handler
-  })
-  onUnmounted(() => {
+  }
+  const unbind = () => {
     if (activeHandler === handler) {
       activeHandler = null
     }
-  })
+  }
+  onMounted(bind)
+  onActivated(bind)
+  onDeactivated(unbind)
+  onUnmounted(unbind)
 }
 
 function shouldIgnoreTarget(target: EventTarget | null): boolean {

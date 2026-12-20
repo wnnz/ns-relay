@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { authApi } from '@/api/auth'
+import { clearAllViewCaches } from '@/lib/viewCache'
 import type { GateAuthStatus } from '@/types/account'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -36,6 +37,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function logout() {
     await authApi.logout()
+    clearAllViewCaches()
     authenticated.value = false
     username.value = ''
   }
