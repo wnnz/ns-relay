@@ -12,26 +12,28 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div
-    class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1"
-    role="tablist"
-    aria-label="板块筛选"
-  >
-    <button
-      v-for="cat in categories"
-      :key="cat.slug"
-      type="button"
-      role="tab"
-      :aria-selected="active === cat.slug"
-      class="shrink-0 min-h-[34px] rounded-xl px-3.5 py-1.5 text-[13px] font-medium transition-all cursor-pointer whitespace-nowrap"
-      :class="
-        active === cat.slug
-          ? 'bg-primary text-primary-foreground shadow-sm shadow-sky-500/20'
-          : 'glass-pill text-muted-foreground hover:text-foreground'
-      "
-      @click="emit('select', cat.slug)"
+  <div class="glass-dock md:sticky md:top-3 md:z-30 md:rounded-2xl md:p-1.5">
+    <div
+      class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1 md:mx-0 md:px-0 md:pb-0"
+      role="tablist"
+      aria-label="板块筛选"
     >
-      {{ cat.name }}
-    </button>
+      <button
+        v-for="cat in categories"
+        :key="cat.slug"
+        type="button"
+        role="tab"
+        :aria-selected="active === cat.slug"
+        class="shrink-0 h-9 rounded-xl px-3.5 text-[13px] font-medium transition-all cursor-pointer whitespace-nowrap"
+        :class="
+          active === cat.slug
+            ? 'bg-primary text-primary-foreground shadow-xs'
+            : 'glass-dock-item text-muted-foreground hover:bg-accent/70 hover:text-foreground'
+        "
+        @click="emit('select', cat.slug)"
+      >
+        {{ cat.name }}
+      </button>
+    </div>
   </div>
 </template>
