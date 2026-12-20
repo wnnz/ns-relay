@@ -37,14 +37,6 @@ export function useShellNav() {
     return 'Workspace'
   })
 
-  const categoryGroups = computed(() => {
-    const groups = [{ label: 'NSRelay', items: ns.categories.slice(0, 6) }]
-    if (ns.categories.length > 6) {
-      groups.push({ label: 'Workspace', items: ns.categories.slice(6) })
-    }
-    return groups
-  })
-
   const navItems = computed(() => [
     { to: '/', name: 'feed', label: skinMeta.value.nav.feed, icon: Compass },
     { to: '/notifications', name: 'notifications', label: skinMeta.value.nav.notifications, icon: Bell, badge: true },
@@ -69,7 +61,6 @@ export function useShellNav() {
     activeCategory,
     activeCategoryName,
     breadcrumbTitle,
-    categoryGroups,
     navItems,
     selectCategory,
     openSearch,
