@@ -21,12 +21,7 @@ const { route, ns, activeCategory, selectCategory } = useShellNav()
     <nav class="space-y-0.5 pb-2.5">
       <RouterLink
         to="/"
-        class="flex h-7 items-center gap-2 rounded-lg px-2 text-[13px] transition-colors"
-        :class="
-          route.name === 'feed' && (!activeCategory || activeCategory === 'all')
-            ? 'bg-secondary text-foreground'
-            : 'text-foreground/85 hover:bg-secondary/65'
-        "
+        class="flex h-7 items-center gap-2 rounded-lg px-2 text-[13px] text-foreground/85 hover:bg-secondary/65 transition-colors"
       >
         <Clock class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         <span class="truncate">自动化</span>
