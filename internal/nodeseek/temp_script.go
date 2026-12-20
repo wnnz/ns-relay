@@ -71,13 +71,16 @@ func parseTempScriptUser(doc *goquery.Document, baseURL string) (UserProfile, bo
 	}, true, true
 }
 
-// PostScriptMeta captures per-post viewer state embedded in SSR #temp-script.
+// PostScriptMeta captures per-post viewer state and OP raw markdown embedded in SSR #temp-script.
 type PostScriptMeta struct {
 	Collected       bool
 	CollectionCount int
+	Rank            int
+	Title           string
+	OPMarkdown      string
 }
 
-// parseTempScriptPost extracts postData.collected and collectionCount from #temp-script.
+// parseTempScriptPost extracts postData metadata and OP raw markdown from #temp-script.
 func parseTempScriptPost(doc *goquery.Document) PostScriptMeta {
 	rawB64 := strings.TrimSpace(doc.Find("script#temp-script").First().Text())
 	if rawB64 == "" {
@@ -92,15 +95,31 @@ func parseTempScriptPost(doc *goquery.Document) PostScriptMeta {
 	}
 	var env struct {
 		PostData *struct {
-			Collected       bool `json:"collected"`
-			CollectionCount int  `json:"collectionCount"`
+			Collected       bool   `json:"collected"`
+			CollectionCount int    `json:"collectionCount"`
+			Rank            int    `json:"rank"`
+			Title           string `json:"title"`
+			Comments        []struct {
+				FloorIndex int    `json:"floorIndex"`
+				Markdown   string `json:"markdown"`
+			} `json:"comments"`
 		} `json:"postData"`
 	}
 	if err := json.Unmarshal(decoded, &env); err != nil || env.PostData == nil {
 		return PostScriptMeta{}
 	}
+	opMarkdown := ""
+	for _, c := range env.PostData.Comments {
+		if c.FloorIndex == 0 && c.Markdown != "" {
+			opMarkdown = c.Markdown
+			break
+		}
+	}
 	return PostScriptMeta{
 		Collected:       env.PostData.Collected,
 		CollectionCount: env.PostData.CollectionCount,
+		Rank:            env.PostData.Rank,
+		Title:           strings.TrimSpace(env.PostData.Title),
+		OPMarkdown:      opMarkdown,
 	}
 }

@@ -52,6 +52,10 @@ func (c *Client) FetchPost(ctx context.Context, postID int64, page int) (PostDet
 				detail.Author = p1.Author
 				detail.AuthorUID = p1.AuthorUID
 				detail.AuthorAvatar = p1.AuthorAvatar
+				detail.Rank = p1.Rank
+				if detail.ContentMarkdown == "" {
+					detail.ContentMarkdown = p1.ContentMarkdown
+				}
 				if detail.PublishedAt == "" {
 					detail.PublishedAt = p1.PublishedAt
 				}
@@ -156,10 +160,12 @@ func ParsePostHTML(raw []byte, baseURL string, postID int64, page int) (PostDeta
 		AuthorUID:    opUID,
 		AuthorAvatar: opAvatar,
 		PublishedAt:  opTime,
-		Views:        extractCount(doc.Find(".info-views-count, .views-count").First().Text()),
-		Replies:      max(extractCount(doc.Find(".info-comments-count, .comments-count").First().Text()), len(comments)),
-		ContentHTML:  strings.TrimSpace(contentHTML),
-		Page:         page,
+		Views:           extractCount(doc.Find(".info-views-count, .views-count").First().Text()),
+		Replies:         max(extractCount(doc.Find(".info-comments-count, .comments-count").First().Text()), len(comments)),
+		Rank:            scriptMeta.Rank,
+		ContentHTML:     strings.TrimSpace(contentHTML),
+		ContentMarkdown: scriptMeta.OPMarkdown,
+		Page:            page,
 		TotalPages:   totalPages,
 		Collected:    scriptMeta.Collected || doc.Find(".collection-btn.collected, .collected").Length() > 0,
 		Source:       "web",

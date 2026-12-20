@@ -347,10 +347,10 @@ func TestParseNotificationsAndUnreadCounts(t *testing.T) {
 }
 
 func TestParseTempScriptPostAndCollections(t *testing.T) {
-	postCfg := base64.StdEncoding.EncodeToString([]byte(`{"postData":{"postId":1099297,"collected":true,"collectionCount":18}}`))
+	postCfg := base64.StdEncoding.EncodeToString([]byte(`{"postData":{"postId":1099297,"title":"测试主楼","rank":2,"collected":true,"collectionCount":18,"comments":[{"floorIndex":0,"markdown":"# 原文 Markdown"}]}}`))
 	doc, _ := goquery.NewDocumentFromReader(strings.NewReader(`<html><body><script id="temp-script">` + postCfg + `</script></body></html>`))
 	meta := parseTempScriptPost(doc)
-	if !meta.Collected || meta.CollectionCount != 18 {
+	if !meta.Collected || meta.CollectionCount != 18 || meta.Rank != 2 || meta.OPMarkdown != "# 原文 Markdown" {
 		t.Fatalf("unexpected post script meta: %+v", meta)
 	}
 

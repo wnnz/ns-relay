@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Bookmark, BookmarkCheck, ExternalLink } from 'lucide-vue-next'
+import { ArrowLeft, Bookmark, BookmarkCheck, ExternalLink, Pencil } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -8,11 +8,13 @@ import type { PostDetail } from '@/types/feed'
 defineProps<{
   detail: PostDetail | null
   collecting: boolean
+  canEdit?: boolean
 }>()
 
 const emit = defineEmits<{
   back: []
   'toggle-bookmark': []
+  edit: []
 }>()
 
 const prefs = usePreferencesStore()
@@ -30,6 +32,15 @@ const prefs = usePreferencesStore()
         <span>返回会话</span>
       </button>
       <div v-if="detail" class="flex items-center gap-1">
+        <button
+          v-if="canEdit"
+          type="button"
+          class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
+          @click="emit('edit')"
+        >
+          <Pencil class="h-3.5 w-3.5" />
+          <span>编辑</span>
+        </button>
         <button
           type="button"
           class="inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-secondary transition-colors cursor-pointer"
@@ -56,6 +67,15 @@ const prefs = usePreferencesStore()
 
   <PageHeader v-else back-button sticky :center-title="detail?.title" @back="emit('back')">
     <template v-if="detail" #actions>
+      <Button
+        v-if="canEdit"
+        size="sm"
+        variant="secondary"
+        @click="emit('edit')"
+      >
+        <Pencil class="h-3.5 w-3.5" />
+        <span>编辑</span>
+      </Button>
       <Button
         size="sm"
         :variant="detail.bookmarked ? 'default' : 'secondary'"

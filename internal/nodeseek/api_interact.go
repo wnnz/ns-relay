@@ -154,6 +154,46 @@ func (c *Client) CreateDiscussion(ctx context.Context, req NewPostRequest) (map[
 	return res, nil
 }
 
+// EditDiscussion updates the title, Markdown content, and reading rank of an existing post authored by the user.
+func (c *Client) EditDiscussion(ctx context.Context, postID int64, req EditPostRequest) (map[string]any, error) {
+	title := strings.TrimSpace(req.Title)
+	content := strings.TrimSpace(req.Content)
+	if postID <= 0 || title == "" || content == "" {
+		return nil, newRejectedError("标题与正文不能为空")
+	}
+	rank := req.Rank
+	if rank < 0 {
+		rank = 0
+	}
+	if rank > 6 && rank != 255 {
+		rank = 6
+	}
+	payload := map[string]any{
+		"postId":  postID,
+		"title":   title,
+		"content": content,
+		"rank":    rank,
+		"mode":    "edit-discussion",
+	}
+	referer := fmt.Sprintf("/post-%d-1", postID)
+	res, err := c.postJSONWithReferer(ctx, "/api/content/edit-discussion", referer, payload, generateCSRFToken(16))
+	if err != nil {
+		return nil, err
+	}
+	if ok, exists := res["success"].(bool); exists && !ok {
+		msg, _ := res["message"].(string)
+		if strings.TrimSpace(msg) == "" {
+			msg = "编辑帖子失败，请确认你是该帖作者且已登录"
+		}
+		return nil, newRejectedError(msg)
+	}
+	c.cache.DeletePrefix(fmt.Sprintf("post:%d:", postID))
+	c.cache.DeletePrefix("feed:")
+	c.cache.Delete("rss:latest")
+	c.cache.DeletePrefix("user:")
+	return res, nil
+}
+
 func intFromAny(v any) int {
 	switch n := v.(type) {
 	case float64:

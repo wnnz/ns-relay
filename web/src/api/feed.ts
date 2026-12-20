@@ -29,6 +29,11 @@ export const feedApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  editPost: (postId: number, payload: { title: string; content: string; rank: number }) =>
+    apiRequest<Record<string, unknown>>(`/posts/${postId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
   createComment: (postId: number, content: string) =>
     apiRequest<Record<string, unknown>>(`/posts/${postId}/comments`, {
       method: 'POST',

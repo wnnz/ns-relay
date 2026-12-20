@@ -13,6 +13,7 @@ import PostDetailTopBar from '@/components/post/PostDetailTopBar.vue'
 import PostThreadHeader from '@/components/post/PostThreadHeader.vue'
 import CommentCard from '@/components/post/CommentCard.vue'
 import ReplyComposer from '@/components/post/ReplyComposer.vue'
+import EditPostModal from '@/components/compose/EditPostModal.vue'
 import ReadingProgress from '@/components/post/ReadingProgress.vue'
 import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import { usePostDetail } from '@/composables/usePostDetail'
@@ -34,11 +35,17 @@ const prefs = usePreferencesStore()
 const toast = useToastStore()
 const { loading, bodyLoading, error, detail, load } = usePostDetail()
 const collecting = ref(false)
+const editModalOpen = ref(false)
 const opOnly = ref(false)
 const composerRef = ref<{ quoteFloor: (author: string, floor: number) => void } | null>(null)
 
 const postId = computed(() => Number(route.params.id))
 const currentPage = computed(() => Math.max(1, Number(route.query.page || 1)))
+const canEdit = computed(() => {
+  if (!detail.value || !ns.account.bound || detail.value.source !== 'web') return false
+  if (ns.account.uid && detail.value.authorUid) return ns.account.uid === detail.value.authorUid
+  return Boolean(ns.account.username && detail.value.author && ns.account.username === detail.value.author)
+})
 
 const visibleComments = computed(() => {
   const list = detail.value?.comments ?? []
@@ -101,6 +108,11 @@ function onReplySubmitted() {
   void load(postId.value, currentPage.value, { force: true })
 }
 
+function onPostEdited() {
+  postCache.invalidatePrefix(`${postId.value}:`)
+  void load(postId.value, currentPage.value, { force: true })
+}
+
 async function toggleBookmark() {
   if (!detail.value) return
   if (!ns.account.bound) {
@@ -142,8 +154,10 @@ async function toggleBookmark() {
     <PostDetailTopBar
       :detail="detail"
       :collecting="collecting"
+      :can-edit="canEdit"
       @back="router.back()"
       @toggle-bookmark="toggleBookmark"
+      @edit="editModalOpen = true"
     />
 
     <div v-if="loading && !detail" class="glass-card rounded-2xl p-5 animate-pulse space-y-3">
@@ -239,6 +253,13 @@ async function toggleBookmark() {
 
       <ReplyComposer ref="composerRef" :post-id="detail.id" @submitted="onReplySubmitted" />
     </template>
+
+    <EditPostModal
+      :open="editModalOpen"
+      :detail="detail"
+      @update:open="editModalOpen = $event"
+      @saved="onPostEdited"
+    />
 
     <ReadingProgress />
   </div>

@@ -83,10 +83,12 @@ type PostDetail struct {
 	AuthorUID    int64         `json:"authorUid,omitempty"`
 	AuthorAvatar string        `json:"authorAvatar,omitempty"`
 	PublishedAt  string        `json:"publishedAt"`
-	Views        int           `json:"views"`
-	Replies      int           `json:"replies"`
-	ContentHTML  string        `json:"contentHtml"`
-	Page         int           `json:"page"`
+	Views           int           `json:"views"`
+	Replies         int           `json:"replies"`
+	Rank            int           `json:"rank"`
+	ContentHTML     string        `json:"contentHtml"`
+	ContentMarkdown string        `json:"contentMarkdown,omitempty"`
+	Page            int           `json:"page"`
 	TotalPages   int           `json:"totalPages"`
 	Collected    bool          `json:"collected"`
 	Bookmarked   bool          `json:"bookmarked"`
@@ -196,6 +198,13 @@ type NewPostRequest struct {
 	Category string `json:"category"`
 	Rank     int    `json:"rank"`
 	Hidden   string `json:"hidden,omitempty"`
+}
+
+// EditPostRequest represents the payload for editing an existing NodeSeek discussion thread.
+type EditPostRequest struct {
+	Title   string `json:"title"`
+	Content string `json:"content"`
+	Rank    int    `json:"rank"`
 }
 
 // NewCommentRequest represents the payload for replying to a post.

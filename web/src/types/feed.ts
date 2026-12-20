@@ -56,7 +56,9 @@ export interface PostDetail {
   publishedAt: string
   views: number
   replies: number
+  rank?: number
   contentHtml: string
+  contentMarkdown?: string
   page: number
   totalPages: number
   collected: boolean

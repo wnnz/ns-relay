@@ -132,6 +132,7 @@ func NewRouter(deps Dependencies) http.Handler {
 
 			pr.Get("/posts/{id}", postH.detail)
 			pr.Post("/posts", postH.create)
+			pr.Put("/posts/{id}", postH.update)
 			pr.Post("/posts/{id}/comments", postH.comment)
 			pr.Post("/posts/{id}/collect", postH.collect)
 
