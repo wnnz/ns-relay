@@ -21,7 +21,9 @@ import ReadingProgress from '@/components/post/ReadingProgress.vue'
 import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import { usePostDetail } from '@/composables/usePostDetail'
 import { useNsAccountStore } from '@/stores/nsAccount'
+import { usePreferencesStore } from '@/stores/preferences'
 import { useToastStore } from '@/stores/toast'
+import { getSkinMeta } from '@/lib/skins'
 import { feedApi } from '@/api/feed'
 import { formatRelativeTime } from '@/lib/utils'
 import type { CommentItem } from '@/types/feed'
@@ -30,6 +32,7 @@ import { ApiRequestError } from '@/types/api'
 const route = useRoute()
 const router = useRouter()
 const ns = useNsAccountStore()
+const prefs = usePreferencesStore()
 const toast = useToastStore()
 const { loading, error, detail, load } = usePostDetail()
 const collecting = ref(false)
@@ -64,9 +67,9 @@ watch(
 )
 
 watch(
-  () => detail.value?.title,
-  (title) => {
-    if (title) document.title = `${title} · NSRelay`
+  [() => detail.value?.title, () => prefs.skin],
+  ([title, skin]) => {
+    if (title) document.title = `${title} · ${getSkinMeta(skin).tabSuffix}`
   },
   { immediate: true },
 )

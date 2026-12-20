@@ -9,28 +9,31 @@ import {
   PenSquare,
   Search,
   Settings,
-  Sparkles,
 } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
-import GlassIconBadge from '@/components/ui/GlassIconBadge.vue'
+import BrandMark from './BrandMark.vue'
 import ThemeToggle from './ThemeToggle.vue'
 import SidebarAccountFooter from './SidebarAccountFooter.vue'
 import { useNsAccountStore } from '@/stores/nsAccount'
+import { usePreferencesStore } from '@/stores/preferences'
+import { getSkinMeta } from '@/lib/skins'
 
 const route = useRoute()
 const router = useRouter()
 const ns = useNsAccountStore()
+const prefs = usePreferencesStore()
+const skinMeta = computed(() => getSkinMeta(prefs.skin))
 
 const activeCategory = computed(() =>
   route.name === 'feed' ? String(route.query.category || 'all') : '',
 )
 
-const navItems = [
-  { to: '/', name: 'feed', label: '广场动态', icon: Compass },
-  { to: '/notifications', name: 'notifications', label: '消息通知', icon: Bell, badge: true },
-  { to: '/library', name: 'library', label: '收藏与足迹', icon: Bookmark },
-  { to: '/settings', name: 'settings', label: '偏好与凭证', icon: Settings },
-]
+const navItems = computed(() => [
+  { to: '/', name: 'feed', label: skinMeta.value.nav.feed, icon: Compass },
+  { to: '/notifications', name: 'notifications', label: skinMeta.value.nav.notifications, icon: Bell, badge: true },
+  { to: '/library', name: 'library', label: skinMeta.value.nav.library, icon: Bookmark },
+  { to: '/settings', name: 'settings', label: skinMeta.value.nav.settings, icon: Settings },
+])
 
 function selectCategory(slug: string) {
   void router.push({ path: '/', query: slug === 'all' ? {} : { category: slug } })
@@ -43,10 +46,10 @@ function selectCategory(slug: string) {
   >
     <div class="flex items-center justify-between px-0.5 pb-2.5">
       <RouterLink to="/" class="flex items-center gap-2.5 group">
-        <GlassIconBadge :icon="Sparkles" tone="blue" size="md" />
+        <BrandMark size="md" />
         <div>
-          <p class="text-sm font-semibold tracking-tight text-foreground leading-tight">NSRelay</p>
-          <p class="text-[10px] text-muted-foreground">NodeSeek 私人中继</p>
+          <p class="text-sm font-semibold tracking-tight text-foreground leading-tight">{{ skinMeta.brandName }}</p>
+          <p class="text-[10px] text-muted-foreground">{{ skinMeta.brandSub }}</p>
         </div>
       </RouterLink>
       <div class="flex items-center gap-0.5">
@@ -64,9 +67,9 @@ function selectCategory(slug: string) {
       </div>
     </div>
 
-    <Button size="md" class="w-full mb-2.5 shadow-sm shadow-sky-500/15" @click="ns.newPostOpen = true">
+    <Button size="md" class="w-full mb-2.5 shadow-sm" @click="ns.newPostOpen = true">
       <PenSquare class="h-3.5 w-3.5" />
-      发布新主题
+      {{ skinMeta.ctaLabel }}
     </Button>
 
     <nav class="space-y-1">
@@ -77,7 +80,7 @@ function selectCategory(slug: string) {
       >
         <span class="flex items-center gap-2 min-w-0">
           <Search class="h-3.5 w-3.5 shrink-0" />
-          <span class="truncate">站内搜索</span>
+          <span class="truncate">{{ skinMeta.nav.search }}</span>
         </span>
         <kbd class="rounded-md border border-border/70 bg-background/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">/</kbd>
       </button>
@@ -108,7 +111,7 @@ function selectCategory(slug: string) {
 
     <div class="mt-2.5 pt-2.5 border-t border-border/60 flex-1 min-h-0 overflow-y-auto no-scrollbar">
       <p class="px-1.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        社区板块
+        {{ skinMeta.sectionTitle }}
       </p>
       <div class="grid grid-cols-2 gap-1.5 px-0.5">
         <button

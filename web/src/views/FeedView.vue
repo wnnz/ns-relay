@@ -13,6 +13,7 @@ import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import { useFeed } from '@/composables/useFeed'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore, type FeedSource } from '@/stores/preferences'
+import { getSkinMeta } from '@/lib/skins'
 
 const route = useRoute()
 const router = useRouter()
@@ -45,9 +46,9 @@ const filteredItems = computed(() => {
 const mutedCount = computed(() => Math.max(0, feed.value.items.length - filteredItems.value.length))
 
 watch(
-  categoryTitle,
-  (title) => {
-    document.title = `${title} · NSRelay`
+  [categoryTitle, () => prefs.skin],
+  ([title, skin]) => {
+    document.title = `${title} · ${getSkinMeta(skin).tabSuffix}`
   },
   { immediate: true },
 )

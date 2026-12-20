@@ -1,9 +1,28 @@
-import { onMounted, onUnmounted, watchEffect } from 'vue'
+import { computed, onMounted, onUnmounted, watchEffect } from 'vue'
 import { usePreferencesStore } from '@/stores/preferences'
-import { applyAccentCssVars } from '@/lib/themeAccent'
+import { applyAccentCssVars, clearAccentCssVars } from '@/lib/themeAccent'
+import { getSkinMeta } from '@/lib/skins'
+
+function updateFavicon(href: string) {
+  const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+  if (link && link.getAttribute('href') !== href) {
+    link.setAttribute('href', href)
+  }
+}
+
+function updateDocumentTitleSuffix(suffix: string) {
+  const parts = document.title.split(' · ')
+  if (parts.length >= 2) {
+    parts[parts.length - 1] = suffix
+    document.title = parts.join(' · ')
+  } else if (document.title) {
+    document.title = suffix
+  }
+}
 
 export function useTheme() {
   const prefs = usePreferencesStore()
+  const skinMeta = computed(() => getSkinMeta(prefs.skin))
   let media: MediaQueryList | null = null
 
   function apply() {
@@ -12,7 +31,15 @@ export function useTheme() {
     const isDark = prefs.theme === 'dark' || (prefs.theme === 'system' && systemDark)
     root.classList.toggle('dark', isDark)
     root.dataset.glass = prefs.glass
-    applyAccentCssVars(root, prefs.accentColor, isDark)
+    root.dataset.skin = prefs.skin
+    if (prefs.skin === 'default') {
+      applyAccentCssVars(root, prefs.accentColor, isDark)
+    } else {
+      clearAccentCssVars(root)
+    }
+    const meta = getSkinMeta(prefs.skin)
+    updateFavicon(meta.faviconHref)
+    updateDocumentTitleSuffix(meta.tabSuffix)
   }
 
   watchEffect(() => {
@@ -39,5 +66,5 @@ export function useTheme() {
     prefs.theme = order[(idx + 1) % order.length]
   }
 
-  return { prefs, cycleTheme }
+  return { prefs, skinMeta, cycleTheme }
 }

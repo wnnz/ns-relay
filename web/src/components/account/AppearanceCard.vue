@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Check, Palette, RotateCcw } from 'lucide-vue-next'
+import { Check, Orbit, Palette, RotateCcw, Sparkles, Terminal } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Input from '@/components/ui/Input.vue'
 import GlassIconBadge from '@/components/ui/GlassIconBadge.vue'
 import { ACCENT_PRESETS, DEFAULT_ACCENT_HEX, normalizeHex } from '@/lib/themeAccent'
+import { SKINS, type SkinId } from '@/lib/skins'
 import { usePreferencesStore, type GlassIntensity, type ThemeMode } from '@/stores/preferences'
 
 const prefs = usePreferencesStore()
@@ -18,18 +19,21 @@ watch(
   },
 )
 
+function skinIcon(id: SkinId) {
+  if (id === 'codex') return Terminal
+  if (id === 'claude') return Sparkles
+  if (id === 'antigravity') return Orbit
+  return Palette
+}
+
 function onColorPickerInput(event: Event) {
-  const val = (event.target as HTMLInputElement).value
-  prefs.setAccentColor(val)
+  prefs.setAccentColor((event.target as HTMLInputElement).value)
 }
 
 function commitHexInput() {
   const valid = normalizeHex(hexInput.value)
-  if (valid) {
-    prefs.setAccentColor(valid)
-  } else {
-    hexInput.value = prefs.accentColor
-  }
+  if (valid) prefs.setAccentColor(valid)
+  else hexInput.value = prefs.accentColor
 }
 </script>
 
@@ -37,10 +41,40 @@ function commitHexInput() {
   <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
     <div class="flex items-center gap-2.5">
       <GlassIconBadge :icon="Palette" tone="violet" size="sm" />
-      <h2 class="text-sm font-semibold">外观、主题色与毛玻璃质感</h2>
+      <h2 class="text-sm font-semibold">外观、皮肤伪装与主题色</h2>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="space-y-2">
+      <p class="text-xs font-medium text-muted-foreground">界面皮肤与桌面伪装（也可点击侧边栏顶部外观图标快速切换）</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button
+          v-for="s in SKINS"
+          :key="s.id"
+          type="button"
+          class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all cursor-pointer"
+          :class="
+            prefs.skin === s.id
+              ? 'border-primary bg-primary/12 text-foreground shadow-xs'
+              : 'glass-pill text-foreground hover:border-primary/35'
+          "
+          @click="prefs.setSkin(s.id)"
+        >
+          <span
+            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white shadow-xs"
+            :style="{ backgroundColor: s.swatchLight }"
+          >
+            <component :is="skinIcon(s.id)" class="h-4 w-4" />
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-semibold truncate">{{ s.name }}</p>
+            <p class="text-[11px] text-muted-foreground truncate">{{ s.description }}</p>
+          </div>
+          <Check v-if="prefs.skin === s.id" class="h-4 w-4 shrink-0 text-primary" />
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-border/60">
       <div class="space-y-2">
         <p class="text-xs font-medium text-muted-foreground">主题模式</p>
         <div class="grid grid-cols-3 gap-1.5">
@@ -74,7 +108,9 @@ function commitHexInput() {
 
     <div class="pt-3 border-t border-border/60 space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-xs font-medium text-muted-foreground">自定义主题色（自动适配浅色与深色对比度）</p>
+        <p class="text-xs font-medium text-muted-foreground">
+          自定义主题色{{ prefs.skin === 'default' ? '（自动适配浅色与深色对比度）' : '（当前使用伪装皮肤预设配色，切回默认毛玻璃即生效）' }}
+        </p>
         <Button
           v-if="prefs.accentColor !== DEFAULT_ACCENT_HEX"
           size="sm"

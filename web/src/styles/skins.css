@@ -1,0 +1,227 @@
+/* Disguise desktop skins: Codex, Claude, Antigravity (Light & Dark) */
+
+[data-skin='codex'] .ambient-backdrop,
+[data-skin='claude'] .ambient-backdrop {
+  opacity: 0;
+}
+
+[data-skin='antigravity'] .ambient-backdrop {
+  opacity: 0.45;
+}
+
+[data-skin]:not([data-skin='default']) img[alt] {
+  transition: filter 180ms ease, opacity 180ms ease;
+}
+
+/* ==================== Codex Desktop Skin ==================== */
+[data-skin='codex'] {
+  --canvas: #f7f7f8;
+  --background: #ffffff;
+  --foreground: #0d0d0d;
+  --card: #ffffff;
+  --card-foreground: #0d0d0d;
+  --popover: #ffffff;
+  --popover-foreground: #0d0d0d;
+  --primary: #171717;
+  --primary-foreground: #fafafa;
+  --secondary: #ececef;
+  --secondary-foreground: #171717;
+  --muted: #f1f1f3;
+  --muted-foreground: #66666e;
+  --accent: rgba(13, 13, 13, 0.06);
+  --accent-foreground: #0d0d0d;
+  --border: rgba(13, 13, 13, 0.10);
+  --input: rgba(13, 13, 13, 0.15);
+  --ring: #171717;
+  --link: #26262b;
+  --link-hover: #000000;
+
+  --glass-bg-subtle: #ffffff;
+  --glass-bg-elevated: rgba(255, 255, 255, 0.94);
+  --glass-bg-overlay: #ffffff;
+  --glass-pill-bg: #f3f3f5;
+  --glass-border-outer: rgba(13, 13, 13, 0.10);
+  --glass-inner-rim: transparent;
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --glass-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.07);
+  --glass-overlay-shadow: 0 18px 42px rgba(0, 0, 0, 0.14);
+  --glass-blur: 8px;
+  --glass-blur-heavy: 14px;
+}
+
+[data-skin='codex'].dark {
+  --canvas: #0d0d0d;
+  --background: #141414;
+  --foreground: #ececec;
+  --card: #171717;
+  --card-foreground: #ececec;
+  --popover: #1c1c1c;
+  --popover-foreground: #ececec;
+  --primary: #f2f2f2;
+  --primary-foreground: #0d0d0d;
+  --secondary: #242426;
+  --secondary-foreground: #e5e5e5;
+  --muted: #202022;
+  --muted-foreground: #9b9ba3;
+  --accent: rgba(255, 255, 255, 0.08);
+  --accent-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.10);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: #d4d4d8;
+  --link: #d4d4d8;
+  --link-hover: #ffffff;
+
+  --glass-bg-subtle: #161618;
+  --glass-bg-elevated: rgba(20, 20, 22, 0.94);
+  --glass-bg-overlay: #1a1a1d;
+  --glass-pill-bg: #222225;
+  --glass-border-outer: rgba(255, 255, 255, 0.10);
+  --glass-inner-rim: transparent;
+  --glass-highlight: rgba(255, 255, 255, 0.05);
+  --glass-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --glass-shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --glass-overlay-shadow: 0 24px 56px rgba(0, 0, 0, 0.65);
+}
+
+/* ==================== Claude Desktop Skin ==================== */
+[data-skin='claude'] {
+  --canvas: #f5f4ee;
+  --background: #faf9f5;
+  --foreground: #262522;
+  --card: #ffffff;
+  --card-foreground: #262522;
+  --popover: #fcfbf8;
+  --popover-foreground: #262522;
+  --primary: #c96442;
+  --primary-foreground: #faf9f5;
+  --secondary: #ebe8de;
+  --secondary-foreground: #33312c;
+  --muted: #efede5;
+  --muted-foreground: #6b675e;
+  --accent: rgba(201, 100, 66, 0.11);
+  --accent-foreground: #a2492c;
+  --border: rgba(74, 67, 54, 0.13);
+  --input: rgba(74, 67, 54, 0.18);
+  --ring: #c96442;
+  --link: #8f4127;
+  --link-hover: #6d2f1a;
+
+  --glass-bg-subtle: #fdfcf9;
+  --glass-bg-elevated: rgba(250, 249, 245, 0.94);
+  --glass-bg-overlay: #fcfbf7;
+  --glass-pill-bg: #f1efe7;
+  --glass-border-outer: rgba(74, 67, 54, 0.13);
+  --glass-inner-rim: transparent;
+  --glass-highlight: rgba(255, 255, 255, 0.92);
+  --glass-shadow: 0 2px 10px rgba(74, 60, 42, 0.05);
+  --glass-shadow-hover: 0 8px 22px rgba(74, 60, 42, 0.09);
+  --glass-overlay-shadow: 0 22px 48px rgba(45, 34, 22, 0.16);
+  --glass-blur: 10px;
+  --glass-blur-heavy: 16px;
+}
+
+[data-skin='claude'].dark {
+  --canvas: #191815;
+  --background: #201f1c;
+  --foreground: #eceae2;
+  --card: #252420;
+  --card-foreground: #eceae2;
+  --popover: #2a2824;
+  --popover-foreground: #eceae2;
+  --primary: #da7756;
+  --primary-foreground: #1a120e;
+  --secondary: #302e29;
+  --secondary-foreground: #e5e2d9;
+  --muted: #2c2a25;
+  --muted-foreground: #a39e92;
+  --accent: rgba(218, 119, 86, 0.15);
+  --accent-foreground: #efb099;
+  --border: rgba(226, 219, 204, 0.12);
+  --input: rgba(226, 219, 204, 0.18);
+  --ring: #da7756;
+  --link: #e39a80;
+  --link-hover: #f2beab;
+
+  --glass-bg-subtle: #24231f;
+  --glass-bg-elevated: rgba(31, 30, 26, 0.94);
+  --glass-bg-overlay: #292723;
+  --glass-pill-bg: #2f2d28;
+  --glass-border-outer: rgba(226, 219, 204, 0.12);
+  --glass-inner-rim: transparent;
+  --glass-highlight: rgba(255, 250, 240, 0.06);
+  --glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
+  --glass-shadow-hover: 0 10px 26px rgba(0, 0, 0, 0.52);
+  --glass-overlay-shadow: 0 24px 56px rgba(0, 0, 0, 0.68);
+}
+
+/* ==================== Antigravity Desktop Skin ==================== */
+[data-skin='antigravity'] {
+  --canvas: #f3f6fc;
+  --background: #f8fafd;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #3b6cf5;
+  --primary-foreground: #ffffff;
+  --secondary: #e7edf8;
+  --secondary-foreground: #1e293b;
+  --muted: #edf1f9;
+  --muted-foreground: #54627a;
+  --accent: rgba(59, 108, 245, 0.10);
+  --accent-foreground: #2651cc;
+  --border: rgba(51, 78, 130, 0.14);
+  --input: rgba(51, 78, 130, 0.20);
+  --ring: #3b6cf5;
+  --link: #26499e;
+  --link-hover: #1b3678;
+
+  --glass-bg-subtle: rgba(255, 255, 255, 0.90);
+  --glass-bg-elevated: rgba(248, 250, 253, 0.93);
+  --glass-bg-overlay: rgba(255, 255, 255, 0.96);
+  --glass-pill-bg: #eef2fa;
+  --glass-border-outer: rgba(51, 78, 130, 0.14);
+  --glass-inner-rim: rgba(255, 255, 255, 0.7);
+  --glass-highlight: rgba(255, 255, 255, 0.96);
+  --glass-shadow: 0 4px 16px -4px rgba(37, 74, 165, 0.08);
+  --glass-shadow-hover: 0 10px 24px -6px rgba(37, 74, 165, 0.14);
+  --glass-overlay-shadow: 0 22px 52px -8px rgba(24, 48, 110, 0.18);
+  --glass-blur: 14px;
+  --glass-blur-heavy: 20px;
+}
+
+[data-skin='antigravity'].dark {
+  --canvas: #0b0f19;
+  --background: #0f1524;
+  --foreground: #e6edf9;
+  --card: #141b2d;
+  --card-foreground: #e6edf9;
+  --popover: #182136;
+  --popover-foreground: #e6edf9;
+  --primary: #6aa4ff;
+  --primary-foreground: #071326;
+  --secondary: #1d2740;
+  --secondary-foreground: #d8e3f5;
+  --muted: #192238;
+  --muted-foreground: #8f9eb8;
+  --accent: rgba(106, 164, 255, 0.14);
+  --accent-foreground: #9cc2ff;
+  --border: rgba(130, 164, 224, 0.16);
+  --input: rgba(130, 164, 224, 0.24);
+  --ring: #6aa4ff;
+  --link: #8bb8ff;
+  --link-hover: #b4d1ff;
+
+  --glass-bg-subtle: rgba(20, 27, 45, 0.88);
+  --glass-bg-elevated: rgba(17, 23, 38, 0.93);
+  --glass-bg-overlay: rgba(21, 29, 48, 0.96);
+  --glass-pill-bg: #1c253d;
+  --glass-border-outer: rgba(130, 164, 224, 0.16);
+  --glass-inner-rim: rgba(255, 255, 255, 0.04);
+  --glass-highlight: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.44);
+  --glass-shadow-hover: 0 14px 32px rgba(0, 0, 0, 0.56);
+  --glass-overlay-shadow: 0 26px 60px rgba(0, 0, 0, 0.68);
+}

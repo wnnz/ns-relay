@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Compass, Moon, PenSquare, Search, Settings, ShieldCheck, Bell, Bookmark } from 'lucide-vue-next'
+import { Compass, Moon, Palette, PenSquare, Search, Settings, ShieldCheck, Bell, Bookmark } from 'lucide-vue-next'
 import GlassDialog from '@/components/ui/GlassDialog.vue'
 import Input from '@/components/ui/Input.vue'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { useTheme } from '@/composables/useTheme'
+import { SKINS } from '@/lib/skins'
 
 const router = useRouter()
 const ns = useNsAccountStore()
-const { cycleTheme } = useTheme()
+const { prefs, cycleTheme } = useTheme()
 const query = ref('')
 
 watch(
@@ -44,7 +45,14 @@ const actions = computed<CommandAction[]>(() => {
     icon: Compass,
     run: () => void router.push({ path: '/', query: c.slug === 'all' ? {} : { category: c.slug } }),
   }))
-  const all = [...base, ...catActions]
+  const skinActions: CommandAction[] = SKINS.map((s) => ({
+    id: `skin-${s.id}`,
+    label: `切换皮肤：${s.name}`,
+    hint: s.shortName,
+    icon: Palette,
+    run: () => prefs.setSkin(s.id),
+  }))
+  const all = [...base, ...skinActions, ...catActions]
   const q = query.value.trim().toLowerCase()
   if (!q) return all
   return all.filter((a) => a.label.toLowerCase().includes(q) || a.hint.toLowerCase().includes(q))

@@ -1,5 +1,5 @@
 <template>
-  <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+  <div class="ambient-backdrop pointer-events-none fixed inset-0 -z-10 overflow-hidden transition-opacity duration-300" aria-hidden="true">
     <div
       class="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-sky-400/28 blur-3xl dark:bg-sky-500/18 sm:h-[30rem] sm:w-[30rem]"
     />

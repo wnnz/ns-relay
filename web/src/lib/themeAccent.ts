@@ -87,6 +87,26 @@ function rgbStr(rgb: [number, number, number], alpha?: number): string {
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`
 }
 
+const ACCENT_CSS_PROPS = [
+  '--primary',
+  '--primary-foreground',
+  '--ring',
+  '--link',
+  '--link-hover',
+  '--accent',
+  '--accent-foreground',
+  '--border',
+  '--glass-shadow',
+  '--glass-shadow-hover',
+  '--glass-overlay-shadow',
+] as const
+
+export function clearAccentCssVars(root: HTMLElement) {
+  for (const prop of ACCENT_CSS_PROPS) {
+    root.style.removeProperty(prop)
+  }
+}
+
 export function applyAccentCssVars(root: HTMLElement, rawHex: string, isDark: boolean) {
   const hex = normalizeHex(rawHex) ?? DEFAULT_ACCENT_HEX
   const [r, g, b] = hexToRgb(hex)

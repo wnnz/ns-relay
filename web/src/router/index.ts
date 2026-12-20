@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useNsAccountStore } from '@/stores/nsAccount'
+import { usePreferencesStore } from '@/stores/preferences'
+import { getSkinMeta } from '@/lib/skins'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -67,8 +69,10 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
+  const prefs = usePreferencesStore()
+  const suffix = getSkinMeta(prefs.skin).tabSuffix
   const title = typeof to.meta.title === 'string' ? to.meta.title : ''
-  document.title = title ? `${title} · NSRelay` : 'NSRelay'
+  document.title = title ? `${title} · ${suffix}` : suffix
 })
 
 export default router

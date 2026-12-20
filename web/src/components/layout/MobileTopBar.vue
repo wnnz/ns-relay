@@ -1,19 +1,24 @@
 <script setup lang="ts">
-import { PenSquare, Sparkles } from 'lucide-vue-next'
+import { computed } from 'vue'
+import { PenSquare } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
-import GlassIconBadge from '@/components/ui/GlassIconBadge.vue'
+import BrandMark from './BrandMark.vue'
 import ThemeToggle from './ThemeToggle.vue'
 import { useNsAccountStore } from '@/stores/nsAccount'
+import { usePreferencesStore } from '@/stores/preferences'
+import { getSkinMeta } from '@/lib/skins'
 
 const ns = useNsAccountStore()
+const prefs = usePreferencesStore()
+const skinMeta = computed(() => getSkinMeta(prefs.skin))
 </script>
 
 <template>
   <header class="md:hidden sticky top-0 z-30 safe-top px-2.5 pt-2 pb-1">
     <div class="glass-bar flex h-11 items-center justify-between rounded-2xl px-2.5">
       <RouterLink to="/" class="flex items-center gap-2 min-w-0">
-        <GlassIconBadge :icon="Sparkles" tone="blue" size="sm" />
-        <span class="text-sm font-semibold tracking-tight truncate">NSRelay</span>
+        <BrandMark size="sm" />
+        <span class="text-sm font-semibold tracking-tight truncate">{{ skinMeta.brandName }}</span>
       </RouterLink>
 
       <div class="flex items-center gap-1">

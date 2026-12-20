@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   Bell,
@@ -7,15 +8,18 @@ import {
   PenSquare,
   Search,
   Settings,
-  Sparkles,
 } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
-import GlassIconBadge from '@/components/ui/GlassIconBadge.vue'
+import BrandMark from './BrandMark.vue'
 import ThemeToggle from './ThemeToggle.vue'
 import { useNsAccountStore } from '@/stores/nsAccount'
+import { usePreferencesStore } from '@/stores/preferences'
+import { getSkinMeta } from '@/lib/skins'
 
 const route = useRoute()
 const ns = useNsAccountStore()
+const prefs = usePreferencesStore()
+const skinMeta = computed(() => getSkinMeta(prefs.skin))
 
 const navItems = [
   { to: '/', name: 'feed', label: '广场', icon: Compass },
@@ -29,8 +33,8 @@ const navItems = [
   <aside
     class="hidden md:flex lg:hidden w-[68px] shrink-0 flex-col items-center sticky top-3 h-[calc(100dvh-1.5rem)] glass-bar rounded-2xl py-3 px-1.5 gap-2.5"
   >
-    <RouterLink to="/" title="NSRelay">
-      <GlassIconBadge :icon="Sparkles" tone="blue" size="lg" />
+    <RouterLink to="/" :title="skinMeta.brandName">
+      <BrandMark size="lg" />
     </RouterLink>
 
     <Button

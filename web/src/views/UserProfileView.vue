@@ -6,11 +6,14 @@ import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { accountApi } from '@/api/account'
+import { usePreferencesStore } from '@/stores/preferences'
+import { getSkinMeta } from '@/lib/skins'
 import type { UserProfile } from '@/types/account'
 import { ApiRequestError } from '@/types/api'
 
 const route = useRoute()
 const router = useRouter()
+const prefs = usePreferencesStore()
 const uid = computed(() => Number(route.params.uid))
 const loading = ref(false)
 const error = ref('')
@@ -30,9 +33,9 @@ async function load() {
 }
 
 watch(
-  () => profile.value?.username,
-  (name) => {
-    if (name) document.title = `${name} · NSRelay`
+  [() => profile.value?.username, () => prefs.skin],
+  ([name, skin]) => {
+    if (name) document.title = `${name} · ${getSkinMeta(skin).tabSuffix}`
   },
 )
 
