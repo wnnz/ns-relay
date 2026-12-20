@@ -1,8 +1,10 @@
-const CACHE = 'nsrelay-shell-v5'
+const CACHE = 'nsrelay-shell-v6'
 
 self.addEventListener('install', (event) => {
   self.skipWaiting()
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/manifest.webmanifest', '/icon.svg?v=2'])))
+  event.waitUntil(
+    caches.open(CACHE).then((c) => c.addAll(['/manifest.webmanifest', '/icon.svg?v=3', '/apple-touch-icon.png?v=3'])),
+  )
 })
 
 self.addEventListener('activate', (event) => {
@@ -38,7 +40,7 @@ self.addEventListener('fetch', (event) => {
 })
 
 self.addEventListener('push', (event) => {
-  let data = { title: 'NSRelay 新消息', body: '', url: '/', icon: '/icon.svg?v=2' }
+  let data = { title: 'NSRelay 新消息', body: '', url: '/', icon: '/icon.svg?v=3' }
   if (event.data) {
     try {
       data = { ...data, ...event.data.json() }
@@ -49,8 +51,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || 'NSRelay', {
       body: data.body || '',
-      icon: data.icon || '/icon.svg?v=2',
-      badge: '/icon.svg?v=2',
+      icon: data.icon || '/icon.svg?v=3',
+      badge: '/icon.svg?v=3',
       data: { url: data.url || '/' },
     }),
   )

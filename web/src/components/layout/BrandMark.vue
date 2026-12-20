@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Orbit, Sparkles } from 'lucide-vue-next'
-import GlassIconBadge from '@/components/ui/GlassIconBadge.vue'
+import { Orbit } from 'lucide-vue-next'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const props = withDefaults(
@@ -12,6 +11,12 @@ const props = withDefaults(
 )
 
 const prefs = usePreferencesStore()
+
+const defaultImgClass = computed(() => {
+  if (props.size === 'sm') return 'h-7 w-7'
+  if (props.size === 'lg') return 'h-11 w-11'
+  return 'h-9 w-9'
+})
 
 const boxClass = computed(() => {
   if (props.size === 'sm') return 'h-6 w-6 rounded-lg'
@@ -27,11 +32,13 @@ const iconClass = computed(() => {
 </script>
 
 <template>
-  <GlassIconBadge
+  <img
     v-if="prefs.skin === 'default'"
-    :icon="Sparkles"
-    tone="blue"
-    :size="size"
+    src="/icon.svg?v=3"
+    alt="NSRelay"
+    :class="defaultImgClass"
+    class="shrink-0 select-none"
+    draggable="false"
   />
   <span
     v-else

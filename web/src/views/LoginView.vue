@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { LogIn, Sparkles } from 'lucide-vue-next'
+import { LogIn } from 'lucide-vue-next'
 import AmbientBackdrop from '@/components/layout/AmbientBackdrop.vue'
+import BrandMark from '@/components/layout/BrandMark.vue'
 import ThemeToggle from '@/components/layout/ThemeToggle.vue'
 import Button from '@/components/ui/Button.vue'
-import GlassIconBadge from '@/components/ui/GlassIconBadge.vue'
 import Input from '@/components/ui/Input.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useNsAccountStore } from '@/stores/nsAccount'
@@ -47,7 +47,7 @@ async function submit() {
     <div class="glass-overlay w-full max-w-sm rounded-2xl p-6 sm:p-7 space-y-5">
       <div class="space-y-2 text-center">
         <div class="flex justify-center">
-          <GlassIconBadge :icon="Sparkles" tone="blue" size="lg" />
+          <BrandMark size="lg" />
         </div>
         <h1 class="text-xl font-semibold tracking-tight">登录 NSRelay</h1>
         <p class="text-xs text-muted-foreground">私有自托管 NodeSeek 轻盈中继</p>
