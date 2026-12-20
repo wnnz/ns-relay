@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CalendarCheck2, ImageIcon, KeyRound, ShieldCheck } from 'lucide-vue-next'
+import { CalendarCheck2, ChevronRight, ImageIcon, KeyRound, ShieldCheck } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import AvatarImg from '@/components/ui/AvatarImg.vue'
@@ -45,6 +45,7 @@ async function doCheckin(random: boolean) {
         <component
           :is="ns.account.uid ? 'RouterLink' : 'div'"
           :to="ns.account.uid ? `/user/${ns.account.uid}` : undefined"
+          :title="ns.account.uid ? '查看我的主题帖与评论' : undefined"
           class="flex items-center gap-2 min-w-0 group"
         >
           <AvatarImg
@@ -55,8 +56,9 @@ async function doCheckin(random: boolean) {
           />
           <ShieldCheck v-else class="h-4 w-4 text-primary shrink-0" />
           <div class="min-w-0">
-            <p class="text-xs font-semibold text-foreground truncate group-hover:text-primary transition-colors">
-              {{ ns.account.username || (ns.account.bound ? (disguised ? 'Workspace User' : '已导入会话') : (disguised ? 'Local Profile' : 'NodeSeek 会话')) }}
+            <p class="flex items-center gap-0.5 text-xs font-semibold text-foreground truncate group-hover:text-primary transition-colors">
+              <span class="truncate">{{ ns.account.username || (ns.account.bound ? (disguised ? 'Workspace User' : '已导入会话') : (disguised ? 'Local Profile' : 'NodeSeek 会话')) }}</span>
+              <ChevronRight v-if="ns.account.uid" class="h-3 w-3 shrink-0 opacity-55 group-hover:translate-x-0.5 transition-transform" />
             </p>
             <p
               v-if="ns.account.verified && (ns.account.rank !== undefined || ns.account.coin !== undefined)"

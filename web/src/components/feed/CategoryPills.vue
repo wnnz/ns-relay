@@ -12,7 +12,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="glass-dock md:sticky md:top-3 md:z-30 md:rounded-2xl md:p-1.5">
+  <div class="glass-dock md:rounded-2xl md:p-1.5">
     <div
       class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1 md:mx-0 md:px-0 md:pb-0"
       role="tablist"

@@ -127,51 +127,56 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
       </div>
     </div>
 
-    <PageHeader v-else :title="categoryTitle" :icon="Compass" tone="blue">
-      <template #title-extra>
-        <Badge variant="outline" class="font-mono text-[10px] uppercase">
-          <Rss v-if="feed.source === 'rss'" class="h-3 w-3 text-amber-500" />
-          {{ feed.source }}
-        </Badge>
-      </template>
+    <div
+      v-else
+      class="sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] md:top-0 z-20 -mx-2.5 px-2.5 -mt-1.5 pt-1 pb-2 md:mx-0 md:px-0 md:-mt-3 md:pt-3 md:rounded-b-2xl space-y-2 glass-feed-sticky"
+    >
+      <PageHeader :title="categoryTitle" :icon="Compass" tone="blue">
+        <template #title-extra>
+          <Badge variant="outline" class="font-mono text-[10px] uppercase">
+            <Rss v-if="feed.source === 'rss'" class="h-3 w-3 text-amber-500" />
+            {{ feed.source }}
+          </Badge>
+        </template>
 
-      <template #actions>
-        <SegmentedTabs
-          :model-value="prefs.feedSource"
-          :items="sourceTabs"
-          aria-label="数据源切换"
-          @update:model-value="setSource"
-        />
+        <template #actions>
+          <SegmentedTabs
+            :model-value="prefs.feedSource"
+            :items="sourceTabs"
+            aria-label="数据源切换"
+            @update:model-value="setSource"
+          />
 
-        <Button
-          variant="ghost"
-          size="icon"
-          :title="`在「${categoryTitle}」中搜索`"
-          :aria-label="`在${categoryTitle}中搜索`"
-          @click="ns.openSearch({ category: activeCategory })"
-        >
-          <Search class="h-3.5 w-3.5" />
-        </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            :title="`在「${categoryTitle}」中搜索`"
+            :aria-label="`在${categoryTitle}中搜索`"
+            @click="ns.openSearch({ category: activeCategory })"
+          >
+            <Search class="h-3.5 w-3.5" />
+          </Button>
 
-        <Button
-          variant="ghost"
-          size="icon"
-          :disabled="refreshing"
-          title="刷新列表"
-          aria-label="刷新列表"
-          @click="load(activeCategory, currentPage, { force: true })"
-        >
-          <RefreshCw class="h-3.5 w-3.5" :class="refreshing ? 'animate-spin' : ''" />
-        </Button>
-      </template>
-    </PageHeader>
+          <Button
+            variant="ghost"
+            size="icon"
+            :disabled="refreshing"
+            title="刷新列表"
+            aria-label="刷新列表"
+            @click="load(activeCategory, currentPage, { force: true })"
+          >
+            <RefreshCw class="h-3.5 w-3.5" :class="refreshing ? 'animate-spin' : ''" />
+          </Button>
+        </template>
+      </PageHeader>
 
-    <CategoryPills
-      class="lg:hidden"
-      :categories="ns.categories"
-      :active="activeCategory"
-      @select="selectCategory"
-    />
+      <CategoryPills
+        class="lg:hidden"
+        :categories="ns.categories"
+        :active="activeCategory"
+        @select="selectCategory"
+      />
+    </div>
 
     <UpstreamBanner :notice="feed.notice" />
 

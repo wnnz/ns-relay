@@ -1,4 +1,4 @@
-const CACHE = 'nsrelay-shell-v4'
+const CACHE = 'nsrelay-shell-v5'
 
 self.addEventListener('install', (event) => {
   self.skipWaiting()

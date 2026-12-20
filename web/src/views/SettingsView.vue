@@ -9,6 +9,7 @@ import {
   Settings,
   ShieldCheck,
   Unlink,
+  User,
 } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -133,6 +134,15 @@ async function handleLogout() {
           <Button v-if="ns.account.bound" size="sm" variant="secondary" @click="handleCheckin">
             <CalendarCheck2 class="h-3.5 w-3.5" />
             立即签到
+          </Button>
+          <Button
+            v-if="ns.account.uid"
+            size="sm"
+            variant="secondary"
+            @click="router.push(`/user/${ns.account.uid}`)"
+          >
+            <User class="h-3.5 w-3.5" />
+            我的主题与评论
           </Button>
           <Button v-if="ns.account.bound" size="sm" variant="ghost" class="text-destructive" @click="handleUnbind">
             <Unlink class="h-3.5 w-3.5" />

@@ -35,7 +35,7 @@ const prefs = usePreferencesStore()
       prefs.skin === 'antigravity'
         ? 'bg-background/95 border-b border-border/60 min-h-[44px] px-1 py-1.5'
         : 'glass-bar rounded-2xl min-h-[52px] px-3.5 py-2',
-      sticky ? 'sticky top-[calc(3.5rem+env(safe-area-inset-top))] md:top-3 lg:top-[var(--sticky-top-lg)] z-20' : '',
+      sticky ? 'sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] md:top-3 lg:top-[var(--sticky-top-lg)] z-20' : '',
     ]"
   >
     <div class="flex items-center gap-2 min-w-0">

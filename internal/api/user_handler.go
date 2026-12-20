@@ -29,6 +29,42 @@ func (h *userHandler) profile(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, profile)
 }
 
+func (h *userHandler) posts(w http.ResponseWriter, r *http.Request) {
+	uid, err := strconv.ParseInt(chi.URLParam(r, "uid"), 10, 64)
+	if err != nil || uid <= 0 {
+		writeError(w, http.StatusBadRequest, "INVALID_UID", "无效的用户 UID")
+		return
+	}
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	if page < 1 {
+		page = 1
+	}
+	res, err := h.ns.FetchUserDiscussions(r.Context(), uid, page)
+	if err != nil {
+		writeUpstreamError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (h *userHandler) comments(w http.ResponseWriter, r *http.Request) {
+	uid, err := strconv.ParseInt(chi.URLParam(r, "uid"), 10, 64)
+	if err != nil || uid <= 0 {
+		writeError(w, http.StatusBadRequest, "INVALID_UID", "无效的用户 UID")
+		return
+	}
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	if page < 1 {
+		page = 1
+	}
+	res, err := h.ns.FetchUserComments(r.Context(), uid, page)
+	if err != nil {
+		writeUpstreamError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
 func (h *userHandler) listBookmarks(w http.ResponseWriter, r *http.Request) {
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	if page < 1 {

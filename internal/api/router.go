@@ -140,6 +140,8 @@ func NewRouter(deps Dependencies) http.Handler {
 			pr.Post("/notifications/read", notifH.markRead)
 
 			pr.Get("/users/{uid}", userH.profile)
+			pr.Get("/users/{uid}/posts", userH.posts)
+			pr.Get("/users/{uid}/comments", userH.comments)
 			pr.Get("/library/bookmarks", userH.listBookmarks)
 			pr.Delete("/library/bookmarks/{id}", userH.deleteBookmark)
 			pr.Get("/library/history", userH.listHistory)

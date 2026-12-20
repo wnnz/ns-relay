@@ -367,6 +367,37 @@ func TestParseTempScriptPostAndCollections(t *testing.T) {
 	if len(cols) != 1 || cols[0].PostID != 1099297 || cols[0].Title != "官方收藏测试贴" || cols[0].Rank != 2 {
 		t.Fatalf("unexpected parsed collections: %+v", cols)
 	}
+
+	discs := parseUserDiscussions(map[string]any{
+		"success": true,
+		"discussions": []any{
+			map[string]any{
+				"post_id":    float64(88001),
+				"title":      "我的第一篇技术贴",
+				"category":   "tech",
+				"rank":       float64(255),
+				"created_at": "2026-12-20T08:00:00Z",
+			},
+		},
+	})
+	if len(discs) != 1 || discs[0].PostID != 88001 || discs[0].Category != "tech" || discs[0].Rank != 255 {
+		t.Fatalf("unexpected parsed user discussions: %+v", discs)
+	}
+
+	cmts := parseUserComments(map[string]any{
+		"success": true,
+		"comments": []any{
+			map[string]any{
+				"post_id":  float64(88001),
+				"title":    "我的第一篇技术贴",
+				"floor_id": float64(25),
+				"text":     "这是第 25 楼的回复内容",
+			},
+		},
+	})
+	if len(cmts) != 1 || cmts[0].PostID != 88001 || cmts[0].Floor != 25 || cmts[0].Page != 3 {
+		t.Fatalf("unexpected parsed user comments: %+v", cmts)
+	}
 }
 
 func TestGenerateCSRFTokenFormat(t *testing.T) {

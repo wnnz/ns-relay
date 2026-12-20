@@ -64,7 +64,41 @@ export interface UserProfile {
   postCount: number
   commentCount: number
   bio?: string
+  readme?: string
   joinedAt?: string
+}
+
+export interface UserDiscussionItem {
+  postId: number
+  title: string
+  category?: string
+  categoryName?: string
+  rank?: number
+  createdAt?: string
+}
+
+export interface UserDiscussionResult {
+  uid: number
+  page: number
+  hasMore: boolean
+  items: UserDiscussionItem[]
+}
+
+export interface UserCommentItem {
+  postId: number
+  postTitle: string
+  rank?: number
+  floor: number
+  page: number
+  excerpt: string
+  createdAt?: string
+}
+
+export interface UserCommentResult {
+  uid: number
+  page: number
+  hasMore: boolean
+  items: UserCommentItem[]
 }
 
 export interface NotificationItem {

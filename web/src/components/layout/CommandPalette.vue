@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Compass, Moon, Palette, PenSquare, Search, Settings, ShieldCheck, Bell, Bookmark } from 'lucide-vue-next'
+import { Compass, Moon, Palette, PenSquare, Search, Settings, ShieldCheck, Bell, Bookmark, User } from 'lucide-vue-next'
 import GlassDialog from '@/components/ui/GlassDialog.vue'
 import Input from '@/components/ui/Input.vue'
 import { useNsAccountStore } from '@/stores/nsAccount'
@@ -54,7 +54,18 @@ const actions = computed<CommandAction[]>(() => {
         run: () => prefs.setSkin(s.id),
       }))
     : []
-  const all = [...base, ...skinActions, ...catActions]
+  const profileActions: CommandAction[] = ns.account.uid
+    ? [
+        {
+          id: 'my-space',
+          label: '我的主页（主题帖与评论）',
+          hint: `/user/${ns.account.uid}`,
+          icon: User,
+          run: () => void router.push(`/user/${ns.account.uid}`),
+        },
+      ]
+    : []
+  const all = [...profileActions, ...base, ...skinActions, ...catActions]
   const q = query.value.trim().toLowerCase()
   if (!q) return all
   return all.filter((a) => a.label.toLowerCase().includes(q) || a.hint.toLowerCase().includes(q))

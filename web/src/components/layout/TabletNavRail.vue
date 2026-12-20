@@ -8,6 +8,7 @@ import {
   PenSquare,
   Search,
   Settings,
+  User,
 } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import BrandMark from './BrandMark.vue'
@@ -75,6 +76,20 @@ const navItems = [
           v-if="item.name === 'notifications' && ns.unreadCount > 0"
           class="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-rose-500"
         />
+      </RouterLink>
+      <RouterLink
+        v-if="ns.account.uid"
+        :to="`/user/${ns.account.uid}`"
+        title="我的主页（主题与评论）"
+        class="relative flex flex-col items-center justify-center w-13 h-12 rounded-xl text-[11px] font-medium transition-colors"
+        :class="
+          route.name === 'user' && Number(route.params.uid) === ns.account.uid
+            ? 'bg-primary/15 text-primary'
+            : 'text-muted-foreground hover:bg-accent/70 hover:text-foreground'
+        "
+      >
+        <User class="h-4 w-4 mb-0.5" />
+        <span>主页</span>
       </RouterLink>
     </nav>
 

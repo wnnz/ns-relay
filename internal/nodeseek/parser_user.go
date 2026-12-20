@@ -22,7 +22,7 @@ func (c *Client) FetchUserProfile(ctx context.Context, uid int64) (UserProfile, 
 	}
 	cacheKey := fmt.Sprintf("user:%d", uid)
 	v, err := c.cache.Do(cacheKey, 60*time.Second, func() (any, error) {
-		target := fmt.Sprintf("%s/api/account/getInfo/%d", c.baseURL, uid)
+		target := fmt.Sprintf("%s/api/account/getInfo/%d?readme=1", c.baseURL, uid)
 		body, _, status, err := c.doRequest(ctx, http.MethodGet, target, nil, map[string]string{
 			"Accept": "application/json, text/plain, */*",
 		}, false)
@@ -230,6 +230,7 @@ func parseUserInfoJSON(raw []byte, uid int64, baseURL string) (UserProfile, erro
 			NPost    int    `json:"nPost"`
 			NComment int    `json:"nComment"`
 			Bio      string `json:"bio"`
+			Readme   string `json:"readme"`
 			Created  string `json:"created_at"`
 		} `json:"detail"`
 	}
@@ -252,6 +253,7 @@ func parseUserInfoJSON(raw []byte, uid int64, baseURL string) (UserProfile, erro
 		PostCount:  envelope.Detail.NPost,
 		CommentCnt: envelope.Detail.NComment,
 		Bio:        envelope.Detail.Bio,
+		Readme:     strings.TrimSpace(envelope.Detail.Readme),
 		JoinedAt:   envelope.Detail.Created,
 	}, nil
 }

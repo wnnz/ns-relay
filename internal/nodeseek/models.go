@@ -106,8 +106,46 @@ type UserProfile struct {
 	PostCount   int           `json:"postCount"`
 	CommentCnt  int           `json:"commentCount"`
 	Bio         string        `json:"bio,omitempty"`
+	Readme      string        `json:"readme,omitempty"`
 	JoinedAt    string        `json:"joinedAt,omitempty"`
 	RecentPosts []PostSummary `json:"recentPosts,omitempty"`
+}
+
+// UserDiscussionItem represents one topic thread authored by a user on their space page.
+type UserDiscussionItem struct {
+	PostID       int64  `json:"postId"`
+	Title        string `json:"title"`
+	Category     string `json:"category,omitempty"`
+	CategoryName string `json:"categoryName,omitempty"`
+	Rank         int    `json:"rank,omitempty"`
+	CreatedAt    string `json:"createdAt,omitempty"`
+}
+
+// UserDiscussionResult holds a paginated slice of a user's authored discussions.
+type UserDiscussionResult struct {
+	UID     int64                `json:"uid"`
+	Page    int                  `json:"page"`
+	HasMore bool                 `json:"hasMore"`
+	Items   []UserDiscussionItem `json:"items"`
+}
+
+// UserCommentItem represents one floor reply posted by a user across NodeSeek threads.
+type UserCommentItem struct {
+	PostID    int64  `json:"postId"`
+	PostTitle string `json:"postTitle"`
+	Rank      int    `json:"rank,omitempty"`
+	Floor     int    `json:"floor"`
+	Page      int    `json:"page"`
+	Excerpt   string `json:"excerpt"`
+	CreatedAt string `json:"createdAt,omitempty"`
+}
+
+// UserCommentResult holds a paginated slice of a user's comments.
+type UserCommentResult struct {
+	UID     int64             `json:"uid"`
+	Page    int               `json:"page"`
+	HasMore bool              `json:"hasMore"`
+	Items   []UserCommentItem `json:"items"`
 }
 
 // NotificationItem represents an inbox notification or message entry.

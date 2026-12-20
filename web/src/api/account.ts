@@ -5,6 +5,8 @@ import type {
   CheckinResult,
   NotificationCounts,
   NotificationResponse,
+  UserCommentResult,
+  UserDiscussionResult,
   UserProfile,
 } from '@/types/account'
 
@@ -37,4 +39,8 @@ export const accountApi = {
       body: JSON.stringify(payload),
     }),
   userProfile: (uid: number) => apiRequest<UserProfile>(`/users/${uid}`),
+  userPosts: (uid: number, page = 1) =>
+    apiRequest<UserDiscussionResult>(`/users/${uid}/posts?page=${page}`),
+  userComments: (uid: number, page = 1) =>
+    apiRequest<UserCommentResult>(`/users/${uid}/comments?page=${page}`),
 }
