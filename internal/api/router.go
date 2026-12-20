@@ -97,6 +97,15 @@ func NewRouter(deps Dependencies) http.Handler {
 		// Protected NSRelay APIs
 		api.Group(func(pr chi.Router) {
 			pr.Use(auth.RequireGateAuth(deps.Auth))
+			pr.Use(func(next http.Handler) http.Handler {
+				return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if origin := detectRequestOrigin(r); origin != "" {
+						notifySvc.ObserveBaseURL(r.Context(), origin)
+						webPushSvc.SetSubscriber(origin)
+					}
+					next.ServeHTTP(w, r)
+				})
+			})
 
 			pr.Put("/auth/password", authH.changePassword)
 
@@ -139,6 +148,8 @@ func NewRouter(deps Dependencies) http.Handler {
 			pr.Get("/notifications", notifH.list)
 			pr.Get("/notifications/unread", notifH.unread)
 			pr.Post("/notifications/read", notifH.markRead)
+			pr.Get("/messages/{uid}", notifH.messageThread)
+			pr.Post("/messages/{uid}", notifH.sendMessage)
 
 			pr.Get("/users/{uid}", userH.profile)
 			pr.Get("/users/{uid}/posts", userH.posts)

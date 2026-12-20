@@ -1,4 +1,4 @@
-const CACHE = 'nsrelay-shell-v6'
+const CACHE = 'nsrelay-shell-v7'
 
 self.addEventListener('install', (event) => {
   self.skipWaiting()
@@ -60,7 +60,15 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/'
+  let targetUrl = (event.notification.data && event.notification.data.url) || '/'
+  try {
+    const parsed = new URL(targetUrl, self.location.origin)
+    if (parsed.hostname === 'nsrelay.example.com') {
+      targetUrl = `${self.location.origin}${parsed.pathname}${parsed.search}${parsed.hash}`
+    }
+  } catch {
+    targetUrl = '/'
+  }
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {

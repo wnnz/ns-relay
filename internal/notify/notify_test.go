@@ -30,7 +30,7 @@ func TestSendWebhookAndBark(t *testing.T) {
 	svc := NewService(vault.NewService(store, cipher))
 
 	view, err := svc.Update(context.Background(), UpdateInput{
-		PublicBaseURL:      "https://nsrelay.example.com",
+		PublicBaseURL:      "https://ns.demo.test",
 		NotifyCheckin:      true,
 		NotifyCookieExpiry: true,
 		NotifyKeywords:     true,
@@ -41,7 +41,7 @@ func TestSendWebhookAndBark(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Update failed: %v", err)
 	}
-	if !view.BarkConfigured || !view.WebhookConfigured {
+	if !view.BarkConfigured || !view.WebhookConfigured || view.PublicBaseURL != "https://ns.demo.test" {
 		t.Fatalf("expected bark & webhook configured, got %+v", view)
 	}
 
@@ -60,5 +60,47 @@ func TestSendWebhookAndBark(t *testing.T) {
 	sanitized := sanitizeTransportError(urlErr)
 	if strings.Contains(sanitized.Error(), "SUPER_SECRET_TOKEN") {
 		t.Fatalf("transport error leaked bot token: %v", sanitized)
+	}
+}
+
+func TestObserveBaseURLAutoLearnsAndReplacesPlaceholder(t *testing.T) {
+	ctx := context.Background()
+	store := memory.New()
+	cipher, _ := crypto.NewCipher("test-origin-secret")
+	v := vault.NewService(store, cipher)
+
+	// Simulate legacy vault record containing the old example placeholder.
+	_ = v.SaveJSON(ctx, vault.KeyPushConfig, Config{
+		PublicBaseURL:      "https://nsrelay.example.com",
+		NotifyCheckin:      true,
+		NotifyCookieExpiry: true,
+		NotifyKeywords:     true,
+	}, nil)
+
+	svc := NewService(v)
+	if got := svc.PublicBaseURL(ctx); got != "" {
+		t.Fatalf("expected empty URL for legacy placeholder, got %q", got)
+	}
+
+	svc.ObserveBaseURL(ctx, "https://nsrelay.example.com")
+	if got := svc.PublicBaseURL(ctx); got != "" {
+		t.Fatalf("placeholder must never be learned, got %q", got)
+	}
+
+	svc.ObserveBaseURL(ctx, "https://ns.example.org/")
+	if got := svc.PublicBaseURL(ctx); got != "https://ns.example.org" {
+		t.Fatalf("expected learned real origin, got %q", got)
+	}
+
+	// Loopback requests must not overwrite an already-learned real domain.
+	svc.ObserveBaseURL(ctx, "http://127.0.0.1:8080")
+	if got := svc.PublicBaseURL(ctx); got != "https://ns.example.org" {
+		t.Fatalf("loopback must not overwrite real origin, got %q", got)
+	}
+
+	// Fresh service instance must recover the persisted real origin from vault.
+	restarted := NewService(v)
+	if got := restarted.PublicBaseURL(ctx); got != "https://ns.example.org" {
+		t.Fatalf("expected persisted real origin across restart, got %q", got)
 	}
 }

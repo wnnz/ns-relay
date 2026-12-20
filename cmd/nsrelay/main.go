@@ -66,10 +66,11 @@ func main() {
 	}
 	imgClient := nodeimage.NewClient(cfg.NodeImageAPIBase, cfg.NodeImageAPIKey, vaultSvc)
 	webPushSvc := webpush.NewService(store, vaultSvc)
-	webPushSvc.SetSubscriber(cfg.PublicBaseURL)
 	notifySvc := notify.NewService(vaultSvc)
-	notifySvc.SetDefaultBaseURL(cfg.PublicBaseURL)
 	notifySvc.SetBrowserPusher(webPushSvc)
+	if savedURL := notifySvc.PublicBaseURL(ctx); savedURL != "" {
+		webPushSvc.SetSubscriber(savedURL)
+	}
 	checkinSvc := checkin.NewService(store, nsClient)
 	checkinSvc.SetNotifier(notifySvc)
 	monitorSvc := monitor.NewService(store, nsClient, notifySvc)

@@ -183,6 +183,27 @@ type NotificationResponse struct {
 	Items       []NotificationItem `json:"items"`
 }
 
+// DirectMessageItem represents one message inside a 1-on-1 NodeSeek private chat.
+type DirectMessageItem struct {
+	ID         int64  `json:"id"`
+	SenderID   int64  `json:"senderId"`
+	SenderName string `json:"senderName"`
+	Avatar     string `json:"avatar,omitempty"`
+	FromMe     bool   `json:"fromMe"`
+	Content    string `json:"content"`
+	IsMarkdown bool   `json:"isMarkdown"`
+	Viewed     bool   `json:"viewed"`
+	CreatedAt  string `json:"createdAt"`
+}
+
+// DirectMessageThread bundles peer identity and chronological 1-on-1 messages.
+type DirectMessageThread struct {
+	PeerUID    int64               `json:"peerUid"`
+	PeerName   string              `json:"peerName"`
+	PeerAvatar string              `json:"peerAvatar,omitempty"`
+	Messages   []DirectMessageItem `json:"messages"`
+}
+
 // CheckinResult captures the outcome of a daily attendance check-in.
 type CheckinResult struct {
 	Success bool   `json:"success"`

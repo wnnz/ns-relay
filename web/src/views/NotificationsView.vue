@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onActivated, ref, watch } from 'vue'
-import { AtSign, Bell, Check, CheckCheck, KeyRound, Mail, MessageCircleReply } from 'lucide-vue-next'
+import { AtSign, Bell, Check, CheckCheck, KeyRound, Mail, MessageCircleReply, MessageSquare } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
 import AvatarImg from '@/components/ui/AvatarImg.vue'
+import MessageChatDialog from '@/components/notifications/MessageChatDialog.vue'
 import { accountApi } from '@/api/account'
 import { notificationsCache } from '@/lib/viewCache'
 import { useNsAccountStore } from '@/stores/nsAccount'
@@ -25,6 +26,10 @@ const marking = ref(false)
 const error = ref('')
 const items = ref<NotificationItem[]>([])
 const counts = ref<NotificationCounts>({ unreadTotal: 0, reply: 0, at: 0, message: 0 })
+const chatOpen = ref(false)
+const chatPeerUid = ref(0)
+const chatPeerName = ref('')
+const chatPeerAvatar = ref('')
 
 const tabItems = computed(() => [
   { value: 'reply' as const, label: '回复我的', icon: MessageCircleReply, badge: counts.value.reply },
@@ -35,6 +40,7 @@ const tabItems = computed(() => [
 const hasUnreadInTab = computed(() => items.value.some((i) => !i.read))
 
 function itemTarget(item: NotificationItem): string | undefined {
+  if (item.type === 'message') return undefined
   if (item.postId) {
     const q = item.page && item.page > 1 ? `?page=${item.page}` : ''
     const h = item.floor ? `#floor-${item.floor}` : ''
@@ -42,6 +48,28 @@ function itemTarget(item: NotificationItem): string | undefined {
   }
   if (item.actorUid) return `/user/${item.actorUid}`
   return undefined
+}
+
+function openChat(item: NotificationItem) {
+  if (!item.actorUid) return
+  chatPeerUid.value = item.actorUid
+  chatPeerName.value = item.actor || `UID ${item.actorUid}`
+  chatPeerAvatar.value = item.actorAvatar || ''
+  chatOpen.value = true
+}
+
+function onChatViewed(peerUid: number) {
+  items.value = items.value.map((it) => (it.type === 'message' && it.actorUid === peerUid ? { ...it, read: true } : it))
+  notificationsCache.invalidate('message')
+  void accountApi.unreadCount().then((c) => {
+    counts.value = c
+    ns.unreadCount = c.unreadTotal
+  })
+}
+
+function onChatSent() {
+  notificationsCache.invalidate('message')
+  if (kind.value === 'message') void load(true)
 }
 
 function actionLabel(item: NotificationItem): string {
@@ -168,19 +196,26 @@ usePullRefreshHandler(() => load(true))
         :key="item.id"
         class="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-accent/35"
       >
-        <div class="relative shrink-0 mt-0.5">
+        <component
+          :is="item.actorUid ? 'RouterLink' : 'div'"
+          :to="item.actorUid ? `/user/${item.actorUid}` : undefined"
+          class="relative shrink-0 mt-0.5"
+          :title="item.actorUid ? `查看 ${item.actor || '用户'} 主页` : undefined"
+        >
           <AvatarImg :src="item.actorAvatar" :name="item.actor || 'N'" class="h-8 w-8 rounded-xl text-xs" />
           <span
             v-if="!item.read"
             class="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-background"
           />
-        </div>
+        </component>
 
         <component
-          :is="itemTarget(item) ? 'RouterLink' : 'div'"
+          :is="item.type === 'message' ? 'button' : itemTarget(item) ? 'RouterLink' : 'div'"
+          :type="item.type === 'message' ? 'button' : undefined"
           :to="itemTarget(item)"
-          class="min-w-0 flex-1 space-y-1"
-          @click="item.type !== 'message' && !item.read ? markOne(item) : undefined"
+          class="min-w-0 flex-1 space-y-1 text-left"
+          :class="item.type === 'message' && item.actorUid ? 'cursor-pointer' : ''"
+          @click="item.type === 'message' ? openChat(item) : !item.read ? markOne(item) : undefined"
         >
           <div class="flex flex-wrap items-center gap-1.5 text-xs">
             <span class="font-semibold text-foreground">{{ item.actor || '系统通知' }}</span>
@@ -201,7 +236,18 @@ usePullRefreshHandler(() => load(true))
         </component>
 
         <Button
-          v-if="!item.read && item.rawId && item.type !== 'message'"
+          v-if="item.type === 'message' && item.actorUid"
+          size="sm"
+          variant="ghost"
+          class="h-7 px-2 text-xs shrink-0 text-muted-foreground hover:text-primary"
+          @click="openChat(item)"
+        >
+          <MessageSquare class="h-3.5 w-3.5" />
+          对话
+        </Button>
+
+        <Button
+          v-else-if="!item.read && item.rawId && item.type !== 'message'"
           size="icon"
           variant="ghost"
           class="h-7 w-7 shrink-0 text-muted-foreground hover:text-primary"
@@ -213,5 +259,14 @@ usePullRefreshHandler(() => load(true))
         </Button>
       </div>
     </div>
+
+    <MessageChatDialog
+      v-model:open="chatOpen"
+      :peer-uid="chatPeerUid"
+      :peer-name="chatPeerName"
+      :peer-avatar="chatPeerAvatar"
+      @viewed="onChatViewed"
+      @sent="onChatSent"
+    />
   </div>
 </template>

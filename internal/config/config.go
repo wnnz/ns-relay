@@ -13,7 +13,6 @@ type Config struct {
 	DatabaseURL         string
 	SecretKey           string
 	CookieSecure        bool
-	PublicBaseURL       string
 	UpstreamBaseURL     string
 	UpstreamRSSURL   string
 	UpstreamProxy    string
@@ -33,7 +32,6 @@ func Load() (Config, error) {
 		DatabaseURL:         strings.TrimSpace(os.Getenv("DATABASE_URL")),
 		SecretKey:           strings.TrimSpace(os.Getenv("SECRET_KEY")),
 		CookieSecure:        envBool("COOKIE_SECURE", true),
-		PublicBaseURL:       strings.TrimRight(envOr("PUBLIC_BASE_URL", "https://nsrelay.example.com"), "/"),
 		UpstreamBaseURL:     strings.TrimRight(envOr("UPSTREAM_BASE_URL", "https://www.nodeseek.com"), "/"),
 		UpstreamRSSURL:   envOr("UPSTREAM_RSS_URL", "https://rss.nodeseek.com/"),
 		UpstreamProxy:    strings.TrimSpace(os.Getenv("UPSTREAM_PROXY")),

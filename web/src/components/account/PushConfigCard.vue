@@ -35,6 +35,9 @@ const testing = ref(false)
 async function load() {
   try {
     view.value = await extrasApi.getPushConfig()
+    if (!view.value.publicBaseUrl || view.value.publicBaseUrl.includes('nsrelay.example.com')) {
+      view.value.publicBaseUrl = window.location.origin
+    }
     tgChatId.value = view.value.tgChatId
   } catch {
     // ignore initial load failure

@@ -58,9 +58,21 @@ func NewService(repo storage.WebPushRepo, v *vault.Service) *Service {
 // SetSubscriber configures the https:// VAPID subject URL (required by Apple APNs).
 func (s *Service) SetSubscriber(raw string) {
 	u := strings.TrimRight(strings.TrimSpace(raw), "/")
-	if strings.HasPrefix(u, "https://") {
+	if strings.HasPrefix(u, "https://") && !strings.Contains(strings.ToLower(u), "nsrelay.example.com") {
+		s.mu.Lock()
 		s.subscriber = u
+		s.mu.Unlock()
 	}
+}
+
+func (s *Service) currentSubscriber() string {
+	s.mu.Lock()
+	sub := s.subscriber
+	s.mu.Unlock()
+	if sub == "" {
+		return defaultVAPIDSubscriber
+	}
+	return sub
 }
 
 // Status returns the VAPID public key (auto-generated on first access) and device count.
@@ -147,7 +159,7 @@ func (s *Service) Send(ctx context.Context, title, body, linkURL string) error {
 				Auth:   sub.AuthKey,
 			},
 		}, &wp.Options{
-			Subscriber:      s.subscriber,
+			Subscriber:      s.currentSubscriber(),
 			VAPIDPublicKey:  keys.PublicKey,
 			VAPIDPrivateKey: keys.PrivateKey,
 			Urgency:         wp.UrgencyHigh,

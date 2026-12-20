@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Award, Coins, MessageSquare, FileText } from 'lucide-vue-next'
+import { Award, Coins, Mail, MessageSquare, FileText } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import MarkdownBody from '@/components/post/MarkdownBody.vue'
 import UserActivityPanel, { type UserActivityTab } from '@/components/user/UserActivityPanel.vue'
+import MessageChatDialog from '@/components/notifications/MessageChatDialog.vue'
 import { accountApi } from '@/api/account'
+import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore } from '@/stores/preferences'
 import { usePullRefreshHandler } from '@/composables/usePullToRefresh'
 import { getSkinMeta } from '@/lib/skins'
@@ -16,6 +18,7 @@ import { ApiRequestError } from '@/types/api'
 
 const route = useRoute()
 const router = useRouter()
+const ns = useNsAccountStore()
 const prefs = usePreferencesStore()
 const uid = computed(() => Number(route.params.uid))
 const loading = ref(false)
@@ -23,6 +26,9 @@ const error = ref('')
 const profile = ref<UserProfile | null>(null)
 const activeTab = ref<UserActivityTab>('posts')
 const activityRef = ref<InstanceType<typeof UserActivityPanel> | null>(null)
+const chatOpen = ref(false)
+
+const canMessage = computed(() => ns.account.bound && uid.value > 0 && ns.account.uid !== uid.value)
 
 const formattedJoinedAt = computed(() => {
   const raw = profile.value?.joinedAt
@@ -64,6 +70,10 @@ usePullRefreshHandler(async () => {
   <div class="w-full space-y-3">
     <PageHeader back-button sticky :center-title="profile?.username" @back="router.back()">
       <template #actions>
+        <Button v-if="canMessage && profile" size="sm" variant="secondary" @click="chatOpen = true">
+          <Mail class="h-3.5 w-3.5" />
+          发私信
+        </Button>
         <Badge variant="outline" class="font-mono">UID {{ uid }}</Badge>
       </template>
     </PageHeader>
@@ -148,5 +158,12 @@ usePullRefreshHandler(async () => {
         :comment-count="profile.commentCount"
       />
     </template>
+
+    <MessageChatDialog
+      v-model:open="chatOpen"
+      :peer-uid="uid"
+      :peer-name="profile?.username"
+      :peer-avatar="profile?.avatar"
+    />
   </div>
 </template>

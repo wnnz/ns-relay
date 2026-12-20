@@ -95,6 +95,7 @@ func (c *Client) MarkNotificationsRead(ctx context.Context, kind string, ids []i
 		bodyKey = "atMe"
 	case "message":
 		path = "/api/notification/message/markViewed"
+		bodyKey = "messages"
 	default:
 		path = "/api/notification/reply-to-me/markViewed"
 		bodyKey = "replys"

@@ -5,89 +5,92 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/wnnz/ns-relay/internal/vault"
 )
-
-const (
-	EventCheckin      = "checkin"
-	EventCookieExpiry = "cookie_expiry"
-	EventKeywordHit   = "keyword_hit"
-	EventUpdate       = "update"
-	EventTest         = "test"
-)
-
-// Config holds encrypted push channel credentials and notification toggles.
-type Config struct {
-	PublicBaseURL      string `json:"publicBaseUrl"`
-	NotifyCheckin      bool   `json:"notifyCheckin"`
-	NotifyCookieExpiry bool   `json:"notifyCookieExpiry"`
-	NotifyKeywords     bool   `json:"notifyKeywords"`
-	TGBotToken         string `json:"tgBotToken"`
-	TGChatID           string `json:"tgChatId"`
-	BarkURL            string `json:"barkUrl"`
-	WebhookURL         string `json:"webhookUrl"`
-	WebhookSecret      string `json:"webhookSecret"`
-}
-
-// PublicView exposes non-sensitive push configuration state to the UI.
-type PublicView struct {
-	PublicBaseURL      string `json:"publicBaseUrl"`
-	NotifyCheckin      bool   `json:"notifyCheckin"`
-	NotifyCookieExpiry bool   `json:"notifyCookieExpiry"`
-	NotifyKeywords     bool   `json:"notifyKeywords"`
-	TGConfigured       bool   `json:"tgConfigured"`
-	TGChatID           string `json:"tgChatId"`
-	BarkConfigured     bool   `json:"barkConfigured"`
-	WebhookConfigured  bool   `json:"webhookConfigured"`
-	WebPushCount       int    `json:"webPushCount"`
-}
-
-// BrowserPusher sends W3C Web Push messages to subscribed browsers.
-type BrowserPusher interface {
-	Send(ctx context.Context, title, body, linkURL string) error
-	SubscribedCount(ctx context.Context) int
-}
-
-// UpdateInput updates toggles and optionally replaces secret tokens when non-empty.
-type UpdateInput struct {
-	PublicBaseURL      string `json:"publicBaseUrl"`
-	NotifyCheckin      bool   `json:"notifyCheckin"`
-	NotifyCookieExpiry bool   `json:"notifyCookieExpiry"`
-	NotifyKeywords     bool   `json:"notifyKeywords"`
-	TGBotToken         string `json:"tgBotToken"`
-	TGChatID           string `json:"tgChatId"`
-	ClearTG            bool   `json:"clearTg"`
-	BarkURL            string `json:"barkUrl"`
-	ClearBark          bool   `json:"clearBark"`
-	WebhookURL         string `json:"webhookUrl"`
-	WebhookSecret      string `json:"webhookSecret"`
-	ClearWebhook       bool   `json:"clearWebhook"`
-}
 
 // Service dispatches alerts to configured Telegram, Bark, Webhook, and Web Push channels.
 type Service struct {
 	vault          *vault.Service
 	httpClient     *http.Client
 	browser        BrowserPusher
+	mu             sync.RWMutex
 	defaultBaseURL string
 }
 
 // NewService constructs a push notification Service.
 func NewService(v *vault.Service) *Service {
 	return &Service{
-		vault:          v,
-		httpClient:     &http.Client{Timeout: 12 * time.Second},
-		defaultBaseURL: "https://nsrelay.example.com",
+		vault:      v,
+		httpClient: &http.Client{Timeout: 12 * time.Second},
 	}
 }
 
 // SetDefaultBaseURL configures the fallback public URL used in outbound links.
 func (s *Service) SetDefaultBaseURL(raw string) {
-	if u := strings.TrimRight(strings.TrimSpace(raw), "/"); u != "" {
+	if u := strings.TrimRight(strings.TrimSpace(raw), "/"); u != "" && !isPlaceholderBaseURL(u) {
+		s.mu.Lock()
 		s.defaultBaseURL = u
+		s.mu.Unlock()
 	}
+}
+
+// ObserveBaseURL learns the real site origin from an authenticated request and persists it if unset.
+func (s *Service) ObserveBaseURL(ctx context.Context, raw string) {
+	u := strings.TrimRight(strings.TrimSpace(raw), "/")
+	if u == "" || isPlaceholderBaseURL(u) {
+		return
+	}
+	s.mu.RLock()
+	cur := s.defaultBaseURL
+	s.mu.RUnlock()
+	if cur == u || (cur != "" && !isLoopbackBaseURL(cur) && isLoopbackBaseURL(u)) {
+		return
+	}
+
+	s.mu.Lock()
+	if s.defaultBaseURL == u || (s.defaultBaseURL != "" && !isLoopbackBaseURL(s.defaultBaseURL) && isLoopbackBaseURL(u)) {
+		s.mu.Unlock()
+		return
+	}
+	s.defaultBaseURL = u
+	s.mu.Unlock()
+
+	if s.vault == nil || isLoopbackBaseURL(u) {
+		return
+	}
+	var saved Config
+	ok, _, err := s.vault.LoadJSON(ctx, vault.KeyPushConfig, &saved)
+	if err != nil {
+		return
+	}
+	if !ok {
+		saved = Config{
+			PublicBaseURL:      u,
+			NotifyCheckin:      true,
+			NotifyCookieExpiry: true,
+			NotifyKeywords:     true,
+		}
+	} else if isPlaceholderBaseURL(saved.PublicBaseURL) {
+		saved.PublicBaseURL = u
+	} else {
+		return
+	}
+	_ = s.vault.SaveJSON(ctx, vault.KeyPushConfig, saved, map[string]any{
+		"updatedAt": time.Now().UTC().Format(time.RFC3339),
+	})
+}
+
+func (s *Service) fallbackBaseURL() string {
+	s.mu.RLock()
+	u := s.defaultBaseURL
+	s.mu.RUnlock()
+	if isPlaceholderBaseURL(u) {
+		return ""
+	}
+	return u
 }
 
 // SetBrowserPusher attaches the Web Push dispatcher for native browser notifications.
@@ -96,8 +99,9 @@ func (s *Service) SetBrowserPusher(b BrowserPusher) {
 }
 
 func (s *Service) load(ctx context.Context) (Config, error) {
+	fallback := s.fallbackBaseURL()
 	cfg := Config{
-		PublicBaseURL:      s.defaultBaseURL,
+		PublicBaseURL:      fallback,
 		NotifyCheckin:      true,
 		NotifyCookieExpiry: true,
 		NotifyKeywords:     true,
@@ -110,8 +114,8 @@ func (s *Service) load(ctx context.Context) (Config, error) {
 	if err != nil || !ok {
 		return cfg, err
 	}
-	if saved.PublicBaseURL == "" {
-		saved.PublicBaseURL = cfg.PublicBaseURL
+	if isPlaceholderBaseURL(saved.PublicBaseURL) {
+		saved.PublicBaseURL = fallback
 	}
 	return saved, nil
 }
@@ -132,6 +136,9 @@ func (s *Service) Update(ctx context.Context, in UpdateInput) (PublicView, error
 		return PublicView{}, err
 	}
 	applyUpdateInput(&cfg, in)
+	if cfg.PublicBaseURL != "" {
+		s.SetDefaultBaseURL(cfg.PublicBaseURL)
+	}
 	if s.vault != nil {
 		meta := map[string]any{"updatedAt": time.Now().UTC().Format(time.RFC3339)}
 		if err := s.vault.SaveJSON(ctx, vault.KeyPushConfig, cfg, meta); err != nil {
@@ -144,8 +151,8 @@ func (s *Service) Update(ctx context.Context, in UpdateInput) (PublicView, error
 // PublicBaseURL returns the configured external URL for linking to posts in alerts.
 func (s *Service) PublicBaseURL(ctx context.Context) string {
 	cfg, err := s.load(ctx)
-	if err != nil || cfg.PublicBaseURL == "" {
-		return s.defaultBaseURL
+	if err != nil || isPlaceholderBaseURL(cfg.PublicBaseURL) {
+		return s.fallbackBaseURL()
 	}
 	return cfg.PublicBaseURL
 }
@@ -176,41 +183,6 @@ func (s *Service) SendTest(ctx context.Context) error {
 		return errors.New("请先开启本机浏览器推送，或配置 Telegram / Bark / Webhook 中的至少一个通道")
 	}
 	return s.dispatch(ctx, cfg, EventTest, "NSRelay 推送通道测试", "你的 NSRelay 推送通知已成功连通！", cfg.PublicBaseURL)
-}
-
-func applyUpdateInput(cfg *Config, in UpdateInput) {
-	if base := strings.TrimRight(strings.TrimSpace(in.PublicBaseURL), "/"); base != "" {
-		cfg.PublicBaseURL = base
-	}
-	cfg.NotifyCheckin = in.NotifyCheckin
-	cfg.NotifyCookieExpiry = in.NotifyCookieExpiry
-	cfg.NotifyKeywords = in.NotifyKeywords
-
-	if in.ClearTG {
-		cfg.TGBotToken, cfg.TGChatID = "", ""
-	} else {
-		if t := strings.TrimSpace(in.TGBotToken); t != "" {
-			cfg.TGBotToken = t
-		}
-		if c := strings.TrimSpace(in.TGChatID); c != "" {
-			cfg.TGChatID = c
-		}
-	}
-	if in.ClearBark {
-		cfg.BarkURL = ""
-	} else if b := strings.TrimSpace(in.BarkURL); b != "" {
-		cfg.BarkURL = strings.TrimRight(b, "/")
-	}
-	if in.ClearWebhook {
-		cfg.WebhookURL, cfg.WebhookSecret = "", ""
-	} else {
-		if w := strings.TrimSpace(in.WebhookURL); w != "" {
-			cfg.WebhookURL = w
-		}
-		if sec := strings.TrimSpace(in.WebhookSecret); sec != "" {
-			cfg.WebhookSecret = sec
-		}
-	}
 }
 
 func (s *Service) toPublicView(ctx context.Context, cfg Config) PublicView {

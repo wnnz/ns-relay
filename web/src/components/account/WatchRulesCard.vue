@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Plus, Radar, RefreshCw, Trash2 } from 'lucide-vue-next'
+import { Check, Pencil, Plus, Radar, RefreshCw, Trash2, X } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import GlassIconBadge from '@/components/ui/GlassIconBadge.vue'
@@ -23,7 +23,17 @@ const category = ref('trade')
 const keywords = ref('')
 const excludeKeywords = ref('')
 const scanning = ref(false)
+const editingId = ref<number | null>(null)
+const editName = ref('')
+const editCategory = ref('trade')
+const editKeywords = ref('')
+const editExcludeKeywords = ref('')
+const savingEdit = ref(false)
 const categoryOptions = computed(() => ns.categories.map((c) => ({ value: c.slug, label: c.name })))
+
+function categoryLabel(slug: string): string {
+  return ns.categories.find((c) => c.slug === slug)?.name || slug
+}
 
 async function load() {
   const [r, h] = await Promise.allSettled([extrasApi.listWatchRules(), extrasApi.listWatchHits()])
@@ -53,21 +63,66 @@ async function addRule() {
   }
 }
 
+function startEdit(rule: WatchRule) {
+  editingId.value = rule.id
+  editName.value = rule.name
+  editCategory.value = rule.category || 'trade'
+  editKeywords.value = rule.keywords
+  editExcludeKeywords.value = rule.excludeKeywords || ''
+}
+
+function cancelEdit() {
+  editingId.value = null
+}
+
+async function saveEdit(rule: WatchRule) {
+  if (!editKeywords.value.trim() || savingEdit.value) return
+  savingEdit.value = true
+  try {
+    const updated = await extrasApi.updateWatchRule(rule.id, {
+      name: editName.value.trim() || editKeywords.value.trim(),
+      category: editCategory.value,
+      keywords: editKeywords.value.trim(),
+      excludeKeywords: editExcludeKeywords.value.trim(),
+      enabled: rule.enabled,
+    })
+    rules.value = rules.value.map((r) => (r.id === rule.id ? updated : r))
+    editingId.value = null
+    toast.push('监控规则已更新', { variant: 'success' })
+  } catch (err) {
+    const msg = err instanceof ApiRequestError ? err.message : '保存失败'
+    toast.push('更新失败', { description: msg, variant: 'error' })
+  } finally {
+    savingEdit.value = false
+  }
+}
+
 async function toggleRule(rule: WatchRule) {
-  const updated = await extrasApi.updateWatchRule(rule.id, {
-    name: rule.name,
-    category: rule.category,
-    keywords: rule.keywords,
-    excludeKeywords: rule.excludeKeywords,
-    enabled: !rule.enabled,
-  })
-  rules.value = rules.value.map((r) => (r.id === rule.id ? updated : r))
+  try {
+    const updated = await extrasApi.updateWatchRule(rule.id, {
+      name: rule.name,
+      category: rule.category,
+      keywords: rule.keywords,
+      excludeKeywords: rule.excludeKeywords,
+      enabled: !rule.enabled,
+    })
+    rules.value = rules.value.map((r) => (r.id === rule.id ? updated : r))
+  } catch (err) {
+    const msg = err instanceof ApiRequestError ? err.message : '操作失败'
+    toast.push('更新失败', { description: msg, variant: 'error' })
+  }
 }
 
 async function removeRule(id: number) {
-  await extrasApi.deleteWatchRule(id)
-  rules.value = rules.value.filter((r) => r.id !== id)
-  toast.push('已删除监控规则')
+  try {
+    await extrasApi.deleteWatchRule(id)
+    if (editingId.value === id) editingId.value = null
+    rules.value = rules.value.filter((r) => r.id !== id)
+    toast.push('已删除监控规则')
+  } catch (err) {
+    const msg = err instanceof ApiRequestError ? err.message : '删除失败'
+    toast.push('删除失败', { description: msg, variant: 'error' })
+  }
 }
 
 async function scanNow() {
@@ -123,24 +178,48 @@ async function scanNow() {
       <div
         v-for="r in rules"
         :key="r.id"
-        class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+        class="px-3 py-2 text-xs"
       >
-        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-          <Badge :variant="r.enabled ? 'success' : 'outline'" class="text-[10px]">
-            {{ r.enabled ? '监听中' : '已暂停' }}
-          </Badge>
-          <span class="font-medium text-foreground">{{ r.name }}</span>
-          <Badge variant="default" class="text-[10px]">{{ r.category }}</Badge>
-          <span class="font-mono text-[11px] text-muted-foreground">{{ r.keywords }}</span>
-          <span v-if="r.excludeKeywords" class="text-[11px] text-rose-500">排除: {{ r.excludeKeywords }}</span>
+        <div v-if="editingId === r.id" class="space-y-2 py-0.5">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <Input v-model="editName" name="ns-watch-edit-name" no-autofill placeholder="规则名" class="h-9 text-xs" />
+            <GlassSelect v-model="editCategory" :options="categoryOptions" aria-label="编辑监控板块" class="text-xs" />
+            <Input v-model="editKeywords" name="ns-watch-edit-keywords" no-autofill placeholder="关键词（逗号或 + 组合）" class="h-9 text-xs" />
+            <Input v-model="editExcludeKeywords" name="ns-watch-edit-exclude" no-autofill placeholder="排除词（可选）" class="h-9 text-xs" />
+          </div>
+          <div class="flex items-center justify-end gap-1.5">
+            <Button size="sm" variant="secondary" :disabled="savingEdit" @click="cancelEdit">
+              <X class="h-3.5 w-3.5" />
+              取消
+            </Button>
+            <Button size="sm" :disabled="savingEdit || !editKeywords.trim()" @click="saveEdit(r)">
+              <Check class="h-3.5 w-3.5" />
+              {{ savingEdit ? '保存中...' : '保存' }}
+            </Button>
+          </div>
         </div>
-        <div class="flex items-center gap-1">
-          <Button size="sm" variant="ghost" class="h-7 px-2 text-xs" @click="toggleRule(r)">
-            {{ r.enabled ? '暂停' : '启用' }}
-          </Button>
-          <Button size="icon" variant="ghost" class="h-7 w-7 text-destructive" aria-label="删除规则" @click="removeRule(r.id)">
-            <Trash2 class="h-3.5 w-3.5" />
-          </Button>
+
+        <div v-else class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+            <Badge :variant="r.enabled ? 'success' : 'outline'" class="text-[10px]">
+              {{ r.enabled ? '监听中' : '已暂停' }}
+            </Badge>
+            <span class="font-medium text-foreground">{{ r.name }}</span>
+            <Badge variant="default" class="text-[10px]">{{ categoryLabel(r.category) }}</Badge>
+            <span class="font-mono text-[11px] text-muted-foreground">{{ r.keywords }}</span>
+            <span v-if="r.excludeKeywords" class="text-[11px] text-rose-500">排除: {{ r.excludeKeywords }}</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <Button size="icon" variant="ghost" class="h-7 w-7 text-muted-foreground hover:text-primary" title="编辑规则" aria-label="编辑规则" @click="startEdit(r)">
+              <Pencil class="h-3.5 w-3.5" />
+            </Button>
+            <Button size="sm" variant="ghost" class="h-7 px-2 text-xs" @click="toggleRule(r)">
+              {{ r.enabled ? '暂停' : '启用' }}
+            </Button>
+            <Button size="icon" variant="ghost" class="h-7 w-7 text-destructive" title="删除规则" aria-label="删除规则" @click="removeRule(r.id)">
+              <Trash2 class="h-3.5 w-3.5" />
+            </Button>
+          </div>
         </div>
       </div>
     </div>

@@ -131,6 +131,25 @@ export interface NotificationResponse {
   items: NotificationItem[]
 }
 
+export interface DirectMessageItem {
+  id: number
+  senderId: number
+  senderName: string
+  avatar?: string
+  fromMe: boolean
+  content: string
+  isMarkdown: boolean
+  viewed: boolean
+  createdAt: string
+}
+
+export interface DirectMessageThread {
+  peerUid: number
+  peerName: string
+  peerAvatar?: string
+  messages: DirectMessageItem[]
+}
+
 export interface Bookmark {
   postId: number
   title: string

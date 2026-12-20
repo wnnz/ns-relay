@@ -3,6 +3,7 @@ import type {
   AccountInfo,
   AutoCheckinState,
   CheckinResult,
+  DirectMessageThread,
   NotificationCounts,
   NotificationResponse,
   UserCommentResult,
@@ -37,6 +38,12 @@ export const accountApi = {
     apiRequest<NotificationCounts>('/notifications/read', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+  messageThread: (uid: number) => apiRequest<DirectMessageThread>(`/messages/${uid}`),
+  sendMessage: (uid: number, content: string, markdown = false) =>
+    apiRequest<DirectMessageThread>(`/messages/${uid}`, {
+      method: 'POST',
+      body: JSON.stringify({ content, markdown }),
     }),
   userProfile: (uid: number) => apiRequest<UserProfile>(`/users/${uid}`),
   userPosts: (uid: number, page = 1) =>

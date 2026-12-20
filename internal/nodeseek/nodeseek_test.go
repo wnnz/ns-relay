@@ -414,3 +414,47 @@ func TestGenerateCSRFTokenFormat(t *testing.T) {
 		t.Fatal("expected random csrf tokens to differ")
 	}
 }
+
+func TestParseMessageThread(t *testing.T) {
+	raw := map[string]any{
+		"success": true,
+		"talkTo": map[string]any{
+			"member_id":   float64(200),
+			"member_name": "alice",
+		},
+		"msgArray": []any{
+			map[string]any{
+				"id":          float64(82),
+				"sender_id":   float64(100),
+				"receiver_id": float64(200),
+				"content":     "收到，谢谢！",
+				"is_markdown": false,
+				"viewed":      false,
+				"created_at":  "2026-12-20T10:05:00.000Z",
+			},
+			map[string]any{
+				"id":          float64(81),
+				"sender_id":   float64(200),
+				"receiver_id": float64(100),
+				"content":     "**你好**，还在吗？",
+				"is_markdown": true,
+				"viewed":      false,
+				"created_at":  "2026-12-20T10:00:00.000Z",
+			},
+		},
+	}
+
+	thread, unreadIDs := parseMessageThread(raw, 200, 100, "me", "https://www.nodeseek.com")
+	if thread.PeerUID != 200 || thread.PeerName != "alice" || len(thread.Messages) != 2 {
+		t.Fatalf("unexpected message thread: %+v", thread)
+	}
+	if thread.Messages[0].ID != 81 || thread.Messages[0].FromMe || !thread.Messages[0].IsMarkdown {
+		t.Fatalf("expected oldest incoming markdown msg first, got %+v", thread.Messages[0])
+	}
+	if thread.Messages[1].ID != 82 || !thread.Messages[1].FromMe || !thread.Messages[1].Viewed {
+		t.Fatalf("expected newest self msg second, got %+v", thread.Messages[1])
+	}
+	if len(unreadIDs) != 1 || unreadIDs[0] != 81 {
+		t.Fatalf("expected only unread incoming id [81], got %v", unreadIDs)
+	}
+}

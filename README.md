@@ -75,6 +75,6 @@ GitHub Actions 发版时会自动构建并推送多架构（`linux/amd64`、`lin
 
 参考 `deploy/podman/` 目录：
 1. 在已有 PostgreSQL 中执行 [init-db.sql](deploy/podman/init-db.sql) 创建专用角色与数据库 `nsrelay`。
-2. 参考 [.env.example](.env.example) 创建 `/opt/nsrelay/runtime.env`（`chmod 600`），配置 `DATABASE_URL`、`SECRET_KEY`、`PUBLIC_BASE_URL` 与 `COOKIE_SECURE=true`。
+2. 参考 [.env.example](.env.example) 创建 `/opt/nsrelay/runtime.env`（`chmod 600`），配置 `DATABASE_URL`、`SECRET_KEY` 与 `COOKIE_SECURE=true`（公网域名会在首次登录后自动识别并持久化，无需手动配置）。
 3. 将 [nsrelay.container](deploy/podman/nsrelay.container) 安装至 `/etc/containers/systemd/nsrelay.container`（默认启用 `AutoUpdate=registry`），执行 `systemctl daemon-reload && systemctl start nsrelay`。
 4. 参考 [ns.conf](deploy/podman/ns.conf) 配置 Nginx HTTPS 反向代理。
