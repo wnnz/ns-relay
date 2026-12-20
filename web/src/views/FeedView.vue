@@ -103,7 +103,7 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div class="w-full space-y-3">
     <PageHeader :title="categoryTitle" :icon="Compass" tone="blue">
       <template #title-extra>
         <Badge variant="outline" class="font-mono text-[10px] uppercase">

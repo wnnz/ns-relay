@@ -84,7 +84,7 @@ async function handleLogout() {
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div class="w-full space-y-3">
     <PageHeader title="偏好与凭证中心" :icon="Settings" tone="violet">
       <template #title-extra>
         <Badge variant="outline" class="font-mono text-[10px]">

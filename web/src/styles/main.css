@@ -45,6 +45,7 @@ html {
   min-height: 100%;
   background-color: var(--canvas);
   overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
 }
 
 body {

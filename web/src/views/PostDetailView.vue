@@ -133,9 +133,7 @@ async function toggleBookmark() {
 </script>
 
 <template>
-  <div class="space-y-3">
-    <ReadingProgress />
-
+  <div class="w-full space-y-3">
     <PageHeader back-button sticky :center-title="detail?.title" @back="router.back()">
       <template v-if="detail" #actions>
         <Button
@@ -234,5 +232,7 @@ async function toggleBookmark() {
 
       <ReplyComposer ref="composerRef" :post-id="detail.id" @submitted="onReplySubmitted" />
     </template>
+
+    <ReadingProgress />
   </div>
 </template>

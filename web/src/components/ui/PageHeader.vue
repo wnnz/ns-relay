@@ -30,7 +30,7 @@ const prefs = usePreferencesStore()
 
 <template>
   <header
-    class="glass-bar rounded-2xl min-h-[52px] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2"
+    class="glass-bar w-full rounded-2xl min-h-[52px] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2"
     :class="sticky ? 'sticky top-[calc(3.5rem+env(safe-area-inset-top))] md:top-3 lg:top-[var(--sticky-top-lg)] z-20' : ''"
   >
     <div class="flex items-center gap-2 min-w-0">

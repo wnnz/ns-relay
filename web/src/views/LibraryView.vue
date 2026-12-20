@@ -121,7 +121,7 @@ usePullRefreshHandler(() => Promise.all([loadBookmarks(page.value, true), loadHi
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div class="w-full space-y-3">
     <PageHeader
       :title="tab === 'bookmarks' ? '官方收藏' : '阅读足迹'"
       :icon="tab === 'bookmarks' ? Bookmark : Clock"

@@ -17,7 +17,7 @@ import MobileBottomNav from './MobileBottomNav.vue'
       <DesktopSidebar />
       <TabletNavRail />
 
-      <main class="min-w-0 flex-1 max-w-[960px] mx-auto w-full">
+      <main class="min-w-0 flex-1 w-full">
         <slot />
       </main>
     </div>

@@ -123,7 +123,7 @@ usePullRefreshHandler(() => load(true))
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div class="w-full space-y-3">
     <PageHeader title="消息通知" :icon="Bell" tone="emerald">
       <template #actions>
         <SegmentedTabs v-model="kind" :items="tabItems" aria-label="通知分类" />

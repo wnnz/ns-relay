@@ -45,7 +45,7 @@ usePullRefreshHandler(() => load())
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div class="w-full space-y-3">
     <PageHeader back-button :center-title="profile?.username" @back="router.back()">
       <template #actions>
         <Badge variant="outline" class="font-mono">UID {{ uid }}</Badge>
