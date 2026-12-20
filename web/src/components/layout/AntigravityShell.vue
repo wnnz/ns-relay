@@ -262,7 +262,7 @@ const scrollDots = [0, 1, 2, 3, 4, 5, 6, 7]
           />
         </div>
 
-        <main class="min-w-0 flex-1 max-w-[820px] mx-auto w-full px-2.5 pt-1.5 pb-20 md:px-5 md:py-4">
+        <main class="min-w-0 flex-1 max-w-[820px] mx-auto w-full min-h-[calc(100dvh-3.25rem)] flex flex-col px-2.5 pt-1.5 pb-20 md:px-6 md:pt-4 md:pb-3">
           <slot />
         </main>
 

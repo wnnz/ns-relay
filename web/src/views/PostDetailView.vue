@@ -2,17 +2,14 @@
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  Bookmark,
-  BookmarkCheck,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   MessageSquare,
   UserCheck,
 } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
-import PageHeader from '@/components/ui/PageHeader.vue'
 import GlassSelect from '@/components/ui/GlassSelect.vue'
+import PostDetailTopBar from '@/components/post/PostDetailTopBar.vue'
 import PostThreadHeader from '@/components/post/PostThreadHeader.vue'
 import CommentCard from '@/components/post/CommentCard.vue'
 import ReplyComposer from '@/components/post/ReplyComposer.vue'
@@ -137,31 +134,16 @@ async function toggleBookmark() {
 </script>
 
 <template>
-  <div class="w-full space-y-3">
-    <PageHeader back-button sticky :center-title="detail?.title" @back="router.back()">
-      <template v-if="detail" #actions>
-        <Button
-          size="sm"
-          :variant="detail.bookmarked ? 'default' : 'secondary'"
-          :disabled="collecting"
-          @click="toggleBookmark"
-        >
-          <BookmarkCheck v-if="detail.bookmarked" class="h-3.5 w-3.5" />
-          <Bookmark v-else class="h-3.5 w-3.5" />
-          <span>{{ detail.bookmarked ? '已收藏' : '收藏' }}</span>
-        </Button>
-        <a
-          :href="detail.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
-          title="在 NodeSeek 原站打开"
-          aria-label="在 NodeSeek 原站打开"
-        >
-          <ExternalLink class="h-4 w-4" />
-        </a>
-      </template>
-    </PageHeader>
+  <div
+    class="w-full"
+    :class="prefs.skin === 'antigravity' ? 'flex-1 flex flex-col gap-4' : 'space-y-3'"
+  >
+    <PostDetailTopBar
+      :detail="detail"
+      :collecting="collecting"
+      @back="router.back()"
+      @toggle-bookmark="toggleBookmark"
+    />
 
     <div v-if="loading && !detail" class="glass-card rounded-2xl p-5 animate-pulse space-y-3">
       <div class="h-6 w-3/4 rounded-lg bg-muted" />

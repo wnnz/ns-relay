@@ -38,42 +38,44 @@ onUnmounted(onMouseLeave)
 </script>
 
 <template>
-  <!-- Antigravity 2.0: clean minimalist conversation / task row -->
+  <!-- Antigravity 2.0: open Markdown-report bullet item on pure white canvas -->
   <RouterLink
     v-if="prefs.skin === 'antigravity'"
     :to="`/post/${post.id}`"
-    class="group flex items-start gap-3 px-4 py-3 transition-colors hover:bg-canvas/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+    class="group flex items-start gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-canvas/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     @mouseenter="onMouseEnter"
     @mouseleave="onMouseLeave"
     @touchstart.passive="onTouchStart"
   >
-    <span class="mt-0.5 shrink-0 text-muted-foreground">
-      <Pin v-if="post.isPinned" class="h-3.5 w-3.5 text-amber-500" aria-label="置顶" />
-      <Sparkles v-else-if="post.isFeatured" class="h-3.5 w-3.5 text-primary" aria-label="精华" />
-      <FileText v-else class="h-3.5 w-3.5 opacity-75" />
+    <span class="mt-[7px] shrink-0 flex items-center justify-center w-3">
+      <Pin v-if="post.isPinned" class="h-3 w-3 text-amber-500" aria-label="置顶" />
+      <Sparkles v-else-if="post.isFeatured" class="h-3 w-3 text-primary" aria-label="精华" />
+      <span v-else class="h-1.5 w-1.5 rounded-full bg-foreground/65" />
     </span>
 
-    <div class="min-w-0 flex-1 space-y-1">
-      <h3 class="text-[14px] font-medium leading-snug text-foreground group-hover:text-primary transition-colors line-clamp-2">
-        {{ post.title }}
-      </h3>
+    <div class="min-w-0 flex-1 space-y-0.5">
+      <div class="flex items-baseline justify-between gap-3">
+        <h3 class="text-[14px] font-medium leading-relaxed text-foreground group-hover:text-primary transition-colors line-clamp-2">
+          {{ post.title }}
+        </h3>
+        <span
+          v-if="post.replies > 0"
+          class="shrink-0 font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
+        >
+          +{{ post.replies }}
+        </span>
+      </div>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-muted-foreground">
-        <span class="rounded-md bg-secondary px-1.5 py-0 text-[10.5px] font-medium text-secondary-foreground">
+        <span class="inline-flex items-center gap-1 rounded-md bg-secondary/85 px-1.5 py-0 text-[10.5px] font-mono text-foreground/80">
+          <FileText class="h-2.5 w-2.5 opacity-70" />
           {{ post.categoryName }}
         </span>
-        <span class="font-mono text-[11px] opacity-80">#{{ post.id }}</span>
+        <span class="font-mono text-[11px] opacity-75">#{{ post.id }}</span>
         <span class="truncate max-w-[140px]">{{ post.author }}</span>
         <span class="opacity-50">·</span>
         <span>{{ formatRelativeTime(post.publishedAt) }}</span>
       </div>
     </div>
-
-    <span
-      v-if="post.replies > 0"
-      class="shrink-0 mt-0.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
-    >
-      +{{ post.replies }}
-    </span>
   </RouterLink>
 
   <!-- Default NSRelay glassmorphism forum card -->

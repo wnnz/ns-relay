@@ -8,6 +8,7 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
 import CategoryPills from '@/components/feed/CategoryPills.vue'
 import PostCard from '@/components/feed/PostCard.vue'
+import AntigravityFeedPromptBar from '@/components/feed/AntigravityFeedPromptBar.vue'
 import PostListSkeleton from '@/components/feed/PostListSkeleton.vue'
 import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import { useFeed } from '@/composables/useFeed'
@@ -103,8 +104,29 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
 </script>
 
 <template>
-  <div class="w-full space-y-3">
-    <PageHeader :title="categoryTitle" :icon="Compass" tone="blue">
+  <div
+    class="w-full"
+    :class="prefs.skin === 'antigravity' ? 'flex-1 flex flex-col gap-3' : 'space-y-3'"
+  >
+    <!-- Antigravity 2.0: user prompt bubble + AI thinking header -->
+    <div v-if="prefs.skin === 'antigravity'" class="space-y-3 pt-1">
+      <div class="flex justify-end">
+        <div class="rounded-2xl bg-primary/12 dark:bg-primary/18 px-4 py-2 text-[13.5px] font-medium text-foreground">
+          查看「{{ categoryTitle }}」最新主题列表
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2 px-1 text-[12px] text-muted-foreground">
+        <span class="inline-flex items-center gap-1">
+          <span>已同步 {{ filteredItems.length }} 条上下文</span>
+          <span class="opacity-55">·</span>
+          <span class="font-mono uppercase text-[11px]">{{ feed.source }}</span>
+          <ChevronRight class="h-3 w-3 opacity-60" />
+        </span>
+        <span class="font-mono text-[11px] opacity-75">第 {{ currentPage }} 页</span>
+      </div>
+    </div>
+
+    <PageHeader v-else :title="categoryTitle" :icon="Compass" tone="blue">
       <template #title-extra>
         <Badge variant="outline" class="font-mono text-[10px] uppercase">
           <Rss v-if="feed.source === 'rss'" class="h-3 w-3 text-amber-500" />
@@ -190,7 +212,7 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
       <div
         :class="
           prefs.skin === 'antigravity'
-            ? 'divide-y divide-border/50'
+            ? 'space-y-0.5'
             : 'glass-card rounded-2xl divide-y divide-border/55 overflow-hidden'
         "
       >
@@ -222,5 +244,13 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
         </Button>
       </div>
     </div>
+
+    <AntigravityFeedPromptBar
+      v-if="prefs.skin === 'antigravity'"
+      :category="activeCategory"
+      :category-title="categoryTitle"
+      :refreshing="refreshing"
+      @refresh="load(activeCategory, currentPage, { force: true })"
+    />
   </div>
 </template>

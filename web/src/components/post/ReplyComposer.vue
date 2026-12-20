@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ArrowRight, Eye, PencilLine, Send, Sparkles } from 'lucide-vue-next'
+import { ArrowRight, ChevronDown, CircleDot, PencilLine, Send, Shield, Sparkles } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import MarkdownToolbar from '@/components/compose/MarkdownToolbar.vue'
@@ -90,82 +90,89 @@ async function submit() {
 </script>
 
 <template>
-  <!-- Antigravity 2.0: floating borderless-textarea prompt composer -->
-  <section
-    v-if="prefs.skin === 'antigravity'"
-    ref="sectionRef"
-    class="ns-reply-box sticky bottom-3 z-10 rounded-2xl border border-border bg-background px-3.5 pt-3 pb-2.5 space-y-2 transition-colors"
-    :class="isDragging ? 'ring-2 ring-primary' : ''"
-  >
-    <textarea
-      v-if="!previewMode"
-      ref="nativeAreaRef"
-      v-model="content"
-      rows="3"
-      placeholder="继续对话或输入回复（支持 Markdown，Ctrl+V 粘贴截图，Ctrl+Enter 发送）..."
-      class="w-full resize-none bg-transparent text-[13.5px] leading-relaxed text-foreground placeholder:text-muted-foreground/75 focus:outline-none"
-      @paste="handlePaste"
-      @drop="handleDrop"
-      @dragover="handleDragOver"
-      @dragleave="handleDragLeave"
-      @keydown.ctrl.enter.prevent="submit"
-      @keydown.meta.enter.prevent="submit"
-    />
-    <div v-else class="min-h-[82px] py-1">
-      <MarkdownBody v-if="content.trim()" :markdown="content" />
-      <p v-else class="text-xs text-muted-foreground">暂无预览内容</p>
-    </div>
-
-    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-      <div class="flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
-        <MarkdownToolbar
-          compact
-          :uploading="uploadingCount > 0"
-          :preview-mode="previewMode"
-          :node-image-configured="ns.nodeImage.configured"
-          @upload-files="uploadFiles"
-          @insert-snippet="appendSnippet"
-          @toggle-preview="previewMode = !previewMode"
-        />
-        <span class="hidden sm:inline-flex items-center gap-1 pl-1 text-foreground/75">
-          <Sparkles class="h-3 w-3 text-muted-foreground" />
-          <span>Antigravity</span>
-        </span>
-        <span class="font-mono text-[11px] opacity-75">{{ content.length }} chars</span>
+  <!-- Antigravity 2.0: bottom-pinned floating prompt composer matching real Antigravity UI -->
+  <div v-if="prefs.skin === 'antigravity'" class="mt-auto sticky bottom-0 z-20 bg-background/95 pt-3 pb-2">
+    <section
+      ref="sectionRef"
+      class="ns-reply-box rounded-2xl border border-border bg-background px-4 pt-3 pb-2.5 space-y-2 transition-colors"
+      :class="isDragging ? 'ring-2 ring-primary' : ''"
+    >
+      <textarea
+        v-if="!previewMode"
+        ref="nativeAreaRef"
+        v-model="content"
+        rows="3"
+        placeholder="输入消息，@ 引用，Ctrl+V 粘贴图片，Ctrl+Enter 发送..."
+        class="w-full resize-none bg-transparent text-[13.5px] leading-relaxed text-foreground placeholder:text-muted-foreground/75 focus:outline-none"
+        @paste="handlePaste"
+        @drop="handleDrop"
+        @dragover="handleDragOver"
+        @dragleave="handleDragLeave"
+        @keydown.ctrl.enter.prevent="submit"
+        @keydown.meta.enter.prevent="submit"
+      />
+      <div v-else class="min-h-[82px] py-1">
+        <MarkdownBody v-if="content.trim()" :markdown="content" />
+        <p v-else class="text-xs text-muted-foreground">暂无预览内容</p>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button
-          v-if="!ns.account.bound"
-          type="button"
-          class="text-xs text-primary hover:underline cursor-pointer pr-1"
-          @click="ns.cookieModalOpen = true"
-        >
-          绑定 Cookie →
-        </button>
-        <Button
-          size="icon"
-          variant="ghost"
-          class="h-7 w-7 text-muted-foreground"
-          :title="previewMode ? '返回编辑' : '预览 Markdown'"
-          @click="previewMode = !previewMode"
-        >
-          <PencilLine v-if="previewMode" class="h-3.5 w-3.5" />
-          <Eye v-else class="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          size="icon"
-          class="h-8 w-8 rounded-xl"
-          :disabled="submitting || uploadingCount > 0 || !content.trim()"
-          title="发送回复 (Ctrl+Enter)"
-          aria-label="发送回复"
-          @click="submit"
-        >
-          <ArrowRight class="h-4 w-4" />
-        </Button>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
+          <MarkdownToolbar
+            compact
+            :uploading="uploadingCount > 0"
+            :preview-mode="previewMode"
+            :node-image-configured="ns.nodeImage.configured"
+            @upload-files="uploadFiles"
+            @insert-snippet="appendSnippet"
+            @toggle-preview="previewMode = !previewMode"
+          />
+          <span class="hidden sm:inline-flex items-center gap-1 pl-1 text-foreground/85 font-medium">
+            <Sparkles class="h-3 w-3 text-muted-foreground" />
+            <span>Antigravity</span>
+            <ChevronDown class="h-3 w-3 opacity-60" />
+          </span>
+          <span class="inline-flex items-center gap-1 pl-1 font-mono text-[11px] text-muted-foreground/85">
+            <CircleDot class="h-3 w-3 opacity-70" />
+            <span>{{ content.length }} chars</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            v-if="!ns.account.bound"
+            type="button"
+            class="text-xs text-primary hover:underline cursor-pointer pr-1"
+            @click="ns.cookieModalOpen = true"
+          >
+            绑定 Cookie →
+          </button>
+          <button
+            type="button"
+            class="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
+            :title="previewMode ? '返回编辑' : '预览 Markdown'"
+            @click="previewMode = !previewMode"
+          >
+            <PencilLine v-if="previewMode" class="h-3.5 w-3.5" />
+            <template v-else>
+              <Shield class="h-3.5 w-3.5 opacity-75" />
+              <span class="hidden sm:inline">预览</span>
+            </template>
+          </button>
+          <Button
+            size="icon"
+            class="h-8 w-8 rounded-xl shadow-xs"
+            :disabled="submitting || uploadingCount > 0 || !content.trim()"
+            title="发送回复 (Ctrl+Enter)"
+            aria-label="发送回复"
+            @click="submit"
+          >
+            <ArrowRight class="h-4 w-4" />
+          </Button>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
+  </div>
 
   <!-- Default NSRelay glassmorphism reply box -->
   <section v-else ref="sectionRef" class="glass-card rounded-2xl p-3.5 space-y-2">
