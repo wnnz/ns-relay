@@ -9,6 +9,7 @@ import { feedApi } from '@/api/feed'
 import { formatRelativeTime } from '@/lib/utils'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { useToastStore } from '@/stores/toast'
+import { usePullRefreshHandler } from '@/composables/usePullToRefresh'
 import type { Bookmark as BookmarkModel, ReadHistoryItem } from '@/types/account'
 import { ApiRequestError } from '@/types/api'
 
@@ -83,6 +84,8 @@ onMounted(() => {
   void loadBookmarks(1)
   void loadHistory()
 })
+
+usePullRefreshHandler(() => Promise.all([loadBookmarks(page.value), loadHistory()]))
 </script>
 
 <template>

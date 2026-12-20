@@ -20,6 +20,7 @@ import ReplyComposer from '@/components/post/ReplyComposer.vue'
 import ReadingProgress from '@/components/post/ReadingProgress.vue'
 import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import { usePostDetail } from '@/composables/usePostDetail'
+import { usePullRefreshHandler } from '@/composables/usePullToRefresh'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useToastStore } from '@/stores/toast'
@@ -91,6 +92,8 @@ function goPage(next: number) {
 function onQuoteReply(comment: CommentItem) {
   composerRef.value?.quoteFloor(comment.author, comment.floor)
 }
+
+usePullRefreshHandler(() => load(postId.value, currentPage.value))
 
 async function toggleBookmark() {
   if (!detail.value) return

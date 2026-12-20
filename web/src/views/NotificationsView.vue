@@ -9,6 +9,7 @@ import AvatarImg from '@/components/ui/AvatarImg.vue'
 import { accountApi } from '@/api/account'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { useToastStore } from '@/stores/toast'
+import { usePullRefreshHandler } from '@/composables/usePullToRefresh'
 import { formatRelativeTime } from '@/lib/utils'
 import type { NotificationCounts, NotificationItem } from '@/types/account'
 import { ApiRequestError } from '@/types/api'
@@ -97,6 +98,7 @@ async function markAll() {
 }
 
 watch([kind, () => ns.account.bound], () => void load(), { immediate: true })
+usePullRefreshHandler(() => load())
 </script>
 
 <template>

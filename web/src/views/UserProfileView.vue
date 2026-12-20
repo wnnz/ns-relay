@@ -7,6 +7,7 @@ import Badge from '@/components/ui/Badge.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { accountApi } from '@/api/account'
 import { usePreferencesStore } from '@/stores/preferences'
+import { usePullRefreshHandler } from '@/composables/usePullToRefresh'
 import { getSkinMeta } from '@/lib/skins'
 import type { UserProfile } from '@/types/account'
 import { ApiRequestError } from '@/types/api'
@@ -40,6 +41,7 @@ watch(
 )
 
 watch(uid, () => void load(), { immediate: true })
+usePullRefreshHandler(() => load())
 </script>
 
 <template>

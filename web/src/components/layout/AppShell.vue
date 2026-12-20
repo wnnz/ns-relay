@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AmbientBackdrop from './AmbientBackdrop.vue'
 import DisguiseWindowBar from './DisguiseWindowBar.vue'
+import PullToRefreshIndicator from './PullToRefreshIndicator.vue'
 import DesktopSidebar from './DesktopSidebar.vue'
 import TabletNavRail from './TabletNavRail.vue'
 import MobileTopBar from './MobileTopBar.vue'
@@ -21,6 +22,7 @@ useUnreadPolling()
   <div class="min-h-dvh flex flex-col">
     <AmbientBackdrop />
     <DisguiseWindowBar />
+    <PullToRefreshIndicator />
     <MobileTopBar />
 
     <div

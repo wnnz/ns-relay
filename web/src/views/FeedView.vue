@@ -11,6 +11,7 @@ import PostCard from '@/components/feed/PostCard.vue'
 import PostListSkeleton from '@/components/feed/PostListSkeleton.vue'
 import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import { useFeed } from '@/composables/useFeed'
+import { usePullRefreshHandler } from '@/composables/usePullToRefresh'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore, type FeedSource } from '@/stores/preferences'
 import { getSkinMeta } from '@/lib/skins'
@@ -76,6 +77,8 @@ function goPage(next: number) {
 function setSource(src: FeedSource) {
   prefs.feedSource = src
 }
+
+usePullRefreshHandler(() => load(activeCategory.value, currentPage.value))
 
 const sourceTabs: Array<{ value: FeedSource; label: string }> = [
   { value: 'auto', label: '智能' },

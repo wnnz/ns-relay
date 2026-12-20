@@ -41,6 +41,7 @@
 html {
   min-height: 100%;
   background-color: var(--canvas);
+  overscroll-behavior-y: contain;
 }
 
 body {
@@ -48,6 +49,7 @@ body {
   background-color: var(--canvas);
   color: var(--foreground);
   font-family: var(--font-sans);
+  overscroll-behavior-y: contain;
 }
 
 #app {
