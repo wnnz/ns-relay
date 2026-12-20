@@ -64,7 +64,3 @@ GitHub Actions 发版时会自动构建并推送多架构（`linux/amd64`、`lin
 2. 参考 [.env.example](.env.example) 创建 `/opt/nsrelay/runtime.env`（`chmod 600`），配置 `DATABASE_URL`、`SECRET_KEY`、`PUBLIC_BASE_URL` 与 `COOKIE_SECURE=true`。
 3. 将 [nsrelay.container](deploy/podman/nsrelay.container) 安装至 `/etc/containers/systemd/nsrelay.container`（默认启用 `AutoUpdate=registry`），执行 `systemctl daemon-reload && systemctl start nsrelay`。
 4. 参考 [ns.conf](deploy/podman/ns.conf) 配置 Nginx HTTPS 反向代理。
-
-## 工程规范与 AI 协作
-
-本项目实施严格的文件模块化行数门禁与 UI 设计规范，详见 [AGENTS.md](AGENTS.md)、[docs/design.md](docs/design.md) 与 [docs/ai-guidelines.md](docs/ai-guidelines.md)。
