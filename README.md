@@ -24,65 +24,21 @@
 
 ## 🤖 AI 一键部署到服务器（复制即用提示词）
 
-如果你正在使用支持终端 / SSH 操作的 AI 编码助手（如 Antigravity、Claude Code、Codex、Cursor 等），可以直接复制下方提示词发给 AI，将开头参数替换为你的服务器信息即可全自动完成环境探测、数据库初始化、容器/二进制安装、HTTPS 反向代理与健康验收：
+将下面这段提示词直接复制给任意支持终端 / SSH 的 AI 助手（如 Antigravity、Claude Code、Codex、Cursor 等），只需填好服务器和访问地址（也可留空让 AI 询问），即可全自动完成安装与验收：
 
 ````text
-请帮我将开源项目 NSRelay（https://github.com/wnnz/ns-relay）部署到我的 Linux 服务器上。
+请帮我将开源项目 NSRelay（https://github.com/wnnz/ns-relay）部署到我的服务器上。
 
-【我的部署信息（如未填写请先向我确认后再执行改动）】
-- 服务器连接方式：<例如：ssh root@你的服务器IP，或直接在本机执行>
-- 访问域名：<例如：https://ns.example.com；若暂不绑域名请填：仅 IP+端口>
-- 部署方式偏好：<自动探测（优先 Podman Quadlet -> Docker Compose -> 单二进制 systemd）>
-- PostgreSQL 数据库：<自动探测（优先复用服务器已有 PostgreSQL，否则新建独立 PostgreSQL 容器）>
-- 反向代理方式：<自动探测（复用已有 Nginx / Caddy，否则仅提示配置）>
-- 可选上游代理：<不需要则留空，例如 http://127.0.0.1:7890 或 socks5://...>
+我的信息（没有可留空，缺项请先向我确认）：
+- 服务器：<当前本机 / SSH 地址>
+- 访问地址：<如 https://ns.example.com，不绑域名可填“仅 IP+端口”>
 
-【严格执行步骤】
-1. 环境只读探测（先检查，禁止盲目覆盖已有服务）
-   - 检查系统架构（amd64/arm64）、可用运行时（podman / docker / systemctl）、已有 PostgreSQL 实例/容器、已有反代（nginx / caddy）及 8083 端口占用情况。
-   - 若 8083 端口已被占用，自动顺延选择空闲本地端口（如 8084）。
-
-2. 准备 PostgreSQL 数据库（NSRelay 启动后会自动执行内嵌 SQL 迁移，无需手动建表）
-   - 若服务器已有 PostgreSQL：创建独立最小权限账号 `nsrelay`（使用 `openssl rand -hex 20` 生成强密码）和专属数据库 `nsrelay`（UTF8），参考仓库 `deploy/podman/init-db.sql`。
-   - 若无已有 PostgreSQL：启动独立的 `postgres:16-alpine` 容器并挂载持久化数据卷，仅在内部网络或 `127.0.0.1` 暴露，不对外网开放 5432 端口。
-
-3. 生成安全运行配置（`/opt/nsrelay/runtime.env`，权限 `chmod 600`）
-   - 必填环境变量：
-     - `PORT=8080`
-     - `TZ=Asia/Shanghai`
-     - `DATABASE_URL=postgres://nsrelay:<随机密码>@<DB主机>:5432/nsrelay?sslmode=disable`
-     - `SECRET_KEY=<用 openssl rand -hex 32 生成的 64 位随机十六进制密钥>`
-     - `PUBLIC_BASE_URL=<最终公网访问地址，不含末尾斜杠>`
-     - `COOKIE_SECURE=true`（若未启用 HTTPS 仅用 HTTP 访问则改为 `false`）
-     - `DEV_IN_MEMORY_STORE=false`
-   - 如填写了上游代理，写入 `UPSTREAM_PROXY=<代理地址>`。
-
-4. 安装并启动 NSRelay（按以下优先级自动选择）
-   - 方案 A（Podman Quadlet，首选）：
-     - 优先拉取官方多架构镜像 `ghcr.io/wnnz/ns-relay:latest`；若拉取失败或尚未发版，则克隆仓库并用 `Containerfile` 本地构建 `localhost/nsrelay:latest`。
-     - 参考仓库 `deploy/podman/nsrelay.container` 安装 `/etc/containers/systemd/nsrelay.container`（非 root `10001:10001`、`ReadOnly=true`、`DropCapability=ALL`、`NoNewPrivileges=true`、仅映射 `127.0.0.1:<端口>:8080`、与 PostgreSQL 共享网络或通过 `host.containers.internal` 连接、启用健康检查 `/app/nsrelay healthcheck`）。
-     - 执行 `systemctl daemon-reload && systemctl enable --now nsrelay`。
-   - 方案 B（Docker / Docker Compose）：
-     - 参考仓库 `deploy/podman/compose.yaml` 在 `/opt/nsrelay/compose.yaml` 部署 `ghcr.io/wnnz/ns-relay:latest`（同样启用非 root `10001:10001`、`read_only: true`、`cap_drop: [ALL]`、仅绑定 `127.0.0.1:<端口>:8080`），启动并设置 `restart: unless-stopped`。
-   - 方案 C（Linux 单二进制 + systemd，支持 Web 界面一键自更新）：
-     - 从 `https://github.com/wnnz/ns-relay/releases/latest` 下载对应架构的 `nsrelay-linux-<amd64|arm64>` 与 `checksums.txt`，执行 `sha256sum -c` 校验通过后安装至 `/opt/nsrelay/nsrelay`（`chmod +x`）。
-     - 创建独立低权限系统用户 `nsrelay`（拥有 `/opt/nsrelay` 目录写权限以支持自更新）及 `/etc/systemd/system/nsrelay.service`（加载 `EnvironmentFile=/opt/nsrelay/runtime.env`，`Restart=always`），执行 `systemctl daemon-reload && systemctl enable --now nsrelay`。
-
-5. 配置 HTTPS 反向代理（当提供了域名时）
-   - 参考仓库 `deploy/podman/ns.conf` 配置反代至 `http://127.0.0.1:<端口>`：
-     - 设置 `client_max_body_size 25m`（支持 NodeImage 图床中继上传）；
-     - 透传 `Host`、`X-Real-IP`、`X-Forwarded-For`、`X-Forwarded-Proto`；
-     - 保持 HTTPS 有效证书（浏览器的 `COOKIE_SECURE=true` 与 Web Push 推送均要求 HTTPS）；
-     - 先做配置语法检查（如 `nginx -t`）无误后再 reload，严禁影响服务器上其他站点。
-
-6. 自动化验收与交付
-   - 确认服务状态为 running / active，且无启动报错日志。
-   - 执行 `curl -fsS http://127.0.0.1:<端口>/api/v1/health`（以及若绑定了域名则执行 `curl -fsS https://<域名>/api/v1/health`），确认返回 `{"data":{"status":"ok",...}}`。
-   - 输出简洁交付清单：访问地址、部署模式、配置文件路径、常用启停/日志/升级命令，并提醒我首次打开页面创建 NSRelay 门禁管理员账号，随后在设置页导入 NodeSeek Cookie / Copy as cURL。
-
-【安全红线】
-- 严禁修改、覆盖或删除服务器上已有的其他网站配置、容器、数据库与 SSL 证书。
-- 严禁在回复中明文打印 `SECRET_KEY` 或 PostgreSQL 密码。
+请按以下原则全自动完成部署：
+1. 先探测服务器环境（系统架构、是否已有 Docker/Podman、PostgreSQL、Nginx/Caddy 及端口占用），严禁修改或影响服务器上已有的其他网站、容器、数据库和证书。
+2. 结合仓库中的部署模板与 Releases，自动选择最适合当前服务器的部署方式（优先容器，其次 Linux 单二进制 + systemd）与数据库方案（有 PostgreSQL 则新建独立库，没有则自动新建持久化 PostgreSQL）。
+3. 自动生成高强度随机数据库密码与 `SECRET_KEY`，配置文件权限设为 `600`，不要在回复中明文打印密码和密钥；HTTPS 访问时设 `COOKIE_SECURE=true`，纯 HTTP 设 `false`。
+4. 若我提供了域名，自动配置反向代理与 HTTPS（允许至少 25MB 请求体以支持图床上传，并透传 Host 与 X-Forwarded-* 请求头）。
+5. 启动后验证服务运行正常且 `/api/v1/health` 返回 `status: ok`，最后只给我访问地址、配置路径及常用日志/升级命令即可。
 ````
 
 ## 快速本地开发
