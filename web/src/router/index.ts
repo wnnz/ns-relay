@@ -29,11 +29,14 @@ const router = createRouter({
     { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { title: '偏好与凭证' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
-  scrollBehavior(_to, _from, saved) {
+  scrollBehavior(to, _from, saved) {
     if (saved) {
       return new Promise((resolve) => {
         requestAnimationFrame(() => resolve(saved))
       })
+    }
+    if (to.hash) {
+      return false
     }
     return { top: 0 }
   },

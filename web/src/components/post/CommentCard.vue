@@ -10,6 +10,7 @@ import type { CommentItem } from '@/types/feed'
 
 const props = defineProps<{
   comment: CommentItem
+  highlighted?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -38,7 +39,8 @@ function copyPlainText() {
   <article
     v-if="prefs.skin === 'antigravity' && comment.isOp"
     :id="`floor-${comment.floor}`"
-    class="scroll-mt-20 flex flex-col items-end space-y-1"
+    class="scroll-mt-20 flex flex-col items-end space-y-1 transition-all duration-300"
+    :class="highlighted ? 'rounded-xl ring-2 ring-primary/65 bg-primary/8 px-3 py-2 -mx-3' : ''"
   >
     <div class="w-fit max-w-[90%] sm:max-w-[82%] rounded-2xl bg-primary/12 dark:bg-primary/18 px-4 py-2.5">
       <MarkdownBody :html="comment.contentHtml" />
@@ -62,7 +64,8 @@ function copyPlainText() {
   <article
     v-else-if="prefs.skin === 'antigravity'"
     :id="`floor-${comment.floor}`"
-    class="scroll-mt-20 space-y-1.5"
+    class="scroll-mt-20 space-y-1.5 transition-all duration-300"
+    :class="highlighted ? 'rounded-xl ring-2 ring-primary/65 bg-primary/8 px-3 py-2 -mx-3' : ''"
   >
     <header class="flex items-center gap-1 text-[12px] text-muted-foreground">
       <RouterLink
@@ -105,7 +108,12 @@ function copyPlainText() {
   </article>
 
   <!-- Default NSRelay glassmorphism forum floor -->
-  <article v-else :id="`floor-${comment.floor}`" class="scroll-mt-20 px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-1.5">
+  <article
+    v-else
+    :id="`floor-${comment.floor}`"
+    class="scroll-mt-20 px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-1.5 transition-colors duration-300"
+    :class="highlighted ? 'bg-primary/10 ring-1 ring-inset ring-primary/55' : ''"
+  >
     <header class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <AvatarImg

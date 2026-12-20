@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ChevronLeft,
@@ -17,6 +17,7 @@ import EditPostModal from '@/components/compose/EditPostModal.vue'
 import ReadingProgress from '@/components/post/ReadingProgress.vue'
 import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import { usePostDetail } from '@/composables/usePostDetail'
+import { useFloorJump } from '@/composables/useFloorJump'
 import { usePullRefreshHandler } from '@/composables/usePullToRefresh'
 import { setShellPostTitle } from '@/composables/useShellNav'
 import { useNsAccountStore } from '@/stores/nsAccount'
@@ -57,15 +58,21 @@ const pageOptions = computed(() => {
   return Array.from({ length: total }, (_, i) => ({ value: i + 1, label: `${i + 1} / ${total}` }))
 })
 
+const { highlightedFloor } = useFloorJump({
+  detail,
+  loading,
+  bodyLoading,
+  postId,
+  currentPage,
+  opOnly,
+  load,
+})
+
 watch(
   [postId, currentPage],
   async () => {
     if (postId.value > 0) {
       await load(postId.value, currentPage.value)
-      if (route.hash) {
-        await nextTick()
-        document.querySelector(route.hash)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      }
     }
   },
   { immediate: true },
@@ -81,15 +88,6 @@ watch(
 )
 
 onUnmounted(() => setShellPostTitle(''))
-
-watch(
-  () => route.hash,
-  async (hash) => {
-    if (!hash) return
-    await nextTick()
-    document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  },
-)
 
 function goPage(next: number) {
   void router.push({ path: `/post/${postId.value}`, query: next > 1 ? { page: String(next) } : {} })
@@ -236,7 +234,13 @@ async function toggleBookmark() {
               : 'glass-card rounded-2xl divide-y divide-border/55 overflow-hidden'
           "
         >
-          <CommentCard v-for="c in visibleComments" :key="c.id" :comment="c" @reply="onQuoteReply" />
+          <CommentCard
+            v-for="c in visibleComments"
+            :key="c.id"
+            :comment="c"
+            :highlighted="highlightedFloor === c.floor"
+            @reply="onQuoteReply"
+          />
         </div>
 
         <div v-if="detail.totalPages > 1" class="flex items-center justify-between pt-1">
