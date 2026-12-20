@@ -3,6 +3,7 @@ import type { Component } from 'vue'
 import { ArrowLeft } from 'lucide-vue-next'
 import Button from './Button.vue'
 import GlassIconBadge from './GlassIconBadge.vue'
+import { usePreferencesStore } from '@/stores/preferences'
 
 withDefaults(
   defineProps<{
@@ -23,12 +24,14 @@ withDefaults(
 const emit = defineEmits<{
   back: []
 }>()
+
+const prefs = usePreferencesStore()
 </script>
 
 <template>
   <header
     class="glass-bar rounded-2xl min-h-[52px] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2"
-    :class="sticky ? 'sticky top-[calc(3.5rem+env(safe-area-inset-top))] md:top-3 z-30' : ''"
+    :class="sticky ? 'sticky top-[calc(3.5rem+env(safe-area-inset-top))] md:top-3 lg:top-[var(--sticky-top-lg)] z-20' : ''"
   >
     <div class="flex items-center gap-2 min-w-0">
       <Button
@@ -41,7 +44,10 @@ const emit = defineEmits<{
         <ArrowLeft class="h-4 w-4" />
         返回
       </Button>
-      <GlassIconBadge v-else-if="icon" :icon="icon" :tone="tone" size="sm" />
+      <template v-else-if="icon">
+        <GlassIconBadge v-if="prefs.skin === 'default'" :icon="icon" :tone="tone" size="sm" />
+        <component :is="icon" v-else class="h-4 w-4 shrink-0 text-muted-foreground" />
+      </template>
       <h1
         v-if="title"
         class="text-[15px] sm:text-base font-semibold leading-none tracking-tight text-foreground truncate"

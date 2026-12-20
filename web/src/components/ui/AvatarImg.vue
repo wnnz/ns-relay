@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { cn } from '@/lib/utils'
+import { usePreferencesStore } from '@/stores/preferences'
 import type { HTMLAttributes } from 'vue'
 
 const props = defineProps<{
@@ -9,6 +10,8 @@ const props = defineProps<{
   class?: HTMLAttributes['class']
 }>()
 
+const prefs = usePreferencesStore()
+const isDisguised = computed(() => prefs.skin !== 'default')
 const currentSrc = ref(props.src ?? '')
 const failed = ref(false)
 let proxyTried = false
@@ -33,8 +36,19 @@ function onError() {
 </script>
 
 <template>
+  <span
+    v-if="isDisguised"
+    :class="
+      cn(
+        'inline-flex shrink-0 items-center justify-center border border-border bg-secondary font-mono font-semibold text-foreground/80',
+        props.class,
+      )
+    "
+  >
+    {{ (name || 'U').slice(0, 1).toUpperCase() }}
+  </span>
   <img
-    v-if="currentSrc && !failed"
+    v-else-if="currentSrc && !failed"
     :src="currentSrc"
     :alt="name"
     :class="cn('object-cover ring-1 ring-border/80 shrink-0', props.class)"

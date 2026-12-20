@@ -1,6 +1,8 @@
 :root {
   --font-sans: 'IBM Plex Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  --font-serif: Georgia, 'Songti SC', 'Noto Serif SC', 'Times New Roman', serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --sticky-top-lg: 0.75rem;
 
   --canvas: #f1f6ff;
   --background: #f5f8ff;

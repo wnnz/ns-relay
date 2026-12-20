@@ -1,0 +1,61 @@
+/* Structural layout and surface overrides for desktop disguise skins */
+
+/* ==================== Codex Desktop Layout ==================== */
+[data-skin='codex'] {
+  --sticky-top-lg: 3.25rem;
+}
+
+[data-skin='codex'] .glass-card,
+[data-skin='codex'] .glass-panel,
+[data-skin='codex'] .glass-bar {
+  border-radius: 0.625rem;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-skin='codex'] .glass-card-interactive:hover {
+  box-shadow: var(--glass-shadow-hover);
+}
+
+/* ==================== Claude Desktop Layout ==================== */
+[data-skin='claude'] {
+  --sticky-top-lg: 3.25rem;
+}
+
+[data-skin='claude'] .glass-card,
+[data-skin='claude'] .glass-panel {
+  border-radius: 0.75rem;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-skin='claude'] .glass-bar {
+  border-radius: 0.75rem;
+  box-shadow: none;
+}
+
+[data-skin='claude'] main h1 {
+  font-family: var(--font-serif);
+  letter-spacing: -0.015em;
+}
+
+/* ==================== Antigravity IDE Layout ==================== */
+[data-skin='antigravity'] {
+  --sticky-top-lg: 2.75rem;
+}
+
+[data-skin='antigravity'] .glass-card,
+[data-skin='antigravity'] .glass-panel,
+[data-skin='antigravity'] .glass-bar {
+  border-radius: 0.5rem;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-skin='antigravity'] .glass-pill {
+  border-radius: 0.5rem;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

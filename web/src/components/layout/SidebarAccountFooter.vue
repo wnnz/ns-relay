@@ -5,12 +5,15 @@ import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import AvatarImg from '@/components/ui/AvatarImg.vue'
 import { useNsAccountStore } from '@/stores/nsAccount'
+import { usePreferencesStore } from '@/stores/preferences'
 import { useToastStore } from '@/stores/toast'
 import { ApiRequestError } from '@/types/api'
 
 const ns = useNsAccountStore()
+const prefs = usePreferencesStore()
 const toast = useToastStore()
 const checkingIn = ref(false)
+const disguised = computed(() => prefs.skin !== 'default')
 
 const autoTime = computed(() => {
   const c = ns.autoCheckin.config
@@ -53,13 +56,13 @@ async function doCheckin(random: boolean) {
           <ShieldCheck v-else class="h-4 w-4 text-primary shrink-0" />
           <div class="min-w-0">
             <p class="text-xs font-semibold text-foreground truncate group-hover:text-primary transition-colors">
-              {{ ns.account.username || (ns.account.bound ? '已导入会话' : 'NodeSeek 会话') }}
+              {{ ns.account.username || (ns.account.bound ? (disguised ? 'Workspace User' : '已导入会话') : (disguised ? 'Local Profile' : 'NodeSeek 会话')) }}
             </p>
             <p
               v-if="ns.account.verified && (ns.account.rank !== undefined || ns.account.coin !== undefined)"
               class="text-[10.5px] font-mono text-muted-foreground leading-tight"
             >
-              Lv.{{ ns.account.rank ?? 0 }} · {{ ns.account.coin ?? 0 }} 鸡腿
+              {{ disguised ? `Lv.${ns.account.rank ?? 0} · ${ns.account.coin ?? 0} pts` : `Lv.${ns.account.rank ?? 0} · ${ns.account.coin ?? 0} 鸡腿` }}
             </p>
           </div>
         </component>
@@ -67,7 +70,11 @@ async function doCheckin(random: boolean) {
           :variant="ns.account.verified ? 'success' : ns.account.bound ? 'warning' : 'outline'"
           class="text-[10px] px-1.5 py-0 shrink-0"
         >
-          {{ ns.account.verified ? '已连' : ns.account.bound ? '待验' : '未绑' }}
+          {{
+            disguised
+              ? (ns.account.verified ? 'Online' : ns.account.bound ? 'Pending' : 'Offline')
+              : (ns.account.verified ? '已连' : ns.account.bound ? '待验' : '未绑')
+          }}
         </Badge>
       </div>
 
@@ -77,19 +84,21 @@ async function doCheckin(random: boolean) {
             size="sm"
             class="h-7 px-2 text-[11px]"
             :disabled="checkingIn"
+            title="随机签到"
             @click="doCheckin(true)"
           >
             <CalendarCheck2 class="h-3 w-3" />
-            随机签到
+            {{ disguised ? 'Sync A' : '随机签到' }}
           </Button>
           <Button
             size="sm"
             variant="secondary"
             class="h-7 px-2 text-[11px]"
             :disabled="checkingIn"
+            title="固定签到"
             @click="doCheckin(false)"
           >
-            固定签到
+            {{ disguised ? 'Sync B' : '固定签到' }}
           </Button>
         </div>
       </template>
@@ -102,16 +111,16 @@ async function doCheckin(random: boolean) {
         @click="ns.cookieModalOpen = true"
       >
         <KeyRound class="h-3 w-3" />
-        导入 Cookie / cURL
+        {{ disguised ? 'Connect Token' : '导入 Cookie / cURL' }}
       </Button>
 
       <div class="flex items-center justify-between text-[10.5px] text-muted-foreground pt-0.5">
-        <RouterLink to="/settings" class="inline-flex items-center gap-1 hover:text-primary">
+        <RouterLink to="/settings" class="inline-flex items-center gap-1 hover:text-primary" title="NodeImage 图床状态">
           <ImageIcon class="h-3 w-3" />
-          <span>图床 {{ ns.nodeImage.configured ? '已就绪' : '未配' }}</span>
+          <span>{{ disguised ? (ns.nodeImage.configured ? 'Assets OK' : 'Assets --') : `图床 ${ns.nodeImage.configured ? '已就绪' : '未配'}` }}</span>
         </RouterLink>
-        <RouterLink to="/settings" class="font-mono hover:text-primary">
-          {{ autoTime ? `自动 ${autoTime}` : '自动签到关' }}
+        <RouterLink to="/settings" class="font-mono hover:text-primary" title="每日自动签到计划">
+          {{ autoTime ? (disguised ? `Cron ${autoTime}` : `自动 ${autoTime}`) : (disguised ? 'Cron off' : '自动签到关') }}
         </RouterLink>
       </div>
     </div>
