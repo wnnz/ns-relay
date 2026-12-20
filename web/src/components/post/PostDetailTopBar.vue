@@ -35,7 +35,7 @@ const prefs = usePreferencesStore()
         <button
           v-if="canEdit"
           type="button"
-          class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors cursor-pointer"
           @click="emit('edit')"
         >
           <Pencil class="h-3.5 w-3.5" />
@@ -65,7 +65,7 @@ const prefs = usePreferencesStore()
     </div>
   </Teleport>
 
-  <PageHeader v-else back-button sticky :center-title="detail?.title" @back="emit('back')">
+  <PageHeader v-else back-button sticky @back="emit('back')">
     <template v-if="detail" #actions>
       <Button
         v-if="canEdit"
