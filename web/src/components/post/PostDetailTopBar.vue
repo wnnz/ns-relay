@@ -19,41 +19,40 @@ const prefs = usePreferencesStore()
 </script>
 
 <template>
-  <div
-    v-if="prefs.skin === 'antigravity'"
-    class="flex items-center justify-between gap-2 pb-1 text-xs text-muted-foreground"
-  >
-    <button
-      type="button"
-      class="inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
-      @click="emit('back')"
-    >
-      <ArrowLeft class="h-3.5 w-3.5" />
-      <span>返回会话</span>
-    </button>
-    <div v-if="detail" class="flex items-center gap-1">
+  <Teleport v-if="prefs.skin === 'antigravity'" defer to="#ag-topbar-slot">
+    <div class="flex items-center justify-between gap-2 pb-2 border-b border-border/50 text-xs text-muted-foreground">
       <button
         type="button"
-        class="inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-secondary transition-colors cursor-pointer"
-        :class="detail.bookmarked ? 'text-primary font-medium' : 'text-muted-foreground hover:text-foreground'"
-        :disabled="collecting"
-        @click="emit('toggle-bookmark')"
+        class="inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
+        @click="emit('back')"
       >
-        <BookmarkCheck v-if="detail.bookmarked" class="h-3.5 w-3.5" />
-        <Bookmark v-else class="h-3.5 w-3.5" />
-        <span>{{ detail.bookmarked ? '已收藏' : '收藏' }}</span>
+        <ArrowLeft class="h-3.5 w-3.5" />
+        <span>返回会话</span>
       </button>
-      <a
-        :href="detail.url"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground"
-        title="在 NodeSeek 原站打开"
-      >
-        <ExternalLink class="h-3.5 w-3.5" />
-      </a>
+      <div v-if="detail" class="flex items-center gap-1">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-secondary transition-colors cursor-pointer"
+          :class="detail.bookmarked ? 'text-primary font-medium' : 'text-muted-foreground hover:text-foreground'"
+          :disabled="collecting"
+          @click="emit('toggle-bookmark')"
+        >
+          <BookmarkCheck v-if="detail.bookmarked" class="h-3.5 w-3.5" />
+          <Bookmark v-else class="h-3.5 w-3.5" />
+          <span>{{ detail.bookmarked ? '已收藏' : '收藏' }}</span>
+        </button>
+        <a
+          :href="detail.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground"
+          title="在 NodeSeek 原站打开"
+        >
+          <ExternalLink class="h-3.5 w-3.5" />
+        </a>
+      </div>
     </div>
-  </div>
+  </Teleport>
 
   <PageHeader v-else back-button sticky :center-title="detail?.title" @back="emit('back')">
     <template v-if="detail" #actions>

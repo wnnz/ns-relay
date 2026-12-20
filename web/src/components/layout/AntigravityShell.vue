@@ -153,11 +153,16 @@ watch(
 
         <div class="min-w-0 flex-1 flex flex-col lg:h-full lg:overflow-hidden">
           <div
+            id="ag-topbar-slot"
+            class="hidden lg:block shrink-0 w-full max-w-[820px] mx-auto px-6 pt-3 pb-1 empty:hidden"
+          />
+
+          <div
             id="ag-scroll-pane"
             ref="scrollPaneRef"
             class="min-w-0 flex-1 lg:min-h-0 lg:overflow-y-auto ag-thin-scroll"
           >
-            <main class="max-w-[820px] mx-auto w-full px-2.5 pt-1.5 pb-20 md:px-6 md:pt-4 md:pb-6">
+            <main class="max-w-[820px] mx-auto w-full px-2.5 pt-1.5 pb-20 md:px-6 md:pt-3 md:pb-6">
               <slot />
             </main>
           </div>
