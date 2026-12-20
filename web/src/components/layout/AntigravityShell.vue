@@ -42,16 +42,16 @@ watch(
   <div class="min-h-dvh lg:h-dvh lg:overflow-hidden flex flex-col bg-canvas">
     <MobileTopBar />
 
-    <!-- Antigravity 2.0 Top Window Bar (Desktop) -->
-    <header class="hidden lg:flex h-9 sticky top-0 z-30 shrink-0 items-center justify-between bg-canvas px-2 select-none">
+    <!-- Antigravity 2.0 Top Window Bar (Desktop, measured 46px) -->
+    <header class="hidden lg:flex h-[46px] sticky top-0 z-30 shrink-0 items-center justify-between bg-canvas px-3 select-none">
       <div class="flex items-center gap-1 min-w-0">
         <div
-          class="flex items-center gap-1 shrink-0 transition-all duration-200"
-          :class="sidebarOpen ? 'w-[220px]' : 'w-auto pr-2'"
+          class="flex items-center gap-1.5 shrink-0 transition-all duration-200"
+          :class="sidebarOpen ? 'w-[258px]' : 'w-auto pr-2'"
         >
           <RouterLink
             to="/"
-            class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-foreground hover:bg-secondary transition-colors"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground hover:bg-secondary transition-colors"
             title="Antigravity Workspace"
           >
             <Orbit class="h-4 w-4" />
@@ -59,42 +59,42 @@ watch(
           <Button
             variant="ghost"
             size="icon"
-            class="h-7 w-7 text-muted-foreground"
+            class="h-8 w-8 text-muted-foreground"
             :title="sidebarOpen ? '收起侧边栏' : '展开侧边栏'"
             @click="sidebarOpen = !sidebarOpen"
           >
-            <PanelLeft class="h-3.5 w-3.5" />
+            <PanelLeft class="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            class="h-7 w-7 text-muted-foreground"
+            class="h-8 w-8 text-muted-foreground"
             title="后退"
             @click="router.back()"
           >
-            <ArrowLeft class="h-3.5 w-3.5" />
+            <ArrowLeft class="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            class="h-7 w-7 text-muted-foreground"
+            class="h-8 w-8 text-muted-foreground"
             title="前进"
             @click="router.forward()"
           >
-            <ArrowRight class="h-3.5 w-3.5" />
+            <ArrowRight class="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            class="h-7 w-7 text-muted-foreground"
+            class="h-8 w-8 text-muted-foreground"
             title="搜索会话 (/)"
             @click="openSearch"
           >
-            <Search class="h-3.5 w-3.5" />
+            <Search class="h-4 w-4" />
           </Button>
         </div>
 
-        <div class="flex items-center gap-1.5 min-w-0 pl-1 text-[13px]">
+        <div class="flex items-center gap-2 min-w-0 pl-1 text-[13.5px]">
           <RouterLink to="/" class="text-muted-foreground hover:text-foreground transition-colors shrink-0">
             NSRelay
           </RouterLink>
@@ -152,7 +152,7 @@ watch(
         </div>
 
         <div class="min-w-0 flex-1 flex flex-col lg:h-full lg:overflow-hidden">
-          <div class="hidden lg:block shrink-0 w-full" :class="inspectorOpen ? 'xl:pr-[264px]' : ''">
+          <div class="hidden lg:block shrink-0 w-full" :class="inspectorOpen ? 'xl:pr-[324px]' : ''">
             <div id="ag-topbar-slot" class="max-w-[780px] mx-auto w-full px-6 pt-3 pb-1 empty:hidden" />
           </div>
 
@@ -161,14 +161,14 @@ watch(
             ref="scrollPaneRef"
             class="min-w-0 flex-1 lg:min-h-0 lg:overflow-y-auto ag-thin-scroll"
           >
-            <div :class="inspectorOpen ? 'xl:pr-[264px]' : ''">
+            <div :class="inspectorOpen ? 'xl:pr-[324px]' : ''">
               <main class="max-w-[780px] mx-auto w-full px-2.5 pt-1.5 pb-20 md:px-6 md:pt-3 md:pb-6">
                 <slot />
               </main>
             </div>
           </div>
 
-          <div class="hidden lg:block shrink-0 w-full" :class="inspectorOpen ? 'xl:pr-[264px]' : ''">
+          <div class="hidden lg:block shrink-0 w-full" :class="inspectorOpen ? 'xl:pr-[324px]' : ''">
             <div id="ag-composer-slot" class="max-w-[780px] mx-auto w-full px-6 pt-1.5 pb-3 empty:hidden" />
           </div>
         </div>
