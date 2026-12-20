@@ -80,6 +80,11 @@ export function getSeededPostSummary(postId: number): PostSummary | undefined {
   return postSummaryMap.get(postId)
 }
 
+export function listSeededPostSummaries(limit = 18): PostSummary[] {
+  const all = Array.from(postSummaryMap.values())
+  return all.slice(-limit).reverse()
+}
+
 const inflightPrefetch = new Set<number>()
 
 export function prefetchPost(postId: number) {

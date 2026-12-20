@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Bookmark,
@@ -20,6 +20,7 @@ import ReadingProgress from '@/components/post/ReadingProgress.vue'
 import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import { usePostDetail } from '@/composables/usePostDetail'
 import { usePullRefreshHandler } from '@/composables/usePullToRefresh'
+import { setShellPostTitle } from '@/composables/useShellNav'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useToastStore } from '@/stores/toast'
@@ -69,10 +70,13 @@ watch(
 watch(
   [() => detail.value?.title, () => prefs.skin],
   ([title, skin]) => {
+    setShellPostTitle(title || '')
     if (title) document.title = `${title} · ${getSkinMeta(skin).tabSuffix}`
   },
   { immediate: true },
 )
+
+onUnmounted(() => setShellPostTitle(''))
 
 watch(
   () => route.hash,
@@ -175,10 +179,16 @@ async function toggleBookmark() {
 
       <PostThreadHeader :detail="detail" :body-loading="bodyLoading" @go-first-page="goPage(1)" />
 
-      <section class="space-y-2">
+      <section :class="prefs.skin === 'antigravity' ? 'space-y-4' : 'space-y-2'">
         <div class="flex flex-wrap items-center justify-between gap-2 px-1">
           <div class="flex items-center gap-2">
-            <h2 class="text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+            <h2
+              v-if="prefs.skin === 'antigravity'"
+              class="text-xs font-medium text-muted-foreground"
+            >
+              已生成 {{ visibleComments.length }} 条上下文
+            </h2>
+            <h2 v-else class="text-xs sm:text-sm font-semibold flex items-center gap-1.5">
               <MessageSquare class="h-3.5 w-3.5 text-primary" />
               楼层讨论（{{ visibleComments.length }}）
             </h2>
@@ -211,10 +221,24 @@ async function toggleBookmark() {
           </div>
         </div>
 
-        <div v-if="visibleComments.length === 0" class="glass-panel rounded-2xl p-4 text-center text-xs text-muted-foreground">
+        <div
+          v-if="visibleComments.length === 0"
+          :class="
+            prefs.skin === 'antigravity'
+              ? 'py-6 text-center text-xs text-muted-foreground'
+              : 'glass-panel rounded-2xl p-4 text-center text-xs text-muted-foreground'
+          "
+        >
           {{ opOnly ? '本页暂无楼主回复。' : '本页暂无楼层回复，欢迎抢沙发。' }}
         </div>
-        <div v-else class="glass-card rounded-2xl divide-y divide-border/55 overflow-hidden">
+        <div
+          v-else
+          :class="
+            prefs.skin === 'antigravity'
+              ? 'space-y-6 py-1'
+              : 'glass-card rounded-2xl divide-y divide-border/55 overflow-hidden'
+          "
+        >
           <CommentCard v-for="c in visibleComments" :key="c.id" :comment="c" @reply="onQuoteReply" />
         </div>
 

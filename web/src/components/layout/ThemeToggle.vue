@@ -18,7 +18,9 @@ const modes: Array<{ value: ThemeMode; label: string; icon: typeof Sun }> = [
 
 const titleText = computed(() => {
   const modeLabel = prefs.theme === 'light' ? '浅色' : prefs.theme === 'dark' ? '深色' : '跟随系统'
-  return `外观与皮肤：${skinMeta.value.name} · ${modeLabel}`
+  return prefs.canUseDisguiseSkin
+    ? `外观与皮肤：${skinMeta.value.name} · ${modeLabel}`
+    : `外观模式：${modeLabel}`
 })
 
 function skinIcon(id: SkinId) {
@@ -74,7 +76,7 @@ function chooseSkin(id: SkinId) {
           </div>
         </div>
 
-        <div class="border-t border-border/60 pt-2 space-y-1">
+        <div v-if="prefs.canUseDisguiseSkin" class="border-t border-border/60 pt-2 space-y-1">
           <p class="px-1.5 text-[11px] font-medium text-muted-foreground">界面皮肤 / 伪装模式</p>
           <button
             v-for="s in SKINS"

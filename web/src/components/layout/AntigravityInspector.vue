@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import {
   Blocks,
   BookOpen,
@@ -18,17 +19,10 @@ import { useNsAccountStore } from '@/stores/nsAccount'
 import { useToastStore } from '@/stores/toast'
 import { ApiRequestError } from '@/types/api'
 
-const emit = defineEmits<{
-  'select-category': [slug: string]
-}>()
-
+const route = useRoute()
 const ns = useNsAccountStore()
 const toast = useToastStore()
 const checkingIn = ref(false)
-
-const quickBoards = computed(() =>
-  ns.categories.filter((c) => ['tech', 'info', 'trade', 'dev'].includes(c.slug)).slice(0, 4),
-)
 
 const autoTime = computed(() => {
   const c = ns.autoCheckin.config
@@ -70,13 +64,14 @@ async function doCheckin(random: boolean) {
         <FileSearch class="h-3.5 w-3.5 text-muted-foreground" />
         <span>审查</span>
       </RouterLink>
-      <RouterLink
-        to="/library"
-        class="flex h-7 items-center gap-2 rounded-lg px-2 text-foreground/85 hover:bg-secondary transition-colors"
+      <button
+        type="button"
+        class="flex h-7 w-full items-center gap-2 rounded-lg px-2 text-foreground/85 hover:bg-secondary transition-colors cursor-pointer"
+        @click="ns.openSearch()"
       >
         <FileText class="h-3.5 w-3.5 text-muted-foreground" />
         <span>文件</span>
-      </RouterLink>
+      </button>
       <button
         type="button"
         class="flex h-7 w-full items-center gap-2 rounded-lg px-2 text-foreground/85 hover:bg-secondary transition-colors cursor-pointer"
@@ -86,50 +81,69 @@ async function doCheckin(random: boolean) {
         <span>终端</span>
       </button>
       <RouterLink
-        to="/notifications"
+        to="/settings"
         class="flex h-7 items-center justify-between gap-2 rounded-lg px-2 text-foreground/85 hover:bg-secondary transition-colors"
       >
         <span class="flex items-center gap-2">
           <Blocks class="h-3.5 w-3.5 text-muted-foreground" />
           <span>插件</span>
         </span>
-        <span class="inline-flex items-center gap-1 text-[10.5px] font-mono text-muted-foreground">
-          <span v-if="ns.unreadCount > 0" class="text-primary font-semibold">{{ ns.unreadCount }}</span>
-          <ChevronRight class="h-3 w-3 opacity-65" />
-        </span>
+        <ChevronRight class="h-3 w-3 opacity-65 text-muted-foreground" />
       </RouterLink>
     </section>
 
-    <!-- 侧边对话 (快捷板块) -->
+    <!-- 侧边对话 (消息通知 / 收藏与足迹) -->
     <section class="border-t border-border/70 pt-2.5 space-y-1">
       <div class="flex items-center gap-1.5 px-1 pb-0.5 text-[11px] text-muted-foreground">
         <span>侧边对话</span>
-        <span class="font-mono text-[10px] opacity-75">{{ quickBoards.length }}</span>
+        <span class="font-mono text-[10px] opacity-75">2</span>
       </div>
-      <button
-        v-for="cat in quickBoards"
-        :key="cat.slug"
-        type="button"
-        class="flex h-7 w-full items-center gap-2 rounded-lg px-2 text-foreground/85 hover:bg-secondary transition-colors cursor-pointer"
-        @click="emit('select-category', cat.slug)"
+      <RouterLink
+        to="/notifications"
+        class="flex h-7 items-center justify-between gap-2 rounded-lg px-2 transition-colors"
+        :class="
+          route.name === 'notifications'
+            ? 'bg-secondary font-medium text-foreground'
+            : 'text-foreground/85 hover:bg-secondary'
+        "
+      >
+        <span class="flex items-center gap-2 min-w-0">
+          <MessageSquareText class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <span class="truncate">消息通知</span>
+        </span>
+        <span
+          v-if="ns.unreadCount > 0"
+          class="rounded-md bg-primary/14 px-1.5 py-0 font-mono text-[10px] font-semibold text-primary shrink-0"
+        >
+          {{ ns.unreadCount > 99 ? '99+' : ns.unreadCount }}
+        </span>
+      </RouterLink>
+      <RouterLink
+        to="/library"
+        class="flex h-7 items-center gap-2 rounded-lg px-2 transition-colors"
+        :class="
+          route.name === 'library'
+            ? 'bg-secondary font-medium text-foreground'
+            : 'text-foreground/85 hover:bg-secondary'
+        "
       >
         <MessageSquareText class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-        <span class="truncate">{{ cat.name }} · {{ cat.slug }}</span>
-      </button>
+        <span class="truncate">收藏与足迹</span>
+      </RouterLink>
     </section>
 
-    <!-- 产物 (快捷页) -->
+    <!-- 产物 -->
     <section class="border-t border-border/70 pt-2.5 space-y-1">
       <div class="flex items-center gap-1.5 px-1 pb-0.5 text-[11px] text-muted-foreground">
         <span>产物</span>
         <span class="font-mono text-[10px] opacity-75">2</span>
       </div>
       <RouterLink
-        to="/library"
+        to="/"
         class="flex h-7 items-center gap-2 rounded-lg px-2 text-foreground/85 hover:bg-secondary transition-colors"
       >
         <BookOpen class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-        <span class="truncate">Bookmarks & History</span>
+        <span class="truncate">Feed Walkthrough</span>
       </RouterLink>
       <RouterLink
         to="/settings"

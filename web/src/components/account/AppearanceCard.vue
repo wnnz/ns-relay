@@ -42,17 +42,26 @@ function commitHexInput() {
     </div>
 
     <div class="space-y-2">
-      <p class="text-xs font-medium text-muted-foreground">界面皮肤与桌面伪装（也可点击侧边栏顶部外观图标快速切换）</p>
+      <p class="text-xs font-medium text-muted-foreground">
+        {{
+          prefs.canUseDisguiseSkin
+            ? '界面皮肤与桌面伪装（也可点击侧边栏顶部外观图标快速切换）'
+            : '界面皮肤（伪装模式仅支持桌面端使用，手机和平板端固定为默认毛玻璃）'
+        }}
+      </p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <button
           v-for="s in SKINS"
           :key="s.id"
           type="button"
-          class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all cursor-pointer"
+          :disabled="s.id !== 'default' && !prefs.canUseDisguiseSkin"
+          class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all"
           :class="
-            prefs.skin === s.id
-              ? 'border-primary bg-primary/12 text-foreground shadow-xs'
-              : 'glass-pill text-foreground hover:border-primary/35'
+            s.id !== 'default' && !prefs.canUseDisguiseSkin
+              ? 'glass-pill opacity-50 cursor-not-allowed text-muted-foreground'
+              : prefs.skin === s.id
+                ? 'border-primary bg-primary/12 text-foreground shadow-xs cursor-pointer'
+                : 'glass-pill text-foreground hover:border-primary/35 cursor-pointer'
           "
           @click="prefs.setSkin(s.id)"
         >
@@ -64,7 +73,9 @@ function commitHexInput() {
           </span>
           <div class="min-w-0 flex-1">
             <p class="text-xs font-semibold truncate">{{ s.name }}</p>
-            <p class="text-[11px] text-muted-foreground truncate">{{ s.description }}</p>
+            <p class="text-[11px] text-muted-foreground truncate">
+              {{ s.id !== 'default' && !prefs.canUseDisguiseSkin ? '仅桌面端可用' : s.description }}
+            </p>
           </div>
           <Check v-if="prefs.skin === s.id" class="h-4 w-4 shrink-0 text-primary" />
         </button>

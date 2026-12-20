@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Code2, Eye, ImagePlus, Images, Link2, Loader2, PencilLine } from 'lucide-vue-next'
+import { Code2, Eye, ImagePlus, Images, Link2, Loader2, PencilLine, Plus } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import ImageGalleryModal from './ImageGalleryModal.vue'
 
@@ -8,6 +8,7 @@ defineProps<{
   uploading: boolean
   previewMode: boolean
   nodeImageConfigured: boolean
+  compact?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -29,7 +30,7 @@ function onPick(event: Event) {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center justify-between gap-2 pb-2">
+  <div :class="compact ? 'inline-flex items-center gap-0.5' : 'flex flex-wrap items-center justify-between gap-2 pb-2'">
     <div class="flex items-center gap-1">
       <input
         ref="fileInput"
@@ -40,6 +41,19 @@ function onPick(event: Event) {
         @change="onPick"
       />
       <Button
+        v-if="compact"
+        size="icon"
+        variant="ghost"
+        class="h-7 w-7 text-muted-foreground hover:text-foreground"
+        :disabled="uploading"
+        :title="nodeImageConfigured ? '上传图片自动转为 NodeImage 链接' : '请先在设置页配置 NodeImage API Key'"
+        @click="fileInput?.click()"
+      >
+        <Loader2 v-if="uploading" class="h-3.5 w-3.5 animate-spin" />
+        <Plus v-else class="h-4 w-4" />
+      </Button>
+      <Button
+        v-else
         size="sm"
         variant="secondary"
         :disabled="uploading"
@@ -54,7 +68,7 @@ function onPick(event: Event) {
         v-if="nodeImageConfigured"
         size="icon"
         variant="ghost"
-        class="h-8 w-8"
+        :class="compact ? 'h-7 w-7 text-muted-foreground' : 'h-8 w-8'"
         title="从 NodeImage 历史图库插入"
         aria-label="打开历史图库"
         @click="galleryOpen = true"
@@ -64,7 +78,7 @@ function onPick(event: Event) {
       <Button
         size="icon"
         variant="ghost"
-        class="h-8 w-8"
+        :class="compact ? 'h-7 w-7 text-muted-foreground' : 'h-8 w-8'"
         title="插入代码块"
         aria-label="插入代码块"
         @click="emit('insert-snippet', '\n```\n代码内容\n```\n')"
@@ -74,7 +88,7 @@ function onPick(event: Event) {
       <Button
         size="icon"
         variant="ghost"
-        class="h-8 w-8"
+        :class="compact ? 'h-7 w-7 text-muted-foreground' : 'h-8 w-8'"
         title="插入链接"
         aria-label="插入链接"
         @click="emit('insert-snippet', '[链接说明](https://)')"
@@ -83,7 +97,12 @@ function onPick(event: Event) {
       </Button>
     </div>
 
-    <Button size="sm" variant="ghost" @click="emit('toggle-preview')">
+    <Button
+      v-if="!compact"
+      size="sm"
+      variant="ghost"
+      @click="emit('toggle-preview')"
+    >
       <PencilLine v-if="previewMode" class="h-3.5 w-3.5" />
       <Eye v-else class="h-3.5 w-3.5" />
       <span>{{ previewMode ? '返回编辑' : '预览' }}</span>

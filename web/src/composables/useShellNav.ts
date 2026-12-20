@@ -1,9 +1,15 @@
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Bell, Bookmark, Compass, Settings } from 'lucide-vue-next'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore } from '@/stores/preferences'
 import { getSkinMeta } from '@/lib/skins'
+
+const shellPostTitle = ref('')
+
+export function setShellPostTitle(title: string) {
+  shellPostTitle.value = title
+}
 
 export function useShellNav() {
   const route = useRoute()
@@ -23,7 +29,7 @@ export function useShellNav() {
 
   const breadcrumbTitle = computed(() => {
     if (route.name === 'feed') return activeCategoryName.value
-    if (route.name === 'post') return `Thread #${route.params.id}`
+    if (route.name === 'post') return shellPostTitle.value || `Thread #${route.params.id}`
     if (route.name === 'notifications') return '消息通知'
     if (route.name === 'library') return '收藏与足迹'
     if (route.name === 'settings') return '偏好与凭证'

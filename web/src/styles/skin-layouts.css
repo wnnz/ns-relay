@@ -1,7 +1,7 @@
 /* Structural surface and typography tuning for Antigravity 2.0 desktop skin */
 
 [data-skin='antigravity'] {
-  --sticky-top-lg: 3rem;
+  --sticky-top-lg: 2.5rem;
 }
 
 [data-skin='antigravity'] .glass-card,
@@ -21,9 +21,16 @@
 
 [data-skin='antigravity'] .ns-reply-box {
   border-radius: 1rem;
-  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.14), 0 2px 8px -2px rgba(15, 23, 42, 0.06);
 }
 
 [data-skin='antigravity'].dark .ns-reply-box {
-  box-shadow: 0 12px 34px -10px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.58);
+}
+
+/* Tone down cartoon forum stickers inside Antigravity workspace */
+[data-skin='antigravity'] .ns-prose img.sticker {
+  height: 1.35rem;
+  filter: grayscale(0.75);
+  opacity: 0.72;
 }

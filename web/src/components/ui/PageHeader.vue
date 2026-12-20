@@ -30,8 +30,13 @@ const prefs = usePreferencesStore()
 
 <template>
   <header
-    class="glass-bar w-full rounded-2xl min-h-[52px] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2"
-    :class="sticky ? 'sticky top-[calc(3.5rem+env(safe-area-inset-top))] md:top-3 lg:top-[var(--sticky-top-lg)] z-20' : ''"
+    class="w-full flex flex-wrap items-center justify-between gap-2"
+    :class="[
+      prefs.skin === 'antigravity'
+        ? 'bg-background/95 border-b border-border/60 min-h-[44px] px-1 py-1.5'
+        : 'glass-bar rounded-2xl min-h-[52px] px-3.5 py-2',
+      sticky ? 'sticky top-[calc(3.5rem+env(safe-area-inset-top))] md:top-3 lg:top-[var(--sticky-top-lg)] z-20' : '',
+    ]"
   >
     <div class="flex items-center gap-2 min-w-0">
       <Button

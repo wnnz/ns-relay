@@ -266,7 +266,7 @@ const scrollDots = [0, 1, 2, 3, 4, 5, 6, 7]
           <slot />
         </main>
 
-        <AntigravityInspector v-if="inspectorOpen" @select-category="selectCategory" />
+        <AntigravityInspector v-if="inspectorOpen" />
       </div>
     </div>
 

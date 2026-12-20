@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import {
   DialogClose,
   DialogContent,
@@ -16,96 +14,35 @@ import Badge from '@/components/ui/Badge.vue'
 import GlassIconBadge from '@/components/ui/GlassIconBadge.vue'
 import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import SearchRecentList from './SearchRecentList.vue'
-import { feedApi } from '@/api/feed'
-import { seedPostSummaries } from '@/lib/viewCache'
-import { useSearchHistory, type RecentSearchItem } from '@/composables/useSearchHistory'
-import { useNsAccountStore } from '@/stores/nsAccount'
+import AntigravitySearchDialog from './AntigravitySearchDialog.vue'
+import { useSearchOverlay } from '@/composables/useSearchOverlay'
+import { usePreferencesStore } from '@/stores/preferences'
 import { formatRelativeTime } from '@/lib/utils'
-import type { FeedResult } from '@/types/feed'
-import { ApiRequestError } from '@/types/api'
 
-const router = useRouter()
-const ns = useNsAccountStore()
-const history = useSearchHistory()
-
-const inputEl = ref<HTMLInputElement | null>(null)
-const keyword = ref('')
-const category = ref('all')
-const loading = ref(false)
-const searched = ref(false)
-const error = ref('')
-const result = ref<FeedResult | null>(null)
-
-const categoryTags = computed(() =>
-  ns.categories.map((c) => ({ slug: c.slug, name: c.slug === 'all' ? '全部板块' : c.name })),
-)
-
-const activeCategoryName = computed(
-  () => categoryTags.value.find((c) => c.slug === category.value)?.name ?? '全部板块',
-)
-
-watch(
-  () => ns.searchModalOpen,
-  async (open) => {
-    if (!open) return
-    category.value = ns.searchCategory || 'all'
-    if (ns.searchQuery.trim()) {
-      keyword.value = ns.searchQuery
-      ns.searchQuery = ''
-      void runSearch()
-    }
-    await nextTick()
-    inputEl.value?.focus()
-    inputEl.value?.select()
-  },
-)
-
-async function runSearch() {
-  const q = keyword.value.trim()
-  if (!q) return
-  history.add(q, category.value, activeCategoryName.value)
-  loading.value = true
-  searched.value = true
-  error.value = ''
-  try {
-    result.value = await feedApi.search(q, 1, category.value)
-    seedPostSummaries(result.value.items)
-  } catch (err) {
-    error.value = err instanceof ApiRequestError ? err.message : '搜索失败'
-  } finally {
-    loading.value = false
-  }
-}
-
-function selectCategory(slug: string) {
-  category.value = slug
-  ns.searchCategory = slug
-  if (keyword.value.trim() && searched.value) void runSearch()
-}
-
-function applyRecent(item: RecentSearchItem) {
-  keyword.value = item.keyword
-  category.value = item.category || 'all'
-  ns.searchCategory = category.value
-  void runSearch()
-}
-
-function clearInput() {
-  keyword.value = ''
-  searched.value = false
-  result.value = null
-  error.value = ''
-  inputEl.value?.focus()
-}
-
-function openPost(postId: number) {
-  ns.searchModalOpen = false
-  void router.push(`/post/${postId}`)
-}
+const prefs = usePreferencesStore()
+const {
+  ns,
+  history,
+  inputEl,
+  keyword,
+  category,
+  loading,
+  searched,
+  error,
+  result,
+  categoryTags,
+  activeCategoryName,
+  runSearch,
+  selectCategory,
+  applyRecent,
+  clearInput,
+  openPost,
+} = useSearchOverlay()
 </script>
 
 <template>
-  <DialogRoot :open="ns.searchModalOpen" @update:open="ns.searchModalOpen = $event">
+  <AntigravitySearchDialog v-if="prefs.skin === 'antigravity'" />
+  <DialogRoot v-else :open="ns.searchModalOpen" @update:open="ns.searchModalOpen = $event">
     <DialogPortal>
       <DialogOverlay class="glass-scrim fixed inset-0 z-50 transition-opacity" />
       <DialogContent

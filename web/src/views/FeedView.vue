@@ -187,7 +187,13 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
         </button>
       </div>
 
-      <div class="glass-card rounded-2xl divide-y divide-border/55 overflow-hidden">
+      <div
+        :class="
+          prefs.skin === 'antigravity'
+            ? 'divide-y divide-border/50'
+            : 'glass-card rounded-2xl divide-y divide-border/55 overflow-hidden'
+        "
+      >
         <PostCard v-for="item in filteredItems" :key="item.id" :post="item" />
       </div>
 
