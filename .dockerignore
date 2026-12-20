@@ -7,5 +7,6 @@ web/node_modules/
 web/dist/
 web/.vite/
 internal/webui/dist/
+docs/screenshots/
 *.exe
 *.out
