@@ -1,0 +1,359 @@
+package nodeseek
+
+import (
+	"encoding/base64"
+	"strings"
+	"testing"
+
+	"github.com/PuerkitoBio/goquery"
+)
+
+func TestParseImportedCredentials_RawAndCurl(t *testing.T) {
+	cases := []struct {
+		name      string
+		raw       string
+		wantSub   string
+		wantUA    string
+		wantAuth  bool
+		expectErr bool
+	}{
+		{
+			name:     "bare cookie string",
+			raw:      "session=s123; pjwt=p456; smac=m789",
+			wantSub:  "session=s123; pjwt=p456; smac=m789",
+			wantAuth: true,
+		},
+		{
+			name:     "cookie header line",
+			raw:      "Cookie: session=abc; cf_clearance=cf999",
+			wantSub:  "session=abc; cf_clearance=cf999",
+			wantAuth: true,
+		},
+		{
+			name: "copy as curl bash",
+			raw: `curl 'https://www.nodeseek.com/' \
+  -H 'user-agent: Mozilla/5.0 TestBrowser' \
+  -b 'session=curl_sess; pjwt=curl_jwt'`,
+			wantSub:  "session=curl_sess; pjwt=curl_jwt",
+			wantUA:   "Mozilla/5.0 TestBrowser",
+			wantAuth: true,
+		},
+		{
+			name:      "empty input",
+			raw:       "   ",
+			expectErr: true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			creds, err := ParseImportedCredentials(tc.raw, "")
+			if tc.expectErr {
+				if err == nil {
+					t.Fatal("expected error, got nil")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if creds.Cookie != tc.wantSub {
+				t.Fatalf("cookie = %q, want %q", creds.Cookie, tc.wantSub)
+			}
+			if creds.UserAgent != tc.wantUA {
+				t.Fatalf("ua = %q, want %q", creds.UserAgent, tc.wantUA)
+			}
+			if HasAuthCookie(creds.Cookie) != tc.wantAuth {
+				t.Fatalf("HasAuthCookie = %v, want %v", HasAuthCookie(creds.Cookie), tc.wantAuth)
+			}
+		})
+	}
+}
+
+func TestParseRSSXML(t *testing.T) {
+	xmlData := []byte(`<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>NodeSeek</title>
+    <item>
+      <title>Rootless Podman 部署实测分享</title>
+      <link>https://www.nodeseek.com/post-123456-1</link>
+      <dc:creator>alice</dc:creator>
+      <category>tech</category>
+      <pubDate>Sun, 20 Dec 2026 05:00:00 GMT</pubDate>
+      <description><![CDATA[<p>测试内容 <strong>Markdown</strong></p>]]></description>
+    </item>
+  </channel>
+</rss>`)
+
+	items, contents, err := ParseRSSXML(xmlData, "https://www.nodeseek.com")
+	if err != nil {
+		t.Fatalf("ParseRSSXML failed: %v", err)
+	}
+	if len(items) != 1 {
+		t.Fatalf("len(items) = %d, want 1", len(items))
+	}
+	if items[0].ID != 123456 || items[0].Category != "tech" || items[0].Author != "alice" {
+		t.Fatalf("unexpected item: %+v", items[0])
+	}
+	if contents[123456] == "" {
+		t.Fatal("expected full HTML content mapped by post ID")
+	}
+}
+
+func TestParseFeedAndPostHTML(t *testing.T) {
+	listHTML := []byte(`
+<ul class="post-list">
+  <li class="post-list-item">
+    <a href="/space/42"><img class="avatar-normal" src="/avatar/42.png" /></a>
+    <div class="post-title"><a href="/post-889900-1">Vue + Go 轻量客户端</a></div>
+    <span class="info-author"><a href="/space/42">alice</a></span>
+    <a class="post-category" href="/categories/dev">Dev</a>
+    <span class="info-views-count">320</span>
+    <span class="info-comments-count">18</span>
+    <time title="2026-12-20 12:00">1小时前</time>
+  </li>
+</ul>
+<div class="nsk-pager"><a class="pager-next" href="/page-2">下一页</a></div>`)
+
+	items, hasMore, err := ParseFeedHTML(listHTML, "https://www.nodeseek.com", "all")
+	if err != nil {
+		t.Fatalf("ParseFeedHTML failed: %v", err)
+	}
+	if len(items) != 1 || !hasMore {
+		t.Fatalf("got len=%d hasMore=%v", len(items), hasMore)
+	}
+	if items[0].ID != 889900 || items[0].AuthorUID != 42 || items[0].Category != "dev" || items[0].Replies != 18 {
+		t.Fatalf("unexpected parsed summary: %+v", items[0])
+	}
+
+	postHTML := []byte(`
+<html>
+<head><meta name="csrf-token" content="tok_98765"></head>
+<body>
+  <h1 class="post-title">Vue + Go 轻量客户端</h1>
+  <a class="post-category" href="/categories/dev">Dev</a>
+  <div class="content-item op">
+    <a class="author-name" href="/space/42">alice</a>
+    <article class="post-content"><p>主楼正文</p></article>
+  </div>
+  <ul class="comments">
+    <li class="content-item" id="c-1">
+      <a class="author-name" href="/space/99">bob</a>
+      <span class="floor-link">#1</span>
+      <article class="post-content"><p>前排支持！</p></article>
+    </li>
+  </ul>
+  <div class="nsk-pager"><a href="/post-889900-2">2</a></div>
+</body>
+</html>`)
+
+	detail, csrf, err := ParsePostHTML(postHTML, "https://www.nodeseek.com", 889900, 1)
+	if err != nil {
+		t.Fatalf("ParsePostHTML failed: %v", err)
+	}
+	if csrf != "tok_98765" {
+		t.Fatalf("csrf = %q, want tok_98765", csrf)
+	}
+	if detail.TotalPages != 2 || len(detail.Comments) != 1 || detail.Comments[0].Author != "bob" {
+		t.Fatalf("unexpected post detail: %+v", detail)
+	}
+
+	// Page > 1 has only comments and no OP post body: must not duplicate floor #31 into ContentHTML.
+	page4HTML := []byte(`
+<html>
+<body>
+  <h1 class="post-title">Vue + Go 轻量客户端</h1>
+  <a class="post-category" href="/categories/dev">Dev</a>
+  <ul class="comments">
+    <li class="content-item" id="c-31">
+      <a class="author-name" href="/space/77">carol</a>
+      <span class="floor-link">#31</span>
+      <article class="post-content"><p>第31楼回复</p></article>
+    </li>
+  </ul>
+  <div class="nsk-pager"><a href="/post-889900-5">5</a></div>
+</body>
+</html>`)
+	p4, _, err := ParsePostHTML(page4HTML, "https://www.nodeseek.com", 889900, 4)
+	if err != nil {
+		t.Fatalf("ParsePostHTML page 4 failed: %v", err)
+	}
+	if p4.ContentHTML != "" {
+		t.Fatalf("expected empty OP ContentHTML on page 4, got %q", p4.ContentHTML)
+	}
+	if len(p4.Comments) != 1 || p4.Comments[0].Floor != 31 || p4.Comments[0].IsOP {
+		t.Fatalf("unexpected page 4 comments: %+v", p4.Comments)
+	}
+}
+
+func TestFilterSearchItemsByCategory(t *testing.T) {
+	items := []PostSummary{
+		{ID: 1, Title: "出 DMIT LAX Pro", Category: "trade", Author: "a"},
+		{ID: 2, Title: "DMIT 线路测评", Category: "review", Author: "b"},
+		{ID: 3, Title: "日常聊聊", Category: "daily", Author: "c"},
+	}
+	got := filterSearchItems(items, "dmit", "trade")
+	if len(got) != 1 || got[0].ID != 1 {
+		t.Fatalf("expected only trade post #1, got %+v", got)
+	}
+	gotAll := filterSearchItems(items, "dmit", "all")
+	if len(gotAll) != 2 {
+		t.Fatalf("expected 2 posts across all categories, got %d", len(gotAll))
+	}
+}
+
+func TestNormalizeHTMLUnwrapsJumpAndStickers(t *testing.T) {
+	raw := `<p><a href="/jump?to=https%3A%2F%2Filatency.com%2F">ilatency</a> ` +
+		`<a href="/jump?to=javascript%3Aalert(1)">bad</a> ` +
+		`<img class="sticker" src="/static/image/sticker/xhj/010.gif" alt="xhj010"></p>`
+	got := normalizeHTMLFragment(raw, "https://www.nodeseek.com")
+	if !strings.Contains(got, `href="https://ilatency.com/"`) {
+		t.Fatalf("expected unwrapped jump URL, got: %s", got)
+	}
+	if strings.Contains(got, `href="javascript:`) {
+		t.Fatalf("must never unwrap javascript: URL, got: %s", got)
+	}
+	if !strings.Contains(got, `src="https://www.nodeseek.com/static/image/sticker/xhj/010.gif"`) {
+		t.Fatalf("expected resolved sticker URL, got: %s", got)
+	}
+}
+
+func TestParseTempScriptUserIgnoresNewMemberBoard(t *testing.T) {
+	loggedOutJSON := base64.StdEncoding.EncodeToString([]byte(`{"pageType":"list","user":null}`))
+	loggedOutHTML := `<html><body><div id="nsk-right-panel-container"><div class="nsk-new-member-board"><a href="/space/81354">红枫ovo</a></div></div><script id="temp-script">` + loggedOutJSON + `</script></body></html>`
+	docOut, _ := goquery.NewDocumentFromReader(strings.NewReader(loggedOutHTML))
+	_, found, signedIn := parseTempScriptUser(docOut, "https://www.nodeseek.com")
+	if !found || signedIn {
+		t.Fatalf("expected found=true signedIn=false, got found=%v signedIn=%v", found, signedIn)
+	}
+
+	loggedInJSON := base64.StdEncoding.EncodeToString([]byte(`{"pageType":"list","user":{"member_id":1024,"member_name":"demo_user","rank":4,"coin":520}}`))
+	loggedInHTML := `<html><body><script id="temp-script">` + loggedInJSON + `</script></body></html>`
+	docIn, _ := goquery.NewDocumentFromReader(strings.NewReader(loggedInHTML))
+	prof, found, signedIn := parseTempScriptUser(docIn, "https://www.nodeseek.com")
+	if !found || !signedIn || prof.UID != 1024 || prof.Username != "demo_user" || prof.Rank != 4 || prof.Coin != 520 {
+		t.Fatalf("unexpected profile: %+v found=%v signedIn=%v", prof, found, signedIn)
+	}
+}
+
+func TestParseNotificationsAndUnreadCounts(t *testing.T) {
+	counts := parseUnreadCounts(map[string]any{
+		"success": true,
+		"unreadCount": map[string]any{
+			"reply":   float64(2),
+			"atMe":    float64(1),
+			"message": float64(3),
+		},
+	})
+	if counts.Total != 6 || counts.Reply != 2 || counts.At != 1 || counts.Message != 3 {
+		t.Fatalf("unexpected unread counts: %+v", counts)
+	}
+
+	replies := parseNotificationItems(map[string]any{
+		"success": true,
+		"data": []any{
+			map[string]any{
+				"id":             float64(9001),
+				"commenter_id":   float64(42),
+				"commenter_name": "alice",
+				"post_id":        float64(1099297),
+				"floor_id":       float64(31),
+				"title":          "测试帖子标题",
+				"viewed":         false,
+				"created_at":     "2026-12-20T08:00:00.000Z",
+			},
+		},
+	}, "reply", "https://www.nodeseek.com")
+	if len(replies) != 1 {
+		t.Fatalf("expected 1 reply item, got %d", len(replies))
+	}
+	if replies[0].RawID != 9001 || replies[0].Actor != "alice" || replies[0].ActorUID != 42 ||
+		replies[0].PostID != 1099297 || replies[0].Floor != 31 || replies[0].Page != 4 || replies[0].Read {
+		t.Fatalf("unexpected reply notification: %+v", replies[0])
+	}
+
+	msgs := parseMessageItems(map[string]any{
+		"success": true,
+		"msgArray": []any{
+			map[string]any{
+				"max_id":        float64(501),
+				"sender_id":     float64(100),
+				"sender_name":   "me",
+				"receiver_id":   float64(200),
+				"receiver_name": "bob",
+				"content":       "你好",
+				"viewed":        false,
+				"created_at":    "2026-12-20T09:00:00.000Z",
+			},
+			map[string]any{
+				"max_id":        float64(502),
+				"sender_id":     float64(300),
+				"sender_name":   "carol",
+				"receiver_id":   float64(100),
+				"receiver_name": "me",
+				"content":       "回信啦",
+				"viewed":        false,
+				"created_at":    "2026-12-20T10:00:00.000Z",
+			},
+		},
+	}, 100, "https://www.nodeseek.com")
+	if len(msgs) != 2 {
+		t.Fatalf("expected 2 message conversations, got %d", len(msgs))
+	}
+	if msgs[0].Actor != "carol" || msgs[0].Read {
+		t.Fatalf("expected unread latest msg from carol first, got %+v", msgs[0])
+	}
+	if msgs[1].Actor != "bob" || !msgs[1].Read {
+		t.Fatalf("expected self-sent msg to bob marked read, got %+v", msgs[1])
+	}
+
+	if err := checkNotificationStatus(404); err == nil {
+		t.Fatal("expected error for HTTP 404")
+	} else if ue, ok := AsUpstreamError(err); !ok || ue.Code == "SESSION_EXPIRED" {
+		t.Fatalf("HTTP 404 must not be mislabeled as SESSION_EXPIRED, got %+v", ue)
+	}
+	if err := checkNotificationStatus(401); err == nil {
+		t.Fatal("expected error for HTTP 401")
+	} else if ue, ok := AsUpstreamError(err); !ok || ue.Code != "SESSION_EXPIRED" {
+		t.Fatalf("expected SESSION_EXPIRED for HTTP 401, got %+v", ue)
+	}
+}
+
+func TestParseTempScriptPostAndCollections(t *testing.T) {
+	postCfg := base64.StdEncoding.EncodeToString([]byte(`{"postData":{"postId":1099297,"collected":true,"collectionCount":18}}`))
+	doc, _ := goquery.NewDocumentFromReader(strings.NewReader(`<html><body><script id="temp-script">` + postCfg + `</script></body></html>`))
+	meta := parseTempScriptPost(doc)
+	if !meta.Collected || meta.CollectionCount != 18 {
+		t.Fatalf("unexpected post script meta: %+v", meta)
+	}
+
+	cols := parseCollectionItems(map[string]any{
+		"success": true,
+		"collections": []any{
+			map[string]any{
+				"post_id": float64(1099297),
+				"title":   "官方收藏测试贴",
+				"rank":    float64(2),
+			},
+		},
+	})
+	if len(cols) != 1 || cols[0].PostID != 1099297 || cols[0].Title != "官方收藏测试贴" || cols[0].Rank != 2 {
+		t.Fatalf("unexpected parsed collections: %+v", cols)
+	}
+}
+
+func TestGenerateCSRFTokenFormat(t *testing.T) {
+	tok := generateCSRFToken(16)
+	if len(tok) != 16 {
+		t.Fatalf("expected 16-char csrf token, got len=%d (%q)", len(tok), tok)
+	}
+	for _, ch := range tok {
+		if !strings.ContainsRune(csrfAlphabet, ch) {
+			t.Fatalf("unexpected non-alphanumeric rune %q in csrf token %q", ch, tok)
+		}
+	}
+	if tok == generateCSRFToken(16) {
+		t.Fatal("expected random csrf tokens to differ")
+	}
+}

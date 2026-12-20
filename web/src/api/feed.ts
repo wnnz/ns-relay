@@ -1,0 +1,50 @@
+import { apiRequest } from './http'
+import type { Category, FeedResult, PostDetail } from '@/types/feed'
+import type { CollectionResult, ReadHistoryItem } from '@/types/account'
+
+export const feedApi = {
+  categories: () => apiRequest<Category[]>('/categories'),
+  feed: (params: { category: string; page: number; source: string }) => {
+    const q = new URLSearchParams({
+      category: params.category,
+      page: String(params.page),
+      source: params.source,
+    })
+    return apiRequest<FeedResult>(`/feed?${q.toString()}`)
+  },
+  search: (keyword: string, page = 1, category = 'all') => {
+    const q = new URLSearchParams({ q: keyword, page: String(page) })
+    if (category && category !== 'all') q.set('category', category)
+    return apiRequest<FeedResult>(`/search?${q.toString()}`)
+  },
+  postDetail: (id: number, page = 1) => apiRequest<PostDetail>(`/posts/${id}?page=${page}`),
+  createPost: (payload: {
+    title: string
+    content: string
+    category: string
+    rank?: number
+    hidden?: string
+  }) =>
+    apiRequest<Record<string, unknown>>('/posts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  createComment: (postId: number, content: string) =>
+    apiRequest<Record<string, unknown>>(`/posts/${postId}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    }),
+  collectPost: (
+    postId: number,
+    payload: { add: boolean; syncNs: boolean; title: string; category: string; author: string; summary: string },
+  ) =>
+    apiRequest<{ bookmarked: boolean; synced: boolean; syncNote?: string }>(`/posts/${postId}/collect`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  bookmarks: (page = 1) => apiRequest<CollectionResult>(`/library/bookmarks?page=${page}`),
+  removeBookmark: (postId: number) =>
+    apiRequest<{ ok: boolean }>(`/library/bookmarks/${postId}`, { method: 'DELETE' }),
+  history: () => apiRequest<ReadHistoryItem[]>('/library/history'),
+  clearHistory: () => apiRequest<{ ok: boolean }>('/library/history', { method: 'DELETE' }),
+}

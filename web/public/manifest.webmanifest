@@ -1,0 +1,17 @@
+{
+  "name": "NSRelay · NodeSeek 私人中继",
+  "short_name": "NSRelay",
+  "description": "轻盈现代的毛玻璃自托管 NodeSeek 客户端",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060a17",
+  "theme_color": "#1d5fa7",
+  "icons": [
+    {
+      "src": "/icon.svg?v=2",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

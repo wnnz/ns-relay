@@ -1,0 +1,120 @@
+package api
+
+import (
+	"net/http"
+	"strconv"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/wnnz/ns-relay/internal/nodeseek"
+	"github.com/wnnz/ns-relay/internal/storage"
+)
+
+type postHandler struct {
+	ns  *nodeseek.Client
+	lib storage.LibraryRepo
+}
+
+func (h *postHandler) detail(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(w, http.StatusBadRequest, "INVALID_POST_ID", "无效的帖子 ID")
+		return
+	}
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	if page < 1 {
+		page = 1
+	}
+
+	detail, _, err := h.ns.FetchPost(r.Context(), id, page)
+	if err != nil {
+		writeUpstreamError(w, err)
+		return
+	}
+	if acc, accErr := h.ns.AccountStatus(r.Context()); accErr == nil && acc.Bound && detail.Source == "web" {
+		detail.Bookmarked = detail.Collected
+	} else if bookmarked, err := h.lib.IsBookmarked(r.Context(), id); err == nil {
+		detail.Bookmarked = bookmarked
+	}
+	_ = h.lib.UpsertHistory(r.Context(), storage.ReadHistoryItem{
+		PostID:   detail.ID,
+		Title:    detail.Title,
+		Category: detail.Category,
+		LastPage: detail.Page,
+	})
+	writeJSON(w, http.StatusOK, detail)
+}
+
+func (h *postHandler) create(w http.ResponseWriter, r *http.Request) {
+	var body nodeseek.NewPostRequest
+	if err := decodeJSON(r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+		return
+	}
+	res, err := h.ns.CreateDiscussion(r.Context(), body)
+	if err != nil {
+		writeUpstreamError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, res)
+}
+
+func (h *postHandler) comment(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(w, http.StatusBadRequest, "INVALID_POST_ID", "无效的帖子 ID")
+		return
+	}
+	var body nodeseek.NewCommentRequest
+	if err := decodeJSON(r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+		return
+	}
+	res, err := h.ns.CreateComment(r.Context(), id, body.Content)
+	if err != nil {
+		writeUpstreamError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, res)
+}
+
+func (h *postHandler) collect(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(w, http.StatusBadRequest, "INVALID_POST_ID", "无效的帖子 ID")
+		return
+	}
+	var body struct {
+		Add      bool   `json:"add"`
+		SyncNS   bool   `json:"syncNs"`
+		Title    string `json:"title"`
+		Category string `json:"category"`
+		Author   string `json:"author"`
+		Summary  string `json:"summary"`
+	}
+	if err := decodeJSON(r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+		return
+	}
+
+	if err := h.ns.ToggleCollection(r.Context(), id, body.Add); err != nil {
+		writeUpstreamError(w, err)
+		return
+	}
+	if body.Add {
+		_ = h.lib.UpsertBookmark(r.Context(), storage.Bookmark{
+			PostID:   id,
+			Title:    body.Title,
+			Category: body.Category,
+			Author:   body.Author,
+			Summary:  body.Summary,
+		})
+	} else {
+		_ = h.lib.DeleteBookmark(r.Context(), id)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"bookmarked": body.Add,
+		"synced":     true,
+		"syncNote":   "",
+	})
+}

@@ -1,0 +1,184 @@
+package nodeseek
+
+import "time"
+
+// Credentials holds the user's encrypted NodeSeek browser session details.
+type Credentials struct {
+	Cookie    string `json:"cookie"`
+	UserAgent string `json:"userAgent,omitempty"`
+}
+
+// AccountInfo summarizes the bound NodeSeek account state.
+type AccountInfo struct {
+	Bound       bool      `json:"bound"`
+	Verified    bool      `json:"verified"`
+	UID         int64     `json:"uid,omitempty"`
+	Username    string    `json:"username,omitempty"`
+	Avatar      string    `json:"avatar,omitempty"`
+	Rank        int       `json:"rank,omitempty"`
+	Coin        int       `json:"coin,omitempty"`
+	HasSession  bool      `json:"hasSession"`
+	UpdatedAt   time.Time `json:"updatedAt,omitempty"`
+	StatusNote  string    `json:"statusNote,omitempty"`
+}
+
+// Category describes an official NodeSeek board/category.
+type Category struct {
+	Slug        string `json:"slug"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Accent      string `json:"accent"`
+}
+
+// PostSummary represents one post card in feed or search results.
+type PostSummary struct {
+	ID            int64     `json:"id"`
+	Title         string    `json:"title"`
+	Category      string    `json:"category"`
+	CategoryName  string    `json:"categoryName"`
+	Author        string    `json:"author"`
+	AuthorUID     int64     `json:"authorUid,omitempty"`
+	AuthorAvatar  string    `json:"authorAvatar,omitempty"`
+	Summary       string    `json:"summary,omitempty"`
+	Views         int       `json:"views"`
+	Replies       int       `json:"replies"`
+	IsPinned      bool      `json:"isPinned,omitempty"`
+	IsFeatured    bool      `json:"isFeatured,omitempty"`
+	PublishedAt   string    `json:"publishedAt"`
+	PublishedUnix int64     `json:"publishedUnix,omitempty"`
+	URL           string    `json:"url"`
+	Source        string    `json:"source"`
+}
+
+// FeedResult is returned for plaza, category, and search feeds.
+type FeedResult struct {
+	Category     string        `json:"category"`
+	Page         int           `json:"page"`
+	HasMore      bool          `json:"hasMore"`
+	Source       string        `json:"source"`
+	FallbackUsed bool          `json:"fallbackUsed"`
+	Notice       string        `json:"notice,omitempty"`
+	Items        []PostSummary `json:"items"`
+}
+
+// CommentItem represents a floor reply inside a post thread.
+type CommentItem struct {
+	ID           string `json:"id"`
+	Floor        int    `json:"floor"`
+	Author       string `json:"author"`
+	AuthorUID    int64  `json:"authorUid,omitempty"`
+	AuthorAvatar string `json:"authorAvatar,omitempty"`
+	IsOP         bool   `json:"isOp,omitempty"`
+	ContentHTML  string `json:"contentHtml"`
+	CreatedAt    string `json:"createdAt"`
+}
+
+// PostDetail holds a full thread page including original post and floor replies.
+type PostDetail struct {
+	ID           int64         `json:"id"`
+	Title        string        `json:"title"`
+	Category     string        `json:"category"`
+	CategoryName string        `json:"categoryName"`
+	Author       string        `json:"author"`
+	AuthorUID    int64         `json:"authorUid,omitempty"`
+	AuthorAvatar string        `json:"authorAvatar,omitempty"`
+	PublishedAt  string        `json:"publishedAt"`
+	Views        int           `json:"views"`
+	Replies      int           `json:"replies"`
+	ContentHTML  string        `json:"contentHtml"`
+	Page         int           `json:"page"`
+	TotalPages   int           `json:"totalPages"`
+	Collected    bool          `json:"collected"`
+	Bookmarked   bool          `json:"bookmarked"`
+	Source       string        `json:"source"`
+	Notice       string        `json:"notice,omitempty"`
+	URL          string        `json:"url"`
+	Comments     []CommentItem `json:"comments"`
+}
+
+// UserProfile represents a NodeSeek member's public profile.
+type UserProfile struct {
+	UID         int64         `json:"uid"`
+	Username    string        `json:"username"`
+	Avatar      string        `json:"avatar,omitempty"`
+	Rank        int           `json:"rank"`
+	Coin        int           `json:"coin"`
+	PostCount   int           `json:"postCount"`
+	CommentCnt  int           `json:"commentCount"`
+	Bio         string        `json:"bio,omitempty"`
+	JoinedAt    string        `json:"joinedAt,omitempty"`
+	RecentPosts []PostSummary `json:"recentPosts,omitempty"`
+}
+
+// NotificationItem represents an inbox notification or message entry.
+type NotificationItem struct {
+	ID          string `json:"id"`
+	RawID       int64  `json:"rawId,omitempty"`
+	Type        string `json:"type"`
+	Actor       string `json:"actor"`
+	ActorUID    int64  `json:"actorUid,omitempty"`
+	ActorAvatar string `json:"actorAvatar,omitempty"`
+	PostID      int64  `json:"postId,omitempty"`
+	Floor       int    `json:"floor,omitempty"`
+	Page        int    `json:"page,omitempty"`
+	PostTitle   string `json:"postTitle,omitempty"`
+	Excerpt     string `json:"excerpt"`
+	Read        bool   `json:"read"`
+	CreatedAt   string `json:"createdAt"`
+}
+
+// NotificationCounts breaks down unread counters across NodeSeek inbox tabs.
+type NotificationCounts struct {
+	Total   int `json:"unreadTotal"`
+	Reply   int `json:"reply"`
+	At      int `json:"at"`
+	Message int `json:"message"`
+}
+
+// NotificationResponse bundles unread counters and list entries.
+type NotificationResponse struct {
+	UnreadTotal int                `json:"unreadTotal"`
+	Counts      NotificationCounts `json:"counts"`
+	Kind        string             `json:"kind"`
+	Items       []NotificationItem `json:"items"`
+}
+
+// CheckinResult captures the outcome of a daily attendance check-in.
+type CheckinResult struct {
+	Success bool   `json:"success"`
+	Message string `json:"message"`
+	Gain    int    `json:"gain,omitempty"`
+	Current int    `json:"current,omitempty"`
+}
+
+// NewPostRequest represents the payload for creating a new discussion.
+type NewPostRequest struct {
+	Title    string `json:"title"`
+	Content  string `json:"content"`
+	Category string `json:"category"`
+	Rank     int    `json:"rank"`
+	Hidden   string `json:"hidden,omitempty"`
+}
+
+// NewCommentRequest represents the payload for replying to a post.
+type NewCommentRequest struct {
+	Content string `json:"content"`
+}
+
+// CollectionItem represents one thread in the user's official NodeSeek collection list.
+type CollectionItem struct {
+	PostID    int64  `json:"postId"`
+	Title     string `json:"title"`
+	Rank      int    `json:"rank,omitempty"`
+	Category  string `json:"category,omitempty"`
+	Author    string `json:"author,omitempty"`
+	CreatedAt string `json:"createdAt,omitempty"`
+}
+
+// CollectionResult holds a paginated slice of official NodeSeek collections.
+type CollectionResult struct {
+	Page    int              `json:"page"`
+	HasMore bool             `json:"hasMore"`
+	Source  string           `json:"source"`
+	Items   []CollectionItem `json:"items"`
+}

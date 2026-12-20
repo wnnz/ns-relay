@@ -1,0 +1,31 @@
+services:
+  nsrelay:
+    image: ghcr.io/wnnz/ns-relay:latest
+    build:
+      context: ../..
+      dockerfile: Containerfile
+    container_name: nsrelay
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:size=64m
+    env_file:
+      - ../../.env
+    ports:
+      - "127.0.0.1:8083:8080"
+    networks:
+      - nsrelay-net
+    healthcheck:
+      test: ["/app/nsrelay", "healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+networks:
+  nsrelay-net:
+    external: true

@@ -1,0 +1,35 @@
+[Unit]
+Description=NSRelay Self-Hosted NodeSeek Client
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Container]
+ContainerName=nsrelay
+Image=ghcr.io/wnnz/ns-relay:latest
+AutoUpdate=registry
+Network=nsrelay-net
+PublishPort=127.0.0.1:8083:8080
+EnvironmentFile=/opt/nsrelay/runtime.env
+Environment=PORT=8080
+Environment=TZ=Asia/Shanghai
+Environment=GOMEMLIMIT=192MiB
+User=10001:10001
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+Tmpfs=/tmp:size=64m
+PidsLimit=128
+PodmanArgs=--memory=256m --memory-swap=512m --log-driver=journald
+HealthCmd=/app/nsrelay healthcheck
+HealthInterval=15s
+HealthTimeout=5s
+HealthRetries=5
+HealthStartPeriod=10s
+
+[Service]
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

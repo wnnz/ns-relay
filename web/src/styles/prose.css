@@ -1,0 +1,140 @@
+.ns-prose {
+  color: var(--foreground);
+  line-height: 1.65;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.ns-prose p {
+  margin: 0.45rem 0;
+}
+
+.ns-prose h1,
+.ns-prose h2,
+.ns-prose h3,
+.ns-prose h4 {
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 1.25rem;
+  margin-bottom: 0.55rem;
+}
+
+.ns-prose a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--link) 42%, transparent);
+  text-underline-offset: 3px;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+
+.ns-prose a:hover {
+  color: var(--link-hover);
+  text-decoration-color: currentColor;
+}
+
+.ns-prose blockquote {
+  margin: 0.9rem 0;
+  padding: 0.55rem 0.9rem;
+  border-left: 3px solid var(--primary);
+  background: var(--muted);
+  border-radius: 0 0.65rem 0.65rem 0;
+  color: var(--muted-foreground);
+}
+
+.ns-prose pre {
+  position: relative;
+  margin: 0.9rem 0;
+  padding: 0.9rem 1rem;
+  border-radius: 0.75rem;
+  overflow-x: auto;
+  background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+.ns-prose .ns-copy-btn {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.5rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+  padding: 0.15rem 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  cursor: pointer;
+  opacity: 0.82;
+  transition: opacity 150ms ease, background-color 150ms ease;
+}
+
+.ns-prose .ns-copy-btn:hover {
+  opacity: 1;
+  background: rgba(14, 165, 233, 0.85);
+}
+
+.ns-prose :not(pre) > code {
+  padding: 0.14rem 0.38rem;
+  border-radius: 0.4rem;
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+.ns-prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.65rem 0;
+  border-radius: 0.75rem;
+  border: 1px solid var(--glass-border-outer);
+  cursor: zoom-in;
+}
+
+.ns-prose img.sticker {
+  display: inline-block;
+  height: 2rem;
+  width: auto;
+  margin: 0 0.15rem;
+  vertical-align: middle;
+  border: none;
+  border-radius: 0.25rem;
+  cursor: default;
+}
+
+.ns-prose ul,
+.ns-prose ol {
+  margin: 0.65rem 0;
+  padding-left: 1.35rem;
+}
+
+.ns-prose ul {
+  list-style: disc;
+}
+
+.ns-prose ol {
+  list-style: decimal;
+}
+
+.ns-prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 0.9rem 0;
+  font-size: 0.875rem;
+}
+
+.ns-prose th,
+.ns-prose td {
+  border: 1px solid var(--border);
+  padding: 0.45rem 0.7rem;
+  text-align: left;
+}
+
+.ns-prose th {
+  background: var(--muted);
+  font-weight: 600;
+}

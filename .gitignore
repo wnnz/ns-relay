@@ -1,0 +1,28 @@
+# Git ignore rules for NSRelay
+.env
+.env.local
+.env.*.local
+
+# Go build & test artifacts
+bin/
+dist/
+*.exe
+*.out
+coverage.txt
+
+# Embedded frontend build artifacts (keep placeholder)
+internal/webui/dist/*
+!internal/webui/dist/.gitkeep
+
+# Frontend
+web/node_modules/
+web/dist/
+web/.vite/
+web/*.local
+
+# IDE & OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,149 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { Send } from 'lucide-vue-next'
+import Button from '@/components/ui/Button.vue'
+import Textarea from '@/components/ui/Textarea.vue'
+import MarkdownToolbar from '@/components/compose/MarkdownToolbar.vue'
+import MarkdownBody from './MarkdownBody.vue'
+import { useImageUpload } from '@/composables/useImageUpload'
+import { useDraft } from '@/composables/useDraft'
+import { useNsAccountStore } from '@/stores/nsAccount'
+import { useToastStore } from '@/stores/toast'
+import { feedApi } from '@/api/feed'
+import { ApiRequestError } from '@/types/api'
+
+const props = defineProps<{
+  postId: number
+}>()
+
+const emit = defineEmits<{
+  submitted: []
+}>()
+
+const ns = useNsAccountStore()
+const toast = useToastStore()
+const content = ref('')
+const previewMode = ref(false)
+const submitting = ref(false)
+const sectionRef = ref<HTMLElement | null>(null)
+const areaComp = ref<{ elRef: HTMLTextAreaElement | null } | null>(null)
+const rawTextarea = computed(() => areaComp.value?.elRef ?? null)
+
+const draft = useDraft(() => `nsrelay_draft_reply_${props.postId}`, content)
+
+watch(
+  () => props.postId,
+  () => {
+    content.value = ''
+    draft.restore()
+  },
+)
+
+const {
+  uploadingCount,
+  isDragging,
+  uploadFiles,
+  handlePaste,
+  handleDrop,
+  handleDragOver,
+  handleDragLeave,
+} = useImageUpload(content, rawTextarea)
+
+function appendSnippet(snippet: string) {
+  content.value = `${content.value}${snippet}`
+}
+
+function quoteFloor(author: string, floor: number) {
+  previewMode.value = false
+  const mention = `@${author} #${floor} `
+  if (!content.value.includes(mention)) {
+    content.value = content.value ? `${content.value}\n${mention}` : mention
+  }
+  sectionRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  requestAnimationFrame(() => rawTextarea.value?.focus())
+}
+
+defineExpose({ quoteFloor })
+
+async function submit() {
+  if (!content.value.trim()) return
+  submitting.value = true
+  try {
+    await feedApi.createComment(props.postId, content.value.trim())
+    content.value = ''
+    draft.clear()
+    previewMode.value = false
+    toast.push('回复已发布', { variant: 'success' })
+    emit('submitted')
+  } catch (err) {
+    const msg = err instanceof ApiRequestError ? err.message : '发布回复失败'
+    toast.push('无法发送回复', { description: msg, variant: 'error' })
+  } finally {
+    submitting.value = false
+  }
+}
+</script>
+
+<template>
+  <section ref="sectionRef" class="glass-card rounded-2xl p-3.5 space-y-2">
+    <div class="flex flex-wrap items-center justify-between gap-1">
+      <h3 class="text-sm font-semibold">发表回复</h3>
+      <span class="text-[11px] text-muted-foreground">
+        草稿自动暂存 · 支持粘贴/拖拽图片经 NodeImage 转换
+      </span>
+    </div>
+
+    <MarkdownToolbar
+      :uploading="uploadingCount > 0"
+      :preview-mode="previewMode"
+      :node-image-configured="ns.nodeImage.configured"
+      @upload-files="uploadFiles"
+      @insert-snippet="appendSnippet"
+      @toggle-preview="previewMode = !previewMode"
+    />
+
+    <div
+      v-if="!previewMode"
+      class="rounded-xl transition-all"
+      :class="isDragging ? 'ring-2 ring-sky-500 bg-sky-500/5' : ''"
+    >
+      <Textarea
+        ref="areaComp"
+        v-model="content"
+        :rows="4"
+        placeholder="写下你的想法（支持 Markdown，可直接 Ctrl+V 粘贴截图）..."
+        @paste="handlePaste"
+        @drop="handleDrop"
+        @dragover="handleDragOver"
+        @dragleave="handleDragLeave"
+      />
+    </div>
+    <div v-else class="min-h-[112px] rounded-xl border border-border/70 bg-background/40 p-3.5">
+      <MarkdownBody v-if="content.trim()" :markdown="content" />
+      <p v-else class="text-xs text-muted-foreground">暂无预览内容</p>
+    </div>
+
+    <div class="flex items-center justify-between pt-1">
+      <button
+        v-if="!ns.account.bound"
+        type="button"
+        class="text-xs text-primary hover:underline cursor-pointer"
+        @click="ns.cookieModalOpen = true"
+      >
+        需先绑定 NodeSeek Cookie 才能发送回复 →
+      </button>
+      <span v-else class="text-[11px] text-muted-foreground">
+        {{ content.length }} 字符
+      </span>
+
+      <Button
+        size="sm"
+        :disabled="submitting || uploadingCount > 0 || !content.trim()"
+        @click="submit"
+      >
+        <Send class="h-3.5 w-3.5" />
+        {{ submitting ? '发送中...' : '发送回复' }}
+      </Button>
+    </div>
+  </section>
+</template>
