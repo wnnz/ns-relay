@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import DefaultShell from './DefaultShell.vue'
-import CodexShell from './CodexShell.vue'
-import ClaudeShell from './ClaudeShell.vue'
 import AntigravityShell from './AntigravityShell.vue'
 import PullToRefreshIndicator from './PullToRefreshIndicator.vue'
 import CommandPalette from './CommandPalette.vue'
@@ -19,13 +17,7 @@ const prefs = usePreferencesStore()
 </script>
 
 <template>
-  <CodexShell v-if="prefs.skin === 'codex'">
-    <slot />
-  </CodexShell>
-  <ClaudeShell v-else-if="prefs.skin === 'claude'">
-    <slot />
-  </ClaudeShell>
-  <AntigravityShell v-else-if="prefs.skin === 'antigravity'">
+  <AntigravityShell v-if="prefs.skin === 'antigravity'">
     <slot />
   </AntigravityShell>
   <DefaultShell v-else>

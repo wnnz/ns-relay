@@ -1,4 +1,4 @@
-export type SkinId = 'default' | 'codex' | 'claude' | 'antigravity'
+export type SkinId = 'default' | 'antigravity'
 
 export interface SkinMeta {
   id: SkinId
@@ -26,16 +26,8 @@ function svgDataUri(svg: string): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
-const CODEX_FAVICON = svgDataUri(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#111111"/><path d="M20 22l10 10-10 10M34 42h12" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-)
-
-const CLAUDE_FAVICON = svgDataUri(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#d97757"/><g stroke="#faf9f5" stroke-width="4.5" stroke-linecap="round"><line x1="32" y1="14" x2="32" y2="50"/><line x1="14" y1="32" x2="50" y2="32"/><line x1="19" y1="19" x2="45" y2="45"/><line x1="45" y1="19" x2="19" y2="45"/></g></svg>',
-)
-
 const ANTIGRAVITY_FAVICON = svgDataUri(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4f86ff"/><stop offset="100%" stop-color="#6d5dfc"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="M32 14L48 48h-8l-8-17-8 17h-8L32 14z" fill="#ffffff"/></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#1f2328"/><path d="M32 13L50 51h-8.5l-4.2-9.5H26.7L22.5 51H14L32 13zm0 14.5-3.4 7.8h6.8L32 27.5z" fill="#ffffff"/></svg>',
 )
 
 export const SKINS: SkinMeta[] = [
@@ -61,72 +53,30 @@ export const SKINS: SkinMeta[] = [
     faviconHref: '/icon.svg?v=2',
   },
   {
-    id: 'codex',
-    name: 'Codex 桌面版',
-    shortName: 'Codex',
-    description: '极简黑白代码工作台伪装',
-    brandName: 'Codex',
-    brandSub: 'Workspace · main',
-    tabSuffix: 'Codex',
-    ctaLabel: 'New thread',
-    sectionTitle: 'WORKSPACES',
-    nav: {
-      search: 'Quick search',
-      feed: 'Threads',
-      notifications: 'Inbox',
-      library: 'Saved',
-      settings: 'Settings',
-    },
-    swatchLight: '#171717',
-    swatchDark: '#e5e5e5',
-    faviconHref: CODEX_FAVICON,
-  },
-  {
-    id: 'claude',
-    name: 'Claude 桌面版',
-    shortName: 'Claude',
-    description: '暖米纸张与陶土色伪装',
-    brandName: 'Claude',
-    brandSub: 'Projects · Desktop',
-    tabSuffix: 'Claude',
-    ctaLabel: 'New chat',
-    sectionTitle: 'PROJECTS',
-    nav: {
-      search: 'Search chats',
-      feed: 'Recents',
-      notifications: 'Updates',
-      library: 'Starred',
-      settings: 'Settings',
-    },
-    swatchLight: '#c96442',
-    swatchDark: '#da7756',
-    faviconHref: CLAUDE_FAVICON,
-  },
-  {
     id: 'antigravity',
     name: '反重力 桌面版',
     shortName: 'Antigravity',
-    description: 'Antigravity IDE 工程伪装',
+    description: 'Antigravity 2.0 桌面工作台伪装',
     brandName: 'Antigravity',
     brandSub: 'Agent Workspace',
     tabSuffix: 'Antigravity',
-    ctaLabel: 'New task',
-    sectionTitle: 'WORKSPACES',
+    ctaLabel: '新建会话',
+    sectionTitle: '项目',
     nav: {
-      search: 'Find in workspace',
-      feed: 'Conversations',
-      notifications: 'Activity',
-      library: 'Pinned',
-      settings: 'Preferences',
+      search: '搜索会话',
+      feed: '自动化',
+      notifications: '插件通知',
+      library: 'Powertools',
+      settings: '设置',
     },
-    swatchLight: '#3b6cf5',
+    swatchLight: '#2c313a',
     swatchDark: '#6aa4ff',
     faviconHref: ANTIGRAVITY_FAVICON,
   },
 ]
 
 export function normalizeSkin(input?: string): SkinId {
-  if (input === 'codex' || input === 'claude' || input === 'antigravity') return input
+  if (input === 'antigravity') return 'antigravity'
   return 'default'
 }
 

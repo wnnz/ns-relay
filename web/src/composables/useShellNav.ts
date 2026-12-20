@@ -18,17 +18,25 @@ export function useShellNav() {
   )
 
   const activeCategoryName = computed(
-    () => ns.categories.find((c) => c.slug === activeCategory.value)?.name ?? 'all',
+    () => ns.categories.find((c) => c.slug === activeCategory.value)?.name ?? '广场',
   )
 
-  const activeTabTitle = computed(() => {
-    if (route.name === 'feed') return `${activeCategory.value || 'all'}.feed`
-    if (route.name === 'post') return `thread-${route.params.id}.md`
-    if (route.name === 'notifications') return 'inbox.log'
-    if (route.name === 'library') return 'bookmarks.json'
-    if (route.name === 'settings') return 'settings.toml'
-    if (route.name === 'user') return `profile-${route.params.uid}.md`
-    return 'workspace.md'
+  const breadcrumbTitle = computed(() => {
+    if (route.name === 'feed') return activeCategoryName.value
+    if (route.name === 'post') return `Thread #${route.params.id}`
+    if (route.name === 'notifications') return '消息通知'
+    if (route.name === 'library') return '收藏与足迹'
+    if (route.name === 'settings') return '偏好与凭证'
+    if (route.name === 'user') return `User #${route.params.uid}`
+    return 'Workspace'
+  })
+
+  const categoryGroups = computed(() => {
+    const groups = [{ label: 'NSRelay', items: ns.categories.slice(0, 6) }]
+    if (ns.categories.length > 6) {
+      groups.push({ label: 'Workspace', items: ns.categories.slice(6) })
+    }
+    return groups
   })
 
   const navItems = computed(() => [
@@ -54,7 +62,8 @@ export function useShellNav() {
     skinMeta,
     activeCategory,
     activeCategoryName,
-    activeTabTitle,
+    breadcrumbTitle,
+    categoryGroups,
     navItems,
     selectCategory,
     openSearch,

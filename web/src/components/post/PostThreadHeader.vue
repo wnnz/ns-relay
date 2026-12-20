@@ -2,6 +2,7 @@
 import Badge from '@/components/ui/Badge.vue'
 import MarkdownBody from './MarkdownBody.vue'
 import { formatRelativeTime } from '@/lib/utils'
+import { usePreferencesStore } from '@/stores/preferences'
 import type { PostDetail } from '@/types/feed'
 
 defineProps<{
@@ -12,11 +13,28 @@ defineProps<{
 const emit = defineEmits<{
   'go-first-page': []
 }>()
+
+const prefs = usePreferencesStore()
 </script>
 
 <template>
-  <article class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
-    <header :class="detail.contentHtml || bodyLoading ? 'space-y-2 pb-2.5 border-b border-border/70' : 'space-y-2'">
+  <article
+    class="space-y-3"
+    :class="
+      prefs.skin === 'antigravity'
+        ? 'px-1 py-1'
+        : 'glass-card rounded-2xl p-4 sm:p-5'
+    "
+  >
+    <header
+      :class="
+        prefs.skin === 'antigravity'
+          ? 'space-y-2 rounded-xl bg-muted/75 border border-border/70 px-4 py-3'
+          : detail.contentHtml || bodyLoading
+            ? 'space-y-2 pb-2.5 border-b border-border/70'
+            : 'space-y-2'
+      "
+    >
       <div class="flex flex-wrap items-center gap-2">
         <Badge variant="default" class="text-[11px] px-2 py-0">{{ detail.categoryName }}</Badge>
         <span class="font-mono text-xs text-muted-foreground">#{{ detail.id }}</span>

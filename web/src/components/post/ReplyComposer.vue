@@ -85,7 +85,7 @@ async function submit() {
 </script>
 
 <template>
-  <section ref="sectionRef" class="glass-card rounded-2xl p-3.5 space-y-2">
+  <section ref="sectionRef" class="ns-reply-box glass-card rounded-2xl p-3.5 space-y-2">
     <div class="flex flex-wrap items-center justify-between gap-1">
       <h3 class="text-sm font-semibold">发表回复</h3>
       <span class="text-[11px] text-muted-foreground">

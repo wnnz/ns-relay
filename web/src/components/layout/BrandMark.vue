@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Orbit, Sparkles, Terminal } from 'lucide-vue-next'
+import { Orbit, Sparkles } from 'lucide-vue-next'
 import GlassIconBadge from '@/components/ui/GlassIconBadge.vue'
 import { usePreferencesStore } from '@/stores/preferences'
 
@@ -36,11 +36,9 @@ const iconClass = computed(() => {
   <span
     v-else
     :class="boxClass"
-    class="inline-flex shrink-0 items-center justify-center bg-primary text-primary-foreground shadow-xs"
+    class="inline-flex shrink-0 items-center justify-center bg-foreground text-background"
     aria-hidden="true"
   >
-    <Terminal v-if="prefs.skin === 'codex'" :class="iconClass" />
-    <Sparkles v-else-if="prefs.skin === 'claude'" :class="iconClass" />
-    <Orbit v-else :class="iconClass" />
+    <Orbit :class="iconClass" />
   </span>
 </template>

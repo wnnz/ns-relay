@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
-import { Check, Monitor, Moon, Orbit, Palette, Sparkles, Sun, Terminal } from 'lucide-vue-next'
+import { Check, Monitor, Moon, Orbit, Palette, Sun } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import { useTheme } from '@/composables/useTheme'
 import { SKINS, type SkinId } from '@/lib/skins'
@@ -22,10 +22,7 @@ const titleText = computed(() => {
 })
 
 function skinIcon(id: SkinId) {
-  if (id === 'codex') return Terminal
-  if (id === 'claude') return Sparkles
-  if (id === 'antigravity') return Orbit
-  return Palette
+  return id === 'antigravity' ? Orbit : Palette
 }
 
 function chooseSkin(id: SkinId) {

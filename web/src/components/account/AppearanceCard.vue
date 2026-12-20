@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Check, Orbit, Palette, RotateCcw, Sparkles, Terminal } from 'lucide-vue-next'
+import { Check, Orbit, Palette, RotateCcw } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Input from '@/components/ui/Input.vue'
@@ -20,10 +20,7 @@ watch(
 )
 
 function skinIcon(id: SkinId) {
-  if (id === 'codex') return Terminal
-  if (id === 'claude') return Sparkles
-  if (id === 'antigravity') return Orbit
-  return Palette
+  return id === 'antigravity' ? Orbit : Palette
 }
 
 function onColorPickerInput(event: Event) {
