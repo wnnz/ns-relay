@@ -1,13 +1,15 @@
-# Stage 1: Build Vue 3 + Tailwind v4 frontend
-FROM docker.io/library/node:22-alpine AS web-builder
+# Stage 1: Build Vue 3 + Tailwind v4 frontend natively on build host
+FROM --platform=$BUILDPLATFORM docker.io/library/node:22-alpine AS web-builder
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-# Stage 2: Build static Go single binary with embedded frontend
-FROM docker.io/library/golang:1.24-alpine AS go-builder
+# Stage 2: Cross-compile static Go single binary with embedded frontend natively
+FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.26-alpine AS go-builder
+ARG TARGETOS=linux
+ARG TARGETARCH=amd64
 ARG VERSION=dev
 ARG COMMIT=none
 ARG BUILD_TIME=unknown
@@ -18,7 +20,7 @@ COPY cmd/ ./cmd/
 COPY internal/ ./internal/
 COPY --from=web-builder /src/web/dist/ ./internal/webui/dist/
 RUN MOD=$(go list -m) && \
-    CGO_ENABLED=0 GOOS=linux go build -trimpath \
+    CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath \
       -ldflags="-s -w -X ${MOD}/internal/version.Version=${VERSION} -X ${MOD}/internal/version.Commit=${COMMIT} -X ${MOD}/internal/version.BuildTime=${BUILD_TIME}" \
       -o /out/nsrelay ./cmd/nsrelay
 

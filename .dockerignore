@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+bin/
+dist/
+web/node_modules/
+web/dist/
+web/.vite/
+internal/webui/dist/
+*.exe
+*.out
