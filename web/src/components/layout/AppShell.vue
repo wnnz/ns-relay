@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import DefaultShell from './DefaultShell.vue'
 import AntigravityShell from './AntigravityShell.vue'
+import CodexShell from './CodexShell.vue'
 import PullToRefreshIndicator from './PullToRefreshIndicator.vue'
 import CommandPalette from './CommandPalette.vue'
 import ScrollToTop from './ScrollToTop.vue'
@@ -16,7 +17,10 @@ const prefs = usePreferencesStore()
 </script>
 
 <template>
-  <AntigravityShell v-if="prefs.skin === 'antigravity'">
+  <CodexShell v-if="prefs.skin === 'codex'">
+    <slot />
+  </CodexShell>
+  <AntigravityShell v-else-if="prefs.skin === 'antigravity'">
     <slot />
   </AntigravityShell>
   <DefaultShell v-else>

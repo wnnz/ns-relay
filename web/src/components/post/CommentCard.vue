@@ -6,6 +6,7 @@ import AvatarImg from '@/components/ui/AvatarImg.vue'
 import MarkdownBody from './MarkdownBody.vue'
 import CommentActionBar from './CommentActionBar.vue'
 import { formatRelativeTime } from '@/lib/utils'
+import { isWorkspaceSkin } from '@/lib/skins'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { CommentItem, CommentReactionAction } from '@/types/feed'
 
@@ -25,6 +26,12 @@ const emit = defineEmits<{
 const prefs = usePreferencesStore()
 const copied = ref(false)
 
+function pseudoDuration(floor: number): string {
+  const mins = (floor % 4) + 1
+  const secs = ((floor * 17) % 48) + 11
+  return `用时 ${mins} 分钟 ${secs} 秒`
+}
+
 function copyPlainText() {
   const el = document.createElement('div')
   el.innerHTML = props.comment.contentHtml
@@ -40,14 +47,21 @@ function copyPlainText() {
 </script>
 
 <template>
-  <!-- Antigravity 2.0: OP follow-up as right-aligned user bubble -->
+  <!-- Workspace Disguise: OP follow-up as right-aligned user bubble -->
   <article
-    v-if="prefs.skin === 'antigravity' && comment.isOp"
+    v-if="isWorkspaceSkin(prefs.skin) && comment.isOp"
     :id="`floor-${comment.floor}`"
     class="scroll-mt-16 flex flex-col items-end space-y-1 transition-all duration-300"
     :class="highlighted ? 'rounded-xl ring-2 ring-primary/65 bg-primary/8 px-3 py-2 -mx-3' : ''"
   >
-    <div class="w-fit has-[.nsk-magic-tabs]:w-full has-[pre]:w-full min-w-0 max-w-[90%] sm:max-w-[82%] rounded-2xl bg-primary/12 dark:bg-primary/18 px-4 py-2.5">
+    <div
+      class="w-fit has-[.nsk-magic-tabs]:w-full has-[pre]:w-full min-w-0 max-w-[90%] sm:max-w-[82%] rounded-2xl px-4 py-2.5"
+      :class="
+        prefs.skin === 'codex'
+          ? 'codex-user-bubble'
+          : 'bg-primary/12 dark:bg-primary/18 text-foreground'
+      "
+    >
       <MarkdownBody :html="comment.contentHtml" />
     </div>
     <div class="flex flex-wrap items-center justify-end gap-2 px-1 text-[11px] text-muted-foreground/80">
@@ -65,15 +79,17 @@ function copyPlainText() {
     </div>
   </article>
 
-  <!-- Antigravity 2.0: Borderless AI-style response turn on pure white canvas -->
+  <!-- Workspace Disguise: Borderless AI-style response turn -->
   <article
-    v-else-if="prefs.skin === 'antigravity'"
+    v-else-if="isWorkspaceSkin(prefs.skin)"
     :id="`floor-${comment.floor}`"
     class="scroll-mt-16 space-y-1.5 transition-all duration-300"
     :class="highlighted ? 'rounded-xl ring-2 ring-primary/65 bg-primary/8 px-3 py-2 -mx-3' : ''"
   >
     <header class="flex items-center justify-between gap-2 text-[12px] text-muted-foreground">
       <div class="flex items-center gap-1 min-w-0">
+        <span v-if="prefs.skin === 'codex'" class="shrink-0">{{ pseudoDuration(comment.floor) }}</span>
+        <span v-if="prefs.skin === 'codex'" class="opacity-55">·</span>
         <RouterLink
           v-if="comment.authorUid"
           :to="`/user/${comment.authorUid}`"
@@ -85,7 +101,7 @@ function copyPlainText() {
         <span class="opacity-55">·</span>
         <span>{{ formatRelativeTime(comment.createdAt) }}</span>
         <span v-if="comment.editedAt" class="text-[11px] opacity-75">（已编辑）</span>
-        <ChevronRight class="h-3 w-3 opacity-60 shrink-0" />
+        <ChevronRight class="h-3.5 w-3.5 opacity-65 shrink-0" />
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <Badge v-if="comment.isHot" variant="warning" class="text-[10px] px-1.5 py-0 font-semibold uppercase">
@@ -99,7 +115,10 @@ function copyPlainText() {
       <MarkdownBody :html="comment.contentHtml" />
     </div>
 
-    <footer class="flex items-center justify-between gap-2 pt-0.5">
+    <footer
+      class="flex items-center gap-1.5 pt-0.5"
+      :class="prefs.skin === 'codex' ? 'justify-start' : 'justify-between'"
+    >
       <button
         type="button"
         class="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/75 hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"

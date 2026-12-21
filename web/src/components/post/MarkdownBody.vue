@@ -161,6 +161,22 @@ function enhanceRichBlocks() {
   })
 }
 
+function onLightboxKeyDown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && lightboxSrc.value) {
+    e.preventDefault()
+    e.stopPropagation()
+    lightboxSrc.value = null
+  }
+}
+
+watch(lightboxSrc, (src) => {
+  if (src) {
+    window.addEventListener('keydown', onLightboxKeyDown, true)
+  } else {
+    window.removeEventListener('keydown', onLightboxKeyDown, true)
+  }
+})
+
 watch(safeHtml, () => void nextTick(enhanceRichBlocks))
 
 onMounted(() => {
@@ -170,6 +186,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   containerRef.value?.removeEventListener('error', onImageError, true)
+  window.removeEventListener('keydown', onLightboxKeyDown, true)
 })
 </script>
 
@@ -181,6 +198,7 @@ onBeforeUnmount(() => {
     <Teleport to="body">
       <div
         v-if="lightboxSrc"
+        data-ns-lightbox="true"
         class="glass-scrim-dark fixed inset-0 z-[70] flex items-center justify-center p-4"
         @click.self="lightboxSrc = null"
       >

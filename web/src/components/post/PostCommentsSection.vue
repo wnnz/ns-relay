@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, MessageSquare, UserCheck } from 'lucide-vue-
 import Button from '@/components/ui/Button.vue'
 import GlassSelect from '@/components/ui/GlassSelect.vue'
 import CommentCard from './CommentCard.vue'
+import { isWorkspaceSkin } from '@/lib/skins'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { CommentItem, CommentReactionAction } from '@/types/feed'
 
@@ -36,14 +37,14 @@ const pageOptions = computed(() =>
 </script>
 
 <template>
-  <section :class="prefs.skin === 'antigravity' ? 'space-y-4' : 'space-y-2'">
+  <section :class="isWorkspaceSkin(prefs.skin) ? 'space-y-4' : 'space-y-2'">
     <div class="flex flex-wrap items-center justify-between gap-2 px-1">
       <div class="flex items-center gap-2">
         <h2
-          v-if="prefs.skin === 'antigravity'"
+          v-if="isWorkspaceSkin(prefs.skin)"
           class="text-xs font-medium text-muted-foreground"
         >
-          已生成 {{ comments.length }} 条上下文
+          {{ prefs.skin === 'codex' ? `验证通过：共 ${comments.length} 条回复记录` : `已生成 ${comments.length} 条上下文` }}
         </h2>
         <h2 v-else class="text-xs sm:text-sm font-semibold flex items-center gap-1.5">
           <MessageSquare class="h-3.5 w-3.5 text-primary" />
@@ -81,7 +82,7 @@ const pageOptions = computed(() =>
     <div
       v-if="comments.length === 0"
       :class="
-        prefs.skin === 'antigravity'
+        isWorkspaceSkin(prefs.skin)
           ? 'py-6 text-center text-xs text-muted-foreground'
           : 'glass-panel rounded-2xl p-4 text-center text-xs text-muted-foreground'
       "
@@ -91,7 +92,7 @@ const pageOptions = computed(() =>
     <div
       v-else
       :class="
-        prefs.skin === 'antigravity'
+        isWorkspaceSkin(prefs.skin)
           ? 'space-y-6 py-1'
           : 'glass-card rounded-2xl divide-y divide-border/55 overflow-hidden'
       "

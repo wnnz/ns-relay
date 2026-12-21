@@ -38,9 +38,44 @@ onUnmounted(onMouseLeave)
 </script>
 
 <template>
+  <!-- Codex Desktop: crisp bulleted report line with inline code badge -->
+  <RouterLink
+    v-if="prefs.skin === 'codex'"
+    :to="`/post/${post.id}`"
+    class="group flex items-start gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-secondary/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+    @mouseenter="onMouseEnter"
+    @mouseleave="onMouseLeave"
+    @touchstart.passive="onTouchStart"
+  >
+    <span class="mt-[8px] shrink-0 flex items-center justify-center w-3">
+      <Pin v-if="post.isPinned" class="h-3 w-3 text-amber-500" aria-label="置顶" />
+      <Sparkles v-else-if="post.isFeatured" class="h-3 w-3 text-primary" aria-label="精华" />
+      <span v-else class="h-1.5 w-1.5 rounded-full bg-foreground/80" />
+    </span>
+
+    <div class="min-w-0 flex-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+      <div class="min-w-0 flex-1">
+        <span class="text-[13.5px] leading-relaxed text-foreground group-hover:text-link transition-colors">
+          {{ post.title }}
+        </span>
+        <code class="ml-2 inline-flex items-center rounded-md border border-border bg-secondary px-1.5 py-0 font-mono text-[11px] text-muted-foreground">
+          {{ post.categoryName }} #{{ post.id }}
+        </code>
+      </div>
+      <div class="flex items-center gap-2 shrink-0 text-[11.5px] text-muted-foreground">
+        <span class="truncate max-w-[110px]">{{ post.author }}</span>
+        <span class="opacity-50">·</span>
+        <span>{{ formatRelativeTime(post.publishedAt) }}</span>
+        <span v-if="post.replies > 0" class="font-mono text-[11px] text-foreground/75">
+          {{ post.replies }}/{{ post.replies }}
+        </span>
+      </div>
+    </div>
+  </RouterLink>
+
   <!-- Antigravity 2.0: open Markdown-report bullet item on pure white canvas -->
   <RouterLink
-    v-if="prefs.skin === 'antigravity'"
+    v-else-if="prefs.skin === 'antigravity'"
     :to="`/post/${post.id}`"
     class="group flex items-start gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-canvas/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     @mouseenter="onMouseEnter"

@@ -8,6 +8,17 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable
 }
 
+function hasActiveOverlay(ns: ReturnType<typeof useNsAccountStore>): boolean {
+  if (ns.commandPaletteOpen || ns.searchModalOpen || ns.newPostOpen || ns.cookieModalOpen) {
+    return true
+  }
+  return Boolean(
+    document.querySelector(
+      '[role="dialog"], [role="alertdialog"], [role="listbox"], [data-reka-popper-content-wrapper], [data-ns-lightbox="true"]',
+    ),
+  )
+}
+
 export function useKeyboardShortcuts() {
   const router = useRouter()
   const route = useRoute()
@@ -19,6 +30,24 @@ export function useKeyboardShortcuts() {
       ns.commandPaletteOpen = !ns.commandPaletteOpen
       return
     }
+
+    if (e.key === 'Escape' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (e.defaultPrevented || hasActiveOverlay(ns)) return
+      if (isEditableTarget(e.target)) {
+        ;(e.target as HTMLElement).blur()
+        return
+      }
+      if (route.name === 'post') {
+        e.preventDefault()
+        if (window.history.state?.back) {
+          router.back()
+        } else {
+          void router.push('/')
+        }
+      }
+      return
+    }
+
     if (e.metaKey || e.ctrlKey || e.altKey || isEditableTarget(e.target)) return
 
     if (e.key === '/') {

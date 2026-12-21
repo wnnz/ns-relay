@@ -3,6 +3,7 @@ import type { Component } from 'vue'
 import { ArrowLeft } from 'lucide-vue-next'
 import Button from './Button.vue'
 import GlassIconBadge from './GlassIconBadge.vue'
+import { isWorkspaceSkin } from '@/lib/skins'
 import { usePreferencesStore } from '@/stores/preferences'
 
 withDefaults(
@@ -32,7 +33,7 @@ const prefs = usePreferencesStore()
   <header
     class="w-full flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2"
     :class="[
-      prefs.skin === 'antigravity'
+      isWorkspaceSkin(prefs.skin)
         ? 'bg-background/95 border-b border-border/60 h-[44px] min-h-[44px] px-1 py-1.5'
         : 'glass-bar rounded-2xl h-[52px] min-h-[52px] px-3 sm:px-3.5 py-2',
       sticky ? 'sticky top-[max(0.375rem,env(safe-area-inset-top,0px))] md:top-3 lg:top-[var(--sticky-top-lg)] z-30' : '',

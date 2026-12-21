@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Check, Orbit, Palette, RotateCcw } from 'lucide-vue-next'
+import { Check, Orbit, Palette, RotateCcw, Terminal } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Input from '@/components/ui/Input.vue'
@@ -20,7 +20,9 @@ watch(
 )
 
 function skinIcon(id: SkinId) {
-  return id === 'antigravity' ? Orbit : Palette
+  if (id === 'codex') return Terminal
+  if (id === 'antigravity') return Orbit
+  return Palette
 }
 
 function onColorPickerInput(event: Event) {
@@ -49,7 +51,7 @@ function commitHexInput() {
             : '界面皮肤（伪装模式仅支持桌面端使用，手机和平板端固定为默认毛玻璃）'
         }}
       </p>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <button
           v-for="s in SKINS"
           :key="s.id"

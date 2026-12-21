@@ -3,7 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Bell, Bookmark, Compass, Settings } from 'lucide-vue-next'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore } from '@/stores/preferences'
-import { getSkinMeta } from '@/lib/skins'
+import { CODEX_BOARD_TITLES, getSkinMeta } from '@/lib/skins'
 
 const shellPostTitle = ref('')
 
@@ -28,12 +28,17 @@ export function useShellNav() {
   )
 
   const breadcrumbTitle = computed(() => {
-    if (route.name === 'feed') return activeCategoryName.value
-    if (route.name === 'search') return '站内搜索'
+    const isCodex = prefs.skin === 'codex'
+    if (route.name === 'feed') {
+      return isCodex
+        ? (CODEX_BOARD_TITLES[activeCategory.value] ?? activeCategoryName.value)
+        : activeCategoryName.value
+    }
+    if (route.name === 'search') return isCodex ? skinMeta.value.nav.search : '站内搜索'
     if (route.name === 'post') return shellPostTitle.value || `Thread #${route.params.id}`
-    if (route.name === 'notifications') return '消息通知'
-    if (route.name === 'library') return '收藏与足迹'
-    if (route.name === 'settings') return '偏好与凭证'
+    if (route.name === 'notifications') return isCodex ? skinMeta.value.nav.notifications : '消息通知'
+    if (route.name === 'library') return isCodex ? skinMeta.value.nav.library : '收藏与足迹'
+    if (route.name === 'settings') return isCodex ? skinMeta.value.nav.settings : '偏好与凭证'
     if (route.name === 'user') return `User #${route.params.uid}`
     return 'Workspace'
   })

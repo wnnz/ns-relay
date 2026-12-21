@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { ArrowRight, ChevronDown, PencilLine, Send, Shield, Sparkles } from 'lucide-vue-next'
+import { Send } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import MarkdownToolbar from '@/components/compose/MarkdownToolbar.vue'
 import MarkdownBody from './MarkdownBody.vue'
+import WorkspaceReplyComposer from './WorkspaceReplyComposer.vue'
 import { useImageUpload } from '@/composables/useImageUpload'
 import { useDraft } from '@/composables/useDraft'
 import { useNsAccountStore } from '@/stores/nsAccount'
@@ -12,6 +13,7 @@ import { usePreferencesStore } from '@/stores/preferences'
 import { useToastStore } from '@/stores/toast'
 import { feedApi } from '@/api/feed'
 import { buildQuoteMarkdown } from '@/lib/commentQuote'
+import { isWorkspaceSkin } from '@/lib/skins'
 import type { CommentItem } from '@/types/feed'
 import { ApiRequestError } from '@/types/api'
 
@@ -31,28 +33,20 @@ const previewMode = ref(false)
 const submitting = ref(false)
 const sectionRef = ref<HTMLElement | null>(null)
 const areaComp = ref<{ elRef: HTMLTextAreaElement | null } | null>(null)
-const nativeAreaRef = ref<HTMLTextAreaElement | null>(null)
+const wsComp = ref<{ areaRef: HTMLTextAreaElement | null; autoResize: () => void } | null>(null)
+
 const rawTextarea = computed(() =>
-  prefs.skin === 'antigravity' ? nativeAreaRef.value : (areaComp.value?.elRef ?? null),
+  isWorkspaceSkin(prefs.skin) ? (wsComp.value?.areaRef ?? null) : (areaComp.value?.elRef ?? null),
 )
 
 const draft = useDraft(() => `nsrelay_draft_reply_${props.postId}`, content)
-
-function autoResize() {
-  const el = nativeAreaRef.value
-  if (!el) return
-  el.style.height = 'auto'
-  el.style.height = `${Math.min(el.scrollHeight, 160)}px`
-}
-
-watch(content, () => void nextTick(autoResize))
 
 watch(
   () => props.postId,
   () => {
     content.value = ''
     draft.restore()
-    void nextTick(autoResize)
+    void nextTick(() => wsComp.value?.autoResize())
   },
 )
 
@@ -71,7 +65,7 @@ function appendSnippet(snippet: string) {
 }
 
 function focusComposerToEnd() {
-  if (prefs.skin !== 'antigravity') {
+  if (!isWorkspaceSkin(prefs.skin)) {
     sectionRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
   requestAnimationFrame(() => {
@@ -80,7 +74,7 @@ function focusComposerToEnd() {
       el.focus()
       el.setSelectionRange(el.value.length, el.value.length)
     }
-    autoResize()
+    wsComp.value?.autoResize()
   })
 }
 
@@ -125,93 +119,24 @@ async function submit() {
 </script>
 
 <template>
-  <!-- Antigravity 2.0: compact fixed bottom composer teleported outside scroll pane -->
-  <Teleport v-if="prefs.skin === 'antigravity'" defer to="#ag-composer-slot">
-    <section
-      ref="sectionRef"
-      class="ns-reply-box rounded-2xl border border-border bg-background px-3.5 pt-2.5 pb-2 space-y-1.5 transition-colors"
-      :class="isDragging ? 'ring-2 ring-primary' : ''"
-    >
-      <textarea
-        v-if="!previewMode"
-        ref="nativeAreaRef"
-        v-model="content"
-        rows="1"
-        placeholder="输入消息，@ 引用，Ctrl+V 粘贴图片，Ctrl+Enter 发送"
-        class="block w-full min-h-[24px] max-h-[160px] resize-none overflow-y-auto bg-transparent text-[13.5px] leading-6 text-foreground placeholder:text-muted-foreground/75 focus:outline-none"
-        @input="autoResize"
-        @paste="handlePaste"
-        @drop="handleDrop"
-        @dragover="handleDragOver"
-        @dragleave="handleDragLeave"
-        @keydown.ctrl.enter.prevent="submit"
-        @keydown.meta.enter.prevent="submit"
-      />
-      <div v-else class="max-h-[160px] overflow-y-auto py-0.5">
-        <MarkdownBody v-if="content.trim()" :markdown="content" />
-        <p v-else class="text-xs text-muted-foreground">暂无预览内容</p>
-      </div>
+  <WorkspaceReplyComposer
+    v-if="isWorkspaceSkin(prefs.skin)"
+    ref="wsComp"
+    v-model="content"
+    v-model:preview-mode="previewMode"
+    :skin="prefs.skin"
+    :submitting="submitting"
+    :uploading-count="uploadingCount"
+    :is-dragging="isDragging"
+    @upload-files="uploadFiles"
+    @insert-snippet="appendSnippet"
+    @paste="handlePaste"
+    @drop="handleDrop"
+    @dragover="handleDragOver"
+    @dragleave="handleDragLeave"
+    @submit="submit"
+  />
 
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
-          <MarkdownToolbar
-            compact
-            :uploading="uploadingCount > 0"
-            :preview-mode="previewMode"
-            :node-image-configured="ns.nodeImage.configured"
-            @upload-files="uploadFiles"
-            @insert-snippet="appendSnippet"
-            @toggle-preview="previewMode = !previewMode"
-          />
-          <span class="hidden sm:inline-flex items-center gap-1 pl-0.5">
-            <Sparkles class="h-3.5 w-3.5 text-primary" />
-            <span class="font-medium text-foreground">Antigravity</span>
-            <span class="text-muted-foreground">Markdown</span>
-            <ChevronDown class="h-3 w-3 opacity-60" />
-          </span>
-          <span v-if="content.length > 0" class="font-mono text-[11px] opacity-75">
-            {{ content.length }} 字符
-          </span>
-        </div>
-
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button
-            v-if="!ns.account.bound"
-            type="button"
-            class="text-xs text-primary hover:underline cursor-pointer pr-1"
-            @click="ns.cookieModalOpen = true"
-          >
-            绑定 Cookie →
-          </button>
-          <button
-            type="button"
-            class="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
-            :title="previewMode ? '返回编辑' : '预览 Markdown'"
-            @click="previewMode = !previewMode"
-          >
-            <PencilLine v-if="previewMode" class="h-3.5 w-3.5" />
-            <template v-else>
-              <Shield class="h-3.5 w-3.5 opacity-75" />
-              <span class="hidden sm:inline">预览</span>
-            </template>
-          </button>
-          <button
-            type="button"
-            class="inline-flex h-7 w-7 items-center justify-center rounded-xl transition-colors disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
-            :class="content.trim() ? 'bg-primary text-primary-foreground' : 'bg-foreground text-background'"
-            :disabled="submitting || uploadingCount > 0 || !content.trim()"
-            title="发送回复 (Ctrl+Enter)"
-            aria-label="发送回复"
-            @click="submit"
-          >
-            <ArrowRight class="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
-    </section>
-  </Teleport>
-
-  <!-- Default NSRelay glassmorphism reply box -->
   <section v-else ref="sectionRef" class="glass-card rounded-2xl p-3.5 space-y-2">
     <div class="flex flex-wrap items-center justify-between gap-1">
       <h3 class="text-sm font-semibold">发表回复</h3>

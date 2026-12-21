@@ -14,7 +14,7 @@ import SearchRecentList from '@/components/search/SearchRecentList.vue'
 import { useSearchPage } from '@/composables/useSearchPage'
 import { usePullRefreshHandler } from '@/composables/usePullToRefresh'
 import { usePreferencesStore } from '@/stores/preferences'
-import { getSkinMeta } from '@/lib/skins'
+import { getSkinMeta, isWorkspaceSkin } from '@/lib/skins'
 
 defineOptions({ name: 'SearchView' })
 
@@ -222,7 +222,7 @@ usePullRefreshHandler(() => loadSearch({ force: true }))
 
         <div
           :class="
-            prefs.skin === 'antigravity'
+            isWorkspaceSkin(prefs.skin)
               ? 'space-y-0.5'
               : 'glass-card rounded-2xl divide-y divide-border/55 overflow-hidden'
           "

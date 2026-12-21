@@ -1,11 +1,13 @@
-/* Structural surface and typography tuning for Antigravity 2.0 desktop skin */
+/* Structural surface and typography tuning for Antigravity 2.0 & Codex desktop skins */
 
-[data-skin='antigravity'] {
+[data-skin='antigravity'],
+[data-skin='codex'] {
   --sticky-top-lg: 0rem;
 }
 
 @media (min-width: 1024px) {
-  html[data-skin='antigravity'] {
+  html[data-skin='antigravity'],
+  html[data-skin='codex'] {
     scrollbar-gutter: auto;
     overflow: hidden;
   }
@@ -27,7 +29,11 @@
 [data-skin='antigravity'] .glass-card,
 [data-skin='antigravity'] .glass-panel,
 [data-skin='antigravity'] .glass-bar,
-[data-skin='antigravity'] .glass-pill {
+[data-skin='antigravity'] .glass-pill,
+[data-skin='codex'] .glass-card,
+[data-skin='codex'] .glass-panel,
+[data-skin='codex'] .glass-bar,
+[data-skin='codex'] .glass-pill {
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -35,7 +41,10 @@
 
 [data-skin='antigravity'] .glass-card,
 [data-skin='antigravity'] .glass-panel,
-[data-skin='antigravity'] .glass-bar {
+[data-skin='antigravity'] .glass-bar,
+[data-skin='codex'] .glass-card,
+[data-skin='codex'] .glass-panel,
+[data-skin='codex'] .glass-bar {
   border-radius: 0.75rem;
 }
 
@@ -48,8 +57,50 @@
   box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.58);
 }
 
-/* Tone down cartoon forum stickers inside Antigravity workspace */
-[data-skin='antigravity'] .ns-prose img.sticker {
+/* Codex surface utilities (token-driven so Vue SFCs contain zero raw color values) */
+.codex-sidebar-surface {
+  background-color: var(--codex-sidebar);
+}
+
+.codex-user-bubble {
+  background-color: var(--codex-user-bubble);
+  color: var(--codex-user-ink);
+}
+
+.codex-user-bubble .ns-prose {
+  color: var(--codex-user-ink);
+}
+
+.codex-user-bubble .ns-prose a {
+  color: inherit;
+}
+
+.codex-composer-surface {
+  background-color: var(--codex-composer);
+  border: 1px solid var(--codex-composer-border);
+  border-radius: 1rem;
+}
+
+.codex-access-text {
+  color: var(--codex-access);
+}
+
+.codex-send-btn {
+  background-color: var(--codex-send-bg);
+  color: var(--codex-send-fg);
+}
+
+[data-skin='codex'] .ns-prose :not(pre) > code {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.84em;
+}
+
+/* Tone down cartoon forum stickers inside workspace disguise modes */
+[data-skin='antigravity'] .ns-prose img.sticker,
+[data-skin='codex'] .ns-prose img.sticker {
   height: 1.35rem;
   filter: grayscale(0.75);
   opacity: 0.72;

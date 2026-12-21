@@ -2,6 +2,7 @@
 import Badge from '@/components/ui/Badge.vue'
 import MarkdownBody from './MarkdownBody.vue'
 import { formatRelativeTime } from '@/lib/utils'
+import { isWorkspaceSkin } from '@/lib/skins'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { PostDetail } from '@/types/feed'
 
@@ -18,18 +19,30 @@ const prefs = usePreferencesStore()
 </script>
 
 <template>
-  <!-- Antigravity 2.0: right-aligned user prompt bubble (title already shown in top breadcrumb bar) -->
-  <article v-if="prefs.skin === 'antigravity'" class="flex flex-col items-end space-y-1.5 pt-2">
+  <!-- Workspace Disguise Skins (Codex & Antigravity): right-aligned user prompt bubble -->
+  <article v-if="isWorkspaceSkin(prefs.skin)" class="flex flex-col items-end space-y-2 pt-1">
+    <p
+      v-if="prefs.skin === 'codex' && detail.publishedAt"
+      class="w-full text-center text-[11.5px] text-muted-foreground/80 pb-1 select-none"
+    >
+      {{ formatRelativeTime(detail.publishedAt) }}
+    </p>
+
     <div
       v-if="bodyLoading || detail.contentHtml || detail.page === 1"
-      class="w-fit has-[.nsk-magic-tabs]:w-full has-[pre]:w-full min-w-0 max-w-[92%] sm:max-w-[84%] rounded-2xl bg-primary/12 dark:bg-primary/18 px-4 py-3 text-foreground space-y-2"
+      class="w-fit has-[.nsk-magic-tabs]:w-full has-[pre]:w-full min-w-0 max-w-[92%] sm:max-w-[84%] rounded-2xl px-4 py-3 space-y-2"
+      :class="
+        prefs.skin === 'codex'
+          ? 'codex-user-bubble'
+          : 'bg-primary/12 dark:bg-primary/18 text-foreground'
+      "
     >
       <div v-if="bodyLoading" class="space-y-2 animate-pulse pt-0.5 min-w-[220px]">
-        <div class="h-3.5 w-full rounded-md bg-background/60" />
-        <div class="h-3.5 w-4/5 rounded-md bg-background/50" />
+        <div class="h-3.5 w-full rounded-md bg-background/40" />
+        <div class="h-3.5 w-4/5 rounded-md bg-background/30" />
       </div>
       <MarkdownBody v-else-if="detail.contentHtml" :html="detail.contentHtml" />
-      <p v-else class="text-[13.5px] leading-snug text-muted-foreground">（无正文内容）</p>
+      <p v-else class="text-[13.5px] leading-snug opacity-80">（无正文内容）</p>
     </div>
 
     <div class="flex flex-wrap items-center justify-end gap-2 px-1 text-[11px] text-muted-foreground">
@@ -44,7 +57,9 @@ const prefs = usePreferencesStore()
       <span class="opacity-50">·</span>
       <span>{{ detail.categoryName }}</span>
       <span class="font-mono opacity-80">#{{ detail.id }}</span>
-      <span v-if="detail.publishedAt">· {{ formatRelativeTime(detail.publishedAt) }}</span>
+      <span v-if="detail.publishedAt && prefs.skin !== 'codex'">
+        · {{ formatRelativeTime(detail.publishedAt) }}
+      </span>
       <button
         v-if="detail.page > 1 && !detail.contentHtml && !bodyLoading"
         type="button"

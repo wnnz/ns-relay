@@ -19,7 +19,7 @@ import { setShellPostTitle } from '@/composables/useShellNav'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useToastStore } from '@/stores/toast'
-import { getSkinMeta } from '@/lib/skins'
+import { getSkinMeta, isWorkspaceSkin } from '@/lib/skins'
 import { feedApi } from '@/api/feed'
 import { bookmarksCache, postCache } from '@/lib/viewCache'
 import type { CommentItem } from '@/types/feed'
@@ -93,6 +93,14 @@ watch(
 
 onUnmounted(() => setShellPostTitle(''))
 
+function goBack() {
+  if (window.history.state?.back) {
+    router.back()
+  } else {
+    void router.push('/')
+  }
+}
+
 function goPage(next: number) {
   void router.push({ path: `/post/${postId.value}`, query: next > 1 ? { page: String(next) } : {} })
   document.getElementById('ag-scroll-pane')?.scrollTo({ top: 0, behavior: 'smooth' })
@@ -151,13 +159,13 @@ async function toggleBookmark() {
 <template>
   <div
     class="w-full"
-    :class="prefs.skin === 'antigravity' ? 'flex-1 flex flex-col gap-4' : 'space-y-3'"
+    :class="isWorkspaceSkin(prefs.skin) ? 'flex-1 flex flex-col gap-4' : 'space-y-3'"
   >
     <PostDetailTopBar
       :detail="detail"
       :collecting="collecting"
       :can-edit="canEdit"
-      @back="router.back()"
+      @back="goBack"
       @toggle-bookmark="toggleBookmark"
       @edit="editModalOpen = true"
     />

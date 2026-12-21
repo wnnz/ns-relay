@@ -16,6 +16,7 @@ import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import SearchRecentList from './SearchRecentList.vue'
 import AntigravitySearchDialog from './AntigravitySearchDialog.vue'
 import { useSearchOverlay } from '@/composables/useSearchOverlay'
+import { isWorkspaceSkin } from '@/lib/skins'
 import { usePreferencesStore } from '@/stores/preferences'
 import { formatRelativeTime } from '@/lib/utils'
 
@@ -41,7 +42,7 @@ const {
 </script>
 
 <template>
-  <AntigravitySearchDialog v-if="prefs.skin === 'antigravity'" />
+  <AntigravitySearchDialog v-if="isWorkspaceSkin(prefs.skin)" />
   <DialogRoot v-else :open="ns.searchModalOpen" @update:open="ns.searchModalOpen = $event">
     <DialogPortal>
       <DialogOverlay class="glass-scrim fixed inset-0 z-50 transition-opacity" />
