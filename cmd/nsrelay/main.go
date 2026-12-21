@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -22,6 +23,7 @@ import (
 	"github.com/wnnz/ns-relay/internal/storage"
 	"github.com/wnnz/ns-relay/internal/storage/memory"
 	"github.com/wnnz/ns-relay/internal/storage/postgres"
+	"github.com/wnnz/ns-relay/internal/storage/sqlite"
 	"github.com/wnnz/ns-relay/internal/updater"
 	"github.com/wnnz/ns-relay/internal/vault"
 	"github.com/wnnz/ns-relay/internal/webpush"
@@ -34,7 +36,13 @@ func main() {
 
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatalf("load config: %v", err)
+		log.Printf("load config: %v", err)
+		pauseOnFatalIfDesktop(true)
+		os.Exit(1)
+	}
+
+	if err := nodeimage.ConfigureProxy(cfg.UpstreamProxy); err != nil {
+		fatalStartup(cfg.AutoLocalMode, "configure image proxy: %v", err)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -42,13 +50,13 @@ func main() {
 
 	store, err := openStore(ctx, cfg)
 	if err != nil {
-		log.Fatalf("init storage: %v", err)
+		fatalStartup(cfg.AutoLocalMode, "init storage (%s): %v", cfg.StorageDriver, err)
 	}
 	defer store.Close()
 
 	cipher, err := crypto.NewCipher(cfg.SecretKey)
 	if err != nil {
-		log.Fatalf("init cipher: %v", err)
+		fatalStartup(cfg.AutoLocalMode, "init cipher: %v", err)
 	}
 
 	vaultSvc := vault.NewService(store, cipher)
@@ -62,7 +70,7 @@ func main() {
 		Vault:        vaultSvc,
 	})
 	if err != nil {
-		log.Fatalf("init nodeseek client: %v", err)
+		fatalStartup(cfg.AutoLocalMode, "init nodeseek client: %v", err)
 	}
 	imgClient := nodeimage.NewClient(cfg.NodeImageAPIBase, cfg.NodeImageAPIKey, vaultSvc)
 	webPushSvc := webpush.NewService(store, vaultSvc)
@@ -100,16 +108,33 @@ func main() {
 		CookieSecure: cfg.CookieSecure,
 	})
 
+	ln, err := net.Listen("tcp", ":"+cfg.Port)
+	if err != nil {
+		fatalStartup(cfg.AutoLocalMode, "端口 :%s 启动失败（可能已被占用，可在同目录 .env 中设置 PORT=18080）: %v", cfg.Port, err)
+	}
+
 	srv := &http.Server{
-		Addr:              ":" + cfg.Port,
 		Handler:           router,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	go func() {
-		log.Printf("NSRelay listening on :%s", cfg.Port)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Fatalf("http server error: %v", err)
+		localURL := "http://127.0.0.1:" + cfg.Port
+		log.Printf("NSRelay listening on :%s (%s) [storage=%s]", cfg.Port, localURL, cfg.StorageDriver)
+		if cfg.StorageDriver == "sqlite" {
+			log.Printf("SQLite database: %s", cfg.SQLitePath)
+		}
+		if cfg.AutoSecretKeyPath != "" {
+			log.Printf("Secret key file: %s", cfg.AutoSecretKeyPath)
+		}
+		if cfg.OpenBrowser {
+			go func() {
+				time.Sleep(350 * time.Millisecond)
+				openLocalBrowser(localURL)
+			}()
+		}
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			fatalStartup(cfg.AutoLocalMode, "http server error: %v", err)
 		}
 	}()
 
@@ -120,12 +145,22 @@ func main() {
 	log.Println("NSRelay shutdown complete")
 }
 
+func fatalStartup(autoLocal bool, format string, args ...any) {
+	log.Printf(format, args...)
+	pauseOnFatalIfDesktop(autoLocal)
+	os.Exit(1)
+}
+
 func openStore(ctx context.Context, cfg config.Config) (storage.Store, error) {
-	if cfg.DevInMemoryStore {
+	switch cfg.StorageDriver {
+	case "memory":
 		log.Println("WARNING: running with DEV_IN_MEMORY_STORE=true (ephemeral memory store)")
 		return memory.New(), nil
+	case "sqlite":
+		return sqlite.Open(ctx, cfg.SQLitePath)
+	default:
+		return postgres.Open(ctx, cfg.DatabaseURL)
 	}
-	return postgres.Open(ctx, cfg.DatabaseURL)
 }
 
 func runHealthcheck() int {

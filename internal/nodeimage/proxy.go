@@ -3,11 +3,13 @@ package nodeimage
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -28,23 +30,59 @@ type ProxiedImage struct {
 	Body        io.ReadCloser
 }
 
-var proxyHTTPClient = &http.Client{
-	Timeout: 20 * time.Second,
-	Transport: &http.Transport{
-		DialContext: safeDialContext,
-	},
-	CheckRedirect: func(req *http.Request, via []*http.Request) error {
-		if len(via) >= 5 {
-			return errors.New("too many redirects")
+var (
+	proxyClientMu   sync.RWMutex
+	proxyHTTPClient = buildProxyHTTPClient(nil)
+)
+
+// ConfigureProxy sets an optional upstream HTTP/SOCKS5 proxy for relayed image fetches.
+func ConfigureProxy(rawProxyURL string) error {
+	trimmed := strings.TrimSpace(rawProxyURL)
+	var parsed *url.URL
+	if trimmed != "" {
+		u, err := url.Parse(trimmed)
+		if err != nil {
+			return fmt.Errorf("invalid UPSTREAM_PROXY: %w", err)
 		}
-		if _, err := ValidateProxyTarget(req.URL.String()); err != nil {
-			return err
-		}
-		if !isTrustedRefererHost(strings.ToLower(req.URL.Hostname())) {
-			req.Header.Del("Referer")
-		}
-		return nil
-	},
+		parsed = u
+	}
+	proxyClientMu.Lock()
+	proxyHTTPClient = buildProxyHTTPClient(parsed)
+	proxyClientMu.Unlock()
+	return nil
+}
+
+func getProxyHTTPClient() *http.Client {
+	proxyClientMu.RLock()
+	c := proxyHTTPClient
+	proxyClientMu.RUnlock()
+	return c
+}
+
+func buildProxyHTTPClient(proxyURL *url.URL) *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	if proxyURL != nil {
+		transport.Proxy = http.ProxyURL(proxyURL)
+	} else {
+		transport.Proxy = nil
+		transport.DialContext = safeDialContext
+	}
+	return &http.Client{
+		Timeout:   20 * time.Second,
+		Transport: transport,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return errors.New("too many redirects")
+			}
+			if _, err := ValidateProxyTarget(req.URL.String()); err != nil {
+				return err
+			}
+			if !isTrustedRefererHost(strings.ToLower(req.URL.Hostname())) {
+				req.Header.Del("Referer")
+			}
+			return nil
+		},
+	}
 }
 
 // FetchProxyImage fetches an external image safely with SSRF protection and NodeSeek/NodeImage referer support.
@@ -65,7 +103,7 @@ func FetchProxyImage(ctx context.Context, rawURL string) (*ProxiedImage, error) 
 		req.Header.Set("Referer", "https://www.nodeseek.com/")
 	}
 
-	resp, err := proxyHTTPClient.Do(req)
+	resp, err := getProxyHTTPClient().Do(req)
 	if err != nil {
 		return nil, &ProxyError{Status: http.StatusBadGateway, Code: "IMAGE_PROXY_FAILED", Message: "拉取上游图片失败"}
 	}

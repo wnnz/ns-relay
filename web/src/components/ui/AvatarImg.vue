@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { resolveDisplayImage, toImageProxyUrl } from '@/lib/imageProxy'
 import { cn } from '@/lib/utils'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { HTMLAttributes } from 'vue'
@@ -12,23 +13,28 @@ const props = defineProps<{
 
 const prefs = usePreferencesStore()
 const isDisguised = computed(() => prefs.skin !== 'default')
-const currentSrc = ref(props.src ?? '')
+
+const initial = resolveDisplayImage(props.src ?? '')
+const currentSrc = ref(initial.src)
+const origSrc = ref(initial.origSrc)
 const failed = ref(false)
-let proxyTried = false
+let proxyTried = initial.proxied
 
 watch(
   () => props.src,
   (next) => {
-    currentSrc.value = next ?? ''
+    const resolved = resolveDisplayImage(next ?? '')
+    currentSrc.value = resolved.src
+    origSrc.value = resolved.origSrc
     failed.value = false
-    proxyTried = false
+    proxyTried = resolved.proxied
   },
 )
 
 function onError() {
-  if (!proxyTried && currentSrc.value && currentSrc.value.startsWith('http')) {
+  if (!proxyTried && origSrc.value && origSrc.value.startsWith('http')) {
     proxyTried = true
-    currentSrc.value = `/api/v1/images/proxy?url=${encodeURIComponent(currentSrc.value)}`
+    currentSrc.value = toImageProxyUrl(origSrc.value)
     return
   }
   failed.value = true

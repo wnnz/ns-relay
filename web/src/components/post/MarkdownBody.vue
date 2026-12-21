@@ -5,6 +5,7 @@ import MarkdownIt from 'markdown-it'
 import DOMPurify from 'dompurify'
 import { X } from 'lucide-vue-next'
 import { enhanceAnsiBlocks } from '@/lib/ansi'
+import { normalizeImageSrc, shouldProxyUpfront, toImageProxyUrl } from '@/lib/imageProxy'
 import { registerMagicTabsPlugin } from '@/lib/magicTabs'
 import { enhanceMagicTabs } from '@/lib/magicTabsDom'
 import { renderPlainTextWithLinks, resolveInternalRoute, unwrapJumpHref } from '@/lib/richLinks'
@@ -30,34 +31,6 @@ registerMagicTabsPlugin(md)
 const containerRef = ref<HTMLElement | null>(null)
 const lightboxSrc = ref<string | null>(null)
 
-function toProxyUrl(raw: string): string {
-  return `/api/v1/images/proxy?url=${encodeURIComponent(raw)}`
-}
-
-function shouldProxyUpfront(src: string): boolean {
-  try {
-    const u = new URL(src)
-    const host = u.hostname.toLowerCase()
-    return (
-      host === 'nodeseek.com' ||
-      host.endsWith('.nodeseek.com') ||
-      host === 'nodeimage.com' ||
-      host.endsWith('.nodeimage.com')
-    )
-  } catch {
-    return false
-  }
-}
-
-function normalizeImageSrc(raw: string): string {
-  const trimmed = raw.trim()
-  if (!trimmed) return ''
-  if (trimmed.startsWith('/api/v1/images/proxy')) return trimmed
-  if (trimmed.startsWith('//')) return `https:${trimmed}`
-  if (trimmed.startsWith('/')) return `https://www.nodeseek.com${trimmed}`
-  return trimmed
-}
-
 const safeHtml = computed(() => {
   const raw = props.html
     ? props.html
@@ -71,7 +44,7 @@ const safeHtml = computed(() => {
       )
       if (candidate) {
         node.setAttribute('data-orig-src', candidate)
-        node.setAttribute('src', shouldProxyUpfront(candidate) ? toProxyUrl(candidate) : candidate)
+        node.setAttribute('src', shouldProxyUpfront(candidate) ? toImageProxyUrl(candidate) : candidate)
       }
       node.setAttribute('referrerpolicy', 'no-referrer')
       const inTabs = Boolean(node.closest?.('.nsk-magic-tabs'))
@@ -132,7 +105,7 @@ function onImageError(event: Event) {
   const orig = img.dataset.origSrc || img.src
   if (!orig || orig.startsWith('/api/v1/images/proxy') || !orig.startsWith('http')) return
   img.dataset.proxyTried = '1'
-  img.src = toProxyUrl(orig)
+  img.src = toImageProxyUrl(orig)
 }
 
 function enhanceRichBlocks() {

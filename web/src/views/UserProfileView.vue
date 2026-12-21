@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Award, Coins, Mail, MessageSquare, FileText } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
+import AvatarImg from '@/components/ui/AvatarImg.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import MarkdownBody from '@/components/post/MarkdownBody.vue'
 import UserActivityPanel, { type UserActivityTab } from '@/components/user/UserActivityPanel.vue'
@@ -90,12 +91,10 @@ usePullRefreshHandler(async () => {
     <template v-else-if="profile">
       <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex items-center gap-3.5">
-          <img
-            v-if="profile.avatar"
+          <AvatarImg
             :src="profile.avatar"
-            :alt="profile.username"
-            class="h-14 w-14 rounded-xl object-cover ring-2 ring-border"
-            referrerpolicy="no-referrer"
+            :name="profile.username"
+            class="h-14 w-14 rounded-xl text-lg ring-2 ring-border"
           />
           <div class="space-y-1 min-w-0">
             <div class="flex flex-wrap items-center gap-2">

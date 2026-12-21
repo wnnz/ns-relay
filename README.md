@@ -1,6 +1,6 @@
 # NSRelay
 
-一款轻盈、现代、可私有自托管的第三方 **NodeSeek** 客户端。基于 **Go 单二进制（`embed.FS` 内嵌前端）+ Vue 3 + shadcn-vue + Tailwind CSS v4 + PostgreSQL** 构建，提供彩透毛玻璃界面与全终端（小屏手机 / 大屏手机 / 平板 / 桌面 / PWA）自适应阅读体验。
+一款轻盈、现代、可私有自托管的第三方 **NodeSeek** 客户端。基于 **Go 单二进制（纯 Go 无 CGO，`embed.FS` 内嵌前端）+ Vue 3 + shadcn-vue + Tailwind CSS v4 + SQLite / PostgreSQL** 构建，提供彩透毛玻璃界面与全终端（小屏手机 / 大屏手机 / 平板 / 桌面 / PWA）自适应阅读体验。
 
 > **合规声明**：本项目仅合法使用 NodeSeek 官方公开 RSS（`https://rss.nodeseek.com/`）与用户自行导入的浏览器会话凭证，不包含任何绕过 Cloudflare / Turnstile 人机校验或破解验证码的逻辑。
 
@@ -49,46 +49,37 @@
 
 ## Windows 单文件（`.exe`）使用指南
 
-在 [GitHub Releases](https://github.com/wnnz/ns-relay/releases) 下载 `nsrelay-windows-amd64.exe`（单文件已内嵌前端页面，无需安装 Node.js 或 Go）。
+在 [GitHub Releases](https://github.com/wnnz/ns-relay/releases) 下载 `nsrelay-windows-amd64.exe`（单文件已内嵌前端页面与纯 Go SQLite 引擎，无需安装 Node.js、Go 或 PostgreSQL）。
 
-> **注意**：`nsrelay-windows-amd64.exe` 是一个后台 Web 服务程序，启动时读取系统环境变量（不会自动读取同目录 `.env` 文件）。**直接双击 `.exe` 会因缺少必填环境变量而闪退**，请按下方两种方式之一通过 PowerShell 或 `.bat` 脚本启动。
+### 方式一：零配置直接双击运行（推荐 · 自动创建 SQLite）
 
-### 方式一：零数据库快速体验（无需 PostgreSQL）
+1. 将 `nsrelay-windows-amd64.exe` 放入任意独立文件夹（例如 `D:\NSRelay\`）。
+2. **直接双击运行** `nsrelay-windows-amd64.exe`：
+   - 程序会自动在同目录创建 `data\nsrelay.db`（SQLite 数据库，持久化保存账号、加密 Cookie、定时签到、屏蔽规则与监控记录）和 `data\secret.key`（自动生成的 64 位加密主密钥）。
+   - 自动将本机 `COOKIE_SECURE` 设为 `false`，监听 `http://127.0.0.1:8080` 并自动打开浏览器进入初始化页面。
+3. 首次打开浏览器完成管理员账号初始化后，在「偏好与凭证」中导入 NodeSeek Cookie（推荐 `Copy as cURL`）即可正常使用。
 
-适合首次试用界面与浏览体验（数据仅存放在内存中，关闭窗口后配置与登录态会重置）：
+### 方式二：通过同目录 `.env` 自定义配置（仍可直接双击 `.exe`）
 
-```powershell
-$env:DEV_IN_MEMORY_STORE="true"
-$env:COOKIE_SECURE="false"
-$env:PORT="8080"
-# 如需走本地代理访问 NodeSeek，可取消下一行注释（支持 http:// 与 socks5://）
-# $env:UPSTREAM_PROXY="http://127.0.0.1:7890"
+程序启动时会自动读取与 `.exe` 同目录的 `.env` 文件（已有系统环境变量优先级更高）。若需配置本地代理、修改端口、指定 SQLite 路径或改连 PostgreSQL，只需在同目录新建 `.env` 文件后直接双击 `.exe`：
 
-.\nsrelay-windows-amd64.exe
+```dotenv
+# 修改监听端口（默认 8080）
+PORT=8080
+
+# 国内本地运行如需走代理访问 NodeSeek 与加载头像/图片（支持 http:// 与 socks5://）
+UPSTREAM_PROXY=http://127.0.0.1:7890
+
+# 可选：自定义 SQLite 数据库文件路径（默认 ./data/nsrelay.db）
+# SQLITE_PATH=./data/nsrelay.db
+
+# 可选：如需改用 PostgreSQL，配置以下两项即可自动切换
+# DATABASE_URL=postgres://nsrelay:你的密码@127.0.0.1:5432/nsrelay?sslmode=disable
+# SECRET_KEY=请替换为至少32位随机字符串
+# COOKIE_SECURE=false
 ```
 
-### 方式二：长期持久化运行（连接 PostgreSQL）
-
-适合日常长期使用（保存门禁账号、加密 Cookie、定时签到、屏蔽规则与监控配置）：
-
-1. 准备本地或远程 PostgreSQL 数据库，参考 [init-db.sql](deploy/podman/init-db.sql) 创建数据库 `nsrelay`（程序首次启动会自动执行建表迁移）。
-2. 在 `nsrelay-windows-amd64.exe` 同目录下新建 `start-nsrelay.bat`，写入以下内容后双击该 `.bat` 即可启动：
-
-```bat
-@echo off
-chcp 65001 >nul
-set PORT=8080
-set DATABASE_URL=postgres://nsrelay:你的数据库密码@127.0.0.1:5432/nsrelay?sslmode=disable
-set SECRET_KEY=请替换为至少32位随机字符串_切勿随意更改
-set COOKIE_SECURE=false
-REM 如需走本地代理访问 NodeSeek，取消下一行注释：
-REM set UPSTREAM_PROXY=http://127.0.0.1:7890
-
-"%~dp0nsrelay-windows-amd64.exe"
-pause
-```
-
-> 可在 PowerShell 中直接生成 64 位随机 `SECRET_KEY`（无需安装 OpenSSL）：
+> 可在 PowerShell 中直接生成 64 位随机 `SECRET_KEY`（PostgreSQL 模式需要，SQLite 模式留空会自动持久化生成）：
 > ```powershell
 > $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ($b | ForEach-Object { $_.ToString('x2') }) -join ''
 > ```
@@ -97,22 +88,22 @@ pause
 
 | 环境变量 | 是否必填 | 默认值 | 说明与示例 |
 | :--- | :---: | :---: | :--- |
-| `DATABASE_URL` | 持久化必填 | 无 | PostgreSQL 连接串，如 `postgres://nsrelay:密码@127.0.0.1:5432/nsrelay?sslmode=disable` |
-| `SECRET_KEY` | 持久化必填 | 无 | 至少 32 字符随机主密钥，用于 `AES-256-GCM` 加密存储 Cookie 与第三方密钥（**请妥善保存，勿随意更换**） |
-| `COOKIE_SECURE` | 本机建议修改 | `true` | 本机 `http://127.0.0.1` 或局域网 HTTP 访问必须设为 `false`；前方套了 HTTPS 反向代理时设为 `true` |
-| `PORT` | 可选 | `8080` | Web 服务监听端口（端口冲突时可改为 `18080` 等） |
-| `DEV_IN_MEMORY_STORE` | 可选 | `false` | 设为 `true` 时启用零数据库内存预览模式（无需 `DATABASE_URL` 与 `SECRET_KEY`，重启后数据清空） |
-| `UPSTREAM_PROXY` | 可选 | 空 | 访问 NodeSeek 上游的代理地址，支持 `http://127.0.0.1:7890` 或 `socks5://127.0.0.1:7890` |
+| `SQLITE_PATH` | 可选 | `./data/nsrelay.db` | 指定本地 SQLite 文件路径（未设 `DATABASE_URL` 时自动启用 SQLite 并自动建库） |
+| `DATABASE_URL` | PostgreSQL 必填 | 空 | 填写 `postgres://...` 切换至 PostgreSQL；也可填 `sqlite://./data/nsrelay.db` |
+| `SECRET_KEY` | PostgreSQL 必填 | 自动持久化生成 | 至少 32 字符随机主密钥；SQLite 模式留空自动生成并保存到 `data/secret.key`（**请勿随意删除或更换**） |
+| `COOKIE_SECURE` | 可选 | SQLite `false` / PG `true` | 本机 `http://127.0.0.1` 访问保持 `false`；前方套了 HTTPS 反向代理时设为 `true` |
+| `PORT` | 可选 | `8080` | Web 服务监听端口（端口被占用时可改为 `18080` 等） |
+| `UPSTREAM_PROXY` | 可选 | 空 | 访问 NodeSeek 上游与中转头像/图片的代理地址，如 `http://127.0.0.1:7890` 或 `socks5://127.0.0.1:7890` |
+| `OPEN_BROWSER` | 可选 | Windows 零配置 `true` | 双击零配置启动后是否自动打开默认浏览器，设为 `false` 可关闭 |
 | `RATE_LIMIT_RPS` | 可选 | `2` | 请求上游 NodeSeek 的每秒限流阈值，建议保持默认值避免触发风控 |
 | `NODEIMAGE_API_KEY` | 可选 | 空 | 预置 NodeImage 官方图床 API Key（也可启动后直接在 Web「偏好与凭证」页加密填写） |
-| `UPDATE_REPO` | 可选 | `wnnz/ns-relay` | 检查新版本的 GitHub 仓库，一般无需修改 |
+| `DEV_IN_MEMORY_STORE` | 可选 | `false` | 设为 `true` 时启用纯内存预览模式（重启后数据清空） |
 
-### 启动后访问与常见问题
+### 常见问题
 
-- **访问入口**：看到终端输出 `NSRelay listening on :8080` 后，浏览器打开 `http://127.0.0.1:8080` 完成管理员初始化，并在「偏好与凭证」中导入 NodeSeek Cookie（推荐 `Copy as cURL`）。
-- **本机无法保持登录态**：通过 `http://127.0.0.1` 或局域网 HTTP 访问时，`COOKIE_SECURE` 必须设为 `false`（默认 `true` 仅在 HTTPS 反代下生效）。
-- **Windows SmartScreen 拦截提示**：可执行文件未附带商业代码签名，首次运行若弹出保护提醒，点「更多信息 → 仍要运行」即可；也可下载同版本 `checksums.txt` 并执行 `Get-FileHash .\nsrelay-windows-amd64.exe -Algorithm SHA256` 校验一致性。
-- **健康检查**：可在另一终端运行 `.\nsrelay-windows-amd64.exe healthcheck` 或浏览器打开 `http://127.0.0.1:8080/api/v1/health`。
+- **Windows SmartScreen 拦截提示**：可执行文件未附带商业代码签名，首次运行若弹出保护提醒，点「更多信息 → 仍要运行」即可；也可下载同版本 `checksums.txt` 并执行 `Get-FileHash .\nsrelay-windows-amd64.exe -Algorithm SHA256` 校验完整性。
+- **备份与迁移**：SQLite 模式下只需备份整个 `data\` 目录（含 `nsrelay.db` 与 `secret.key`），即可完整迁移所有配置与加密凭证。
+- **健康检查**：可在终端运行 `.\nsrelay-windows-amd64.exe healthcheck` 或访问 `http://127.0.0.1:8080/api/v1/health`。
 
 ## 快速本地开发
 
