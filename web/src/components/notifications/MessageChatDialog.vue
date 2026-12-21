@@ -170,8 +170,11 @@ watch(
                   : 'glass-panel text-foreground'
               "
             >
-              <MarkdownBody v-if="m.isMarkdown" :markdown="m.content" />
-              <p v-else class="whitespace-pre-wrap">{{ m.content }}</p>
+              <MarkdownBody
+                :markdown="m.isMarkdown ? m.content : undefined"
+                :plain-text="!m.isMarkdown ? m.content : undefined"
+                @navigate="emit('update:open', false)"
+              />
             </div>
             <span v-if="m.createdAt" class="text-[10.5px] font-mono text-muted-foreground px-1">
               {{ formatRelativeTime(m.createdAt) }}

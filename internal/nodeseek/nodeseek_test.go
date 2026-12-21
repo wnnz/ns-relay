@@ -1,11 +1,19 @@
 package nodeseek
 
 import (
+	"context"
 	"encoding/base64"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
+
+	"github.com/wnnz/ns-relay/internal/crypto"
+	"github.com/wnnz/ns-relay/internal/storage/memory"
+	"github.com/wnnz/ns-relay/internal/vault"
 )
 
 func TestParseImportedCredentials_RawAndCurl(t *testing.T) {
@@ -456,5 +464,156 @@ func TestParseMessageThread(t *testing.T) {
 	}
 	if len(unreadIDs) != 1 || unreadIDs[0] != 81 {
 		t.Fatalf("expected only unread incoming id [81], got %v", unreadIDs)
+	}
+}
+
+func TestParsePostFloorMetaAndCommentActions(t *testing.T) {
+	postCfg := base64.StdEncoding.EncodeToString([]byte(`{
+		"postData": {
+			"postId": 889900,
+			"title": "互动测试贴",
+			"rank": 0,
+			"collected": false,
+			"comments": [
+				{"commentId": 9000, "floorIndex": 0, "markdown": "主楼原文"},
+				{
+					"commentId": 9002,
+					"floorIndex": 2,
+					"hot": true,
+					"markdown": "买线路机啊，买落地机有啥用",
+					"upvoteCount": 3,
+					"likeCount": 1,
+					"dislikeCount": 0,
+					"upvoted": true,
+					"liked": false,
+					"disliked": false,
+					"poster": {"isMe": true, "isOp": false},
+					"time": {"createdDateFormated": "2026-12-21 08:00:00", "editedDateRel": "5min ago"}
+				}
+			]
+		}
+	}`))
+	rawHTML := []byte(`<html><body>
+		<h1 class="post-title">互动测试贴</h1>
+		<div class="content-item op" data-comment-id="9000">
+			<a class="author-name" href="/space/10">op</a>
+			<article class="post-content"><p>主楼原文</p></article>
+		</div>
+		<ul class="comments">
+			<li class="content-item" id="2" data-comment-id="9002">
+				<a class="author-name" href="/space/20">Wize</a>
+				<div class="hot-badge"></div>
+				<span class="floor-link">#2</span>
+				<article class="post-content"><p>买线路机啊，买落地机有啥用</p></article>
+			</li>
+		</ul>
+		<script id="temp-script">` + postCfg + `</script>
+	</body></html>`)
+
+	detail, _, err := ParsePostHTML(rawHTML, "https://www.nodeseek.com", 889900, 1)
+	if err != nil {
+		t.Fatalf("ParsePostHTML failed: %v", err)
+	}
+	if len(detail.Comments) != 1 {
+		t.Fatalf("expected 1 comment, got %d", len(detail.Comments))
+	}
+	c := detail.Comments[0]
+	if c.CommentID != 9002 || !c.IsMe || !c.IsHot || c.UpvoteCount != 3 || c.LikeCount != 1 || !c.Upvoted || c.EditedAt != "5min ago" || c.Markdown != "买线路机啊，买落地机有啥用" {
+		t.Fatalf("unexpected floor comment meta: %+v", c)
+	}
+
+	var gotEdit map[string]any
+	var gotReact map[string]any
+	var gotReactPath string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/content/edit-comment":
+			_ = json.NewDecoder(r.Body).Decode(&gotEdit)
+			_, _ = w.Write([]byte(`{"success":true}`))
+		case "/api/statistics/upvote", "/api/statistics/like", "/api/statistics/dislike":
+			gotReactPath = r.URL.Path
+			_ = json.NewDecoder(r.Body).Decode(&gotReact)
+			_, _ = w.Write([]byte(`{"success":true,"current":2,"coin":518}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	store := memory.New()
+	cipher, err := crypto.NewCipher("0123456789abcdef0123456789abcdef")
+	if err != nil {
+		t.Fatalf("cipher init: %v", err)
+	}
+	v := vault.NewService(store, cipher)
+	_ = v.SaveJSON(context.Background(), vault.KeyNodeSeekCreds, Credentials{Cookie: "session=s1"}, map[string]any{"coin": 519})
+	client, err := NewClient(ClientOptions{BaseURL: srv.URL, RSSURL: srv.URL + "/rss", RateLimitRPS: 50, Vault: v})
+	if err != nil {
+		t.Fatalf("client init: %v", err)
+	}
+
+	if _, err := client.EditComment(context.Background(), 889900, 9002, "  新内容  "); err != nil {
+		t.Fatalf("EditComment failed: %v", err)
+	}
+	if int64FromAnyLoose(gotEdit["commentId"]) != 9002 || gotEdit["mode"] != "edit-comment" || gotEdit["content"] != "新内容" {
+		t.Fatalf("unexpected edit-comment payload: %+v", gotEdit)
+	}
+
+	res, err := client.ReactComment(context.Background(), 889900, 9002, "like")
+	if err != nil {
+		t.Fatalf("ReactComment failed: %v", err)
+	}
+	if gotReactPath != "/api/statistics/like" || int64FromAnyLoose(gotReact["commentId"]) != 9002 || gotReact["action"] != "add" {
+		t.Fatalf("unexpected reaction request: path=%s body=%+v", gotReactPath, gotReact)
+	}
+	if res.Current != 2 || res.Coin != 518 {
+		t.Fatalf("unexpected reaction result: %+v", res)
+	}
+}
+
+func TestParsePostPreservesNqAndTqBenchmarkHTML(t *testing.T) {
+	rawHTML := []byte(`<html><body>
+		<h1 class="post-title">VPS NQ &amp; TQ 测评</h1>
+		<div class="content-item op" data-comment-id="9100">
+			<a class="author-name" href="/space/10">op</a>
+			<article class="post-content">
+				<div class="nsk-magic-tabs">
+					<div class="nsk-magic-tab-title">💻基本信息</div>
+					<div class="nsk-magic-tab-body"><pre><code class="language-ansi">++++++++
+<span data-ansicode="27"></span>[36m容器/虚拟化：<span data-ansicode="27"></span>[32mKVM 虚拟机<span data-ansicode="27"></span>[0m</code></pre></div>
+					<div class="nsk-magic-tab-title">🌐网络质量</div>
+					<div class="nsk-magic-tab-body"><p><img data-src="https://i.111666.best/image/demo.webp" alt="image"></p></div>
+				</div>
+				<details>
+					<summary>TcpQuality 报告</summary>
+					<div class="nsk-magic-tabs">
+						<div class="nsk-magic-tab-title">IPv4回程</div>
+						<div class="nsk-magic-tab-body"><p><img src="https://tcpquality.ibsgss.uk/r/rgEt8SYKy9.png?section=ipv4" alt=""></p></div>
+					</div>
+					<p>报告链接：<a href="/jump?to=https%3A%2F%2Ftcpquality.ibsgss.uk%2Fr%2FrgEt8SYKy9">查看</a></p>
+				</details>
+			</article>
+		</div>
+	</body></html>`)
+
+	detail, _, err := ParsePostHTML(rawHTML, "https://www.nodeseek.com", 910001, 1)
+	if err != nil {
+		t.Fatalf("ParsePostHTML failed: %v", err)
+	}
+	for _, token := range []string{
+		`class="nsk-magic-tabs"`,
+		`class="nsk-magic-tab-title"`,
+		`class="nsk-magic-tab-body"`,
+		`class="language-ansi"`,
+		`data-ansicode="27"`,
+		`src="https://i.111666.best/image/demo.webp"`,
+		`src="https://tcpquality.ibsgss.uk/r/rgEt8SYKy9.png?section=ipv4"`,
+		`href="https://tcpquality.ibsgss.uk/r/rgEt8SYKy9"`,
+		`<details>`,
+		`<summary>TcpQuality 报告</summary>`,
+	} {
+		if !strings.Contains(detail.ContentHTML, token) {
+			t.Fatalf("expected ContentHTML to preserve %s, got:\n%s", token, detail.ContentHTML)
+		}
 	}
 }

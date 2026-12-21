@@ -4,6 +4,7 @@
 @import "./glass.css";
 @import "./skin-layouts.css";
 @import "./prose.css";
+@import "./benchmark.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

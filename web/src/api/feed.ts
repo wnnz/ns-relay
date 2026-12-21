@@ -1,5 +1,11 @@
 import { apiRequest } from './http'
-import type { Category, FeedResult, PostDetail } from '@/types/feed'
+import type {
+  Category,
+  CommentReactionAction,
+  CommentReactionResult,
+  FeedResult,
+  PostDetail,
+} from '@/types/feed'
 import type { CollectionResult, ReadHistoryItem } from '@/types/account'
 
 export const feedApi = {
@@ -38,6 +44,16 @@ export const feedApi = {
     apiRequest<Record<string, unknown>>(`/posts/${postId}/comments`, {
       method: 'POST',
       body: JSON.stringify({ content }),
+    }),
+  editComment: (postId: number, commentId: number, content: string) =>
+    apiRequest<Record<string, unknown>>(`/posts/${postId}/comments/${commentId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ content }),
+    }),
+  reactComment: (postId: number, commentId: number, action: CommentReactionAction) =>
+    apiRequest<CommentReactionResult>(`/posts/${postId}/comments/${commentId}/react`, {
+      method: 'POST',
+      body: JSON.stringify({ action }),
     }),
   collectPost: (
     postId: number,

@@ -134,7 +134,9 @@ func isTrustedRefererHost(hostLower string) bool {
 	return hostLower == "nodeseek.com" ||
 		strings.HasSuffix(hostLower, ".nodeseek.com") ||
 		hostLower == "nodeimage.com" ||
-		strings.HasSuffix(hostLower, ".nodeimage.com")
+		strings.HasSuffix(hostLower, ".nodeimage.com") ||
+		hostLower == "111666.best" ||
+		strings.HasSuffix(hostLower, ".111666.best")
 }
 
 func isBlockedIP(ip net.IP) bool {

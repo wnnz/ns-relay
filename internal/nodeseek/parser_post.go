@@ -146,10 +146,10 @@ func ParsePostHTML(raw []byte, baseURL string, postID int64, page int) (PostDeta
 		contentHTML = normalizeContentHTML(contentSel, baseURL)
 	}
 
-	comments := parseComments(doc, baseURL, opUID, opAuthor, page)
+	scriptMeta := parseTempScriptPost(doc)
+	comments := parseComments(doc, baseURL, opUID, opAuthor, page, scriptMeta)
 	totalPages := parseTotalPages(doc, page)
 	csrf := extractCSRF(doc, raw)
-	scriptMeta := parseTempScriptPost(doc)
 
 	return PostDetail{
 		ID:           postID,
@@ -174,7 +174,7 @@ func ParsePostHTML(raw []byte, baseURL string, postID int64, page int) (PostDeta
 	}, csrf, nil
 }
 
-func parseComments(doc *goquery.Document, baseURL string, opUID int64, opAuthor string, page int) []CommentItem {
+func parseComments(doc *goquery.Document, baseURL string, opUID int64, opAuthor string, page int, scriptMeta PostScriptMeta) []CommentItem {
 	comments := make([]CommentItem, 0, 20)
 	floorSeed := (page - 1) * 10
 
@@ -198,18 +198,49 @@ func parseComments(doc *goquery.Document, baseURL string, opUID int64, opAuthor 
 			}
 		}
 
+		commentID, _ := strconv.ParseInt(strings.TrimSpace(s.AttrOr("data-comment-id", "")), 10, 64)
+		var fm FloorScriptMeta
+		var hasFM bool
+		if commentID > 0 && len(scriptMeta.ByCommentID) > 0 {
+			fm, hasFM = scriptMeta.ByCommentID[commentID]
+		}
+		if !hasFM && len(scriptMeta.ByFloor) > 0 {
+			fm, hasFM = scriptMeta.ByFloor[floor]
+			if hasFM && commentID == 0 {
+				commentID = fm.CommentID
+			}
+		}
+		if createdAt == "" && fm.CreatedAt != "" {
+			createdAt = fm.CreatedAt
+		}
+
 		id := s.AttrOr("id", fmt.Sprintf("floor-%d", floor))
-		hasOPBadge := s.Find(".op-badge, .is-op, [title*='楼主']").Length() > 0
-		isOP := hasOPBadge || (opUID > 0 && uid == opUID) || (opAuthor != "" && opAuthor != "坛友" && author == opAuthor)
+		if commentID > 0 && s.Find(".hot-badge").Length() > 0 {
+			id = fmt.Sprintf("hot-%d", commentID)
+		}
+		hasOPBadge := s.Find(".op-badge, .is-op, .is-poster, [title*='楼主']").Length() > 0
+		isOP := hasOPBadge || fm.IsOP || (opUID > 0 && uid == opUID) || (opAuthor != "" && opAuthor != "坛友" && author == opAuthor)
+		isHot := s.Find(".hot-badge").Length() > 0 || fm.IsHot
 		comments = append(comments, CommentItem{
 			ID:           id,
+			CommentID:    commentID,
 			Floor:        floor,
 			Author:       author,
 			AuthorUID:    uid,
 			AuthorAvatar: avatar,
 			IsOP:         isOP,
+			IsMe:         fm.IsMe,
+			IsHot:        isHot,
+			Markdown:     fm.Markdown,
 			ContentHTML:  strings.TrimSpace(bodyHTML),
 			CreatedAt:    createdAt,
+			EditedAt:     fm.EditedAt,
+			UpvoteCount:  fm.UpvoteCount,
+			LikeCount:    fm.LikeCount,
+			DislikeCount: fm.DislikeCount,
+			Upvoted:      fm.Upvoted,
+			Liked:        fm.Liked,
+			Disliked:     fm.Disliked,
 		})
 	})
 	return comments

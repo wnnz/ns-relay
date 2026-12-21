@@ -71,16 +71,36 @@ func parseTempScriptUser(doc *goquery.Document, baseURL string) (UserProfile, bo
 	}, true, true
 }
 
-// PostScriptMeta captures per-post viewer state and OP raw markdown embedded in SSR #temp-script.
+// FloorScriptMeta captures per-floor reactions, authorship, and raw Markdown embedded in #temp-script.
+type FloorScriptMeta struct {
+	CommentID    int64
+	FloorIndex   int
+	Markdown     string
+	CreatedAt    string
+	EditedAt     string
+	UpvoteCount  int
+	LikeCount    int
+	DislikeCount int
+	Upvoted      bool
+	Liked        bool
+	Disliked     bool
+	IsHot        bool
+	IsMe         bool
+	IsOP         bool
+}
+
+// PostScriptMeta captures per-post viewer state and floor metadata embedded in SSR #temp-script.
 type PostScriptMeta struct {
 	Collected       bool
 	CollectionCount int
 	Rank            int
 	Title           string
 	OPMarkdown      string
+	ByCommentID     map[int64]FloorScriptMeta
+	ByFloor         map[int]FloorScriptMeta
 }
 
-// parseTempScriptPost extracts postData metadata and OP raw markdown from #temp-script.
+// parseTempScriptPost extracts postData metadata, floor reactions, and raw markdown from #temp-script.
 func parseTempScriptPost(doc *goquery.Document) PostScriptMeta {
 	rawB64 := strings.TrimSpace(doc.Find("script#temp-script").First().Text())
 	if rawB64 == "" {
@@ -95,24 +115,33 @@ func parseTempScriptPost(doc *goquery.Document) PostScriptMeta {
 	}
 	var env struct {
 		PostData *struct {
-			Collected       bool   `json:"collected"`
-			CollectionCount int    `json:"collectionCount"`
-			Rank            int    `json:"rank"`
-			Title           string `json:"title"`
-			Comments        []struct {
-				FloorIndex int    `json:"floorIndex"`
-				Markdown   string `json:"markdown"`
-			} `json:"comments"`
+			Collected       bool            `json:"collected"`
+			CollectionCount int             `json:"collectionCount"`
+			Rank            int             `json:"rank"`
+			Title           string          `json:"title"`
+			Comments        []map[string]any `json:"comments"`
 		} `json:"postData"`
 	}
 	if err := json.Unmarshal(decoded, &env); err != nil || env.PostData == nil {
 		return PostScriptMeta{}
 	}
+	byID := make(map[int64]FloorScriptMeta, len(env.PostData.Comments))
+	byFloor := make(map[int]FloorScriptMeta, len(env.PostData.Comments))
 	opMarkdown := ""
-	for _, c := range env.PostData.Comments {
-		if c.FloorIndex == 0 && c.Markdown != "" {
-			opMarkdown = c.Markdown
-			break
+	for _, rawC := range env.PostData.Comments {
+		fm := decodeFloorScriptMeta(rawC)
+		if fm.FloorIndex == 0 && fm.Markdown != "" && opMarkdown == "" {
+			opMarkdown = fm.Markdown
+		}
+		if fm.CommentID > 0 {
+			byID[fm.CommentID] = fm
+		}
+		if fm.FloorIndex > 0 && !fm.IsHot {
+			byFloor[fm.FloorIndex] = fm
+		} else if fm.FloorIndex > 0 {
+			if _, exists := byFloor[fm.FloorIndex]; !exists {
+				byFloor[fm.FloorIndex] = fm
+			}
 		}
 	}
 	return PostScriptMeta{
@@ -121,5 +150,49 @@ func parseTempScriptPost(doc *goquery.Document) PostScriptMeta {
 		Rank:            env.PostData.Rank,
 		Title:           strings.TrimSpace(env.PostData.Title),
 		OPMarkdown:      opMarkdown,
+		ByCommentID:     byID,
+		ByFloor:         byFloor,
+	}
+}
+
+func decodeFloorScriptMeta(m map[string]any) FloorScriptMeta {
+	fm := FloorScriptMeta{
+		CommentID:    int64FromAnyLoose(m["commentId"]),
+		FloorIndex:   int(int64FromAnyLoose(m["floorIndex"])),
+		Markdown:     stringFromAny(m["markdown"]),
+		UpvoteCount:  max(0, int(int64FromAnyLoose(m["upvoteCount"]))),
+		LikeCount:    max(0, int(int64FromAnyLoose(m["likeCount"]))),
+		DislikeCount: max(0, int(int64FromAnyLoose(m["dislikeCount"]))),
+		Upvoted:      boolFromAny(m["upvoted"]),
+		Liked:        boolFromAny(m["liked"]),
+		Disliked:     boolFromAny(m["disliked"]),
+		IsHot:        boolFromAny(m["hot"]),
+	}
+	if poster, ok := m["poster"].(map[string]any); ok {
+		fm.IsMe = boolFromAny(poster["isMe"])
+		fm.IsOP = boolFromAny(poster["isOp"])
+	}
+	if tm, ok := m["time"].(map[string]any); ok {
+		fm.CreatedAt = firstNonEmpty(stringFromAny(tm["createdDateFormated"]), stringFromAny(tm["createdDate"]))
+		if stringFromAny(tm["editedDate"]) != "" || stringFromAny(tm["editedDateFormated"]) != "" || stringFromAny(tm["editedDateRel"]) != "" {
+			fm.EditedAt = firstNonEmpty(stringFromAny(tm["editedDateFormated"]), stringFromAny(tm["editedDateRel"]), stringFromAny(tm["editedDate"]))
+		}
+	}
+	return fm
+}
+
+func int64FromAnyLoose(v any) int64 {
+	switch n := v.(type) {
+	case float64:
+		return int64(n)
+	case int64:
+		return n
+	case int:
+		return int64(n)
+	case string:
+		parsed, _ := strconv.ParseInt(strings.TrimSpace(n), 10, 64)
+		return parsed
+	default:
+		return 0
 	}
 }

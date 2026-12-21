@@ -64,13 +64,24 @@ type FeedResult struct {
 // CommentItem represents a floor reply inside a post thread.
 type CommentItem struct {
 	ID           string `json:"id"`
+	CommentID    int64  `json:"commentId,omitempty"`
 	Floor        int    `json:"floor"`
 	Author       string `json:"author"`
 	AuthorUID    int64  `json:"authorUid,omitempty"`
 	AuthorAvatar string `json:"authorAvatar,omitempty"`
 	IsOP         bool   `json:"isOp,omitempty"`
+	IsMe         bool   `json:"isMe,omitempty"`
+	IsHot        bool   `json:"isHot,omitempty"`
+	Markdown     string `json:"markdown,omitempty"`
 	ContentHTML  string `json:"contentHtml"`
 	CreatedAt    string `json:"createdAt"`
+	EditedAt     string `json:"editedAt,omitempty"`
+	UpvoteCount  int    `json:"upvoteCount"`
+	LikeCount    int    `json:"likeCount"`
+	DislikeCount int    `json:"dislikeCount"`
+	Upvoted      bool   `json:"upvoted,omitempty"`
+	Liked        bool   `json:"liked,omitempty"`
+	Disliked     bool   `json:"disliked,omitempty"`
 }
 
 // PostDetail holds a full thread page including original post and floor replies.
@@ -231,6 +242,24 @@ type EditPostRequest struct {
 // NewCommentRequest represents the payload for replying to a post.
 type NewCommentRequest struct {
 	Content string `json:"content"`
+}
+
+// EditCommentRequest represents the payload for editing an own floor reply.
+type EditCommentRequest struct {
+	Content string `json:"content"`
+}
+
+// CommentReactionRequest represents a reaction action ("upvote", "like", or "dislike") on a comment.
+type CommentReactionRequest struct {
+	Action string `json:"action"`
+}
+
+// CommentReactionResult captures the updated count and remaining coin balance after reacting.
+type CommentReactionResult struct {
+	Action  string `json:"action"`
+	Current int    `json:"current"`
+	Coin    int    `json:"coin,omitempty"`
+	Message string `json:"message,omitempty"`
 }
 
 // CollectionItem represents one thread in the user's official NodeSeek collection list.

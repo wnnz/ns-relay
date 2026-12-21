@@ -23,15 +23,24 @@ export function useKeyboardShortcuts() {
 
     if (e.key === '/') {
       e.preventDefault()
+      if (route.name === 'search') {
+        const input = document.getElementById('ns-page-search-input') as HTMLInputElement | null
+        input?.focus()
+        input?.select()
+        return
+      }
       const cat = route.name === 'feed' ? String(route.query.category || 'all') : 'all'
-      ns.openSearch({ category: cat })
+      void router.push({
+        path: '/search',
+        query: cat !== 'all' ? { category: cat } : undefined,
+      })
     } else if (e.key.toLowerCase() === 'n') {
       e.preventDefault()
       ns.newPostOpen = true
     } else if (e.key === '[' || e.key === ']') {
       const page = Math.max(1, Number(route.query.page || 1))
       const next = e.key === '[' ? Math.max(1, page - 1) : page + 1
-      if (next !== page && (route.name === 'feed' || route.name === 'post')) {
+      if (next !== page && (route.name === 'feed' || route.name === 'post' || route.name === 'search')) {
         void router.push({
           path: route.path,
           query: { ...route.query, page: next > 1 ? String(next) : undefined },

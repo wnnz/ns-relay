@@ -11,6 +11,8 @@ import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useToastStore } from '@/stores/toast'
 import { feedApi } from '@/api/feed'
+import { buildQuoteMarkdown } from '@/lib/commentQuote'
+import type { CommentItem } from '@/types/feed'
 import { ApiRequestError } from '@/types/api'
 
 const props = defineProps<{
@@ -68,22 +70,40 @@ function appendSnippet(snippet: string) {
   content.value = `${content.value}${snippet}`
 }
 
-function quoteFloor(author: string, floor: number) {
-  previewMode.value = false
-  const mention = `@${author} #${floor} `
-  if (!content.value.includes(mention)) {
-    content.value = content.value ? `${content.value}\n${mention}` : mention
-  }
+function focusComposerToEnd() {
   if (prefs.skin !== 'antigravity') {
     sectionRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
   requestAnimationFrame(() => {
-    rawTextarea.value?.focus()
+    const el = rawTextarea.value
+    if (el) {
+      el.focus()
+      el.setSelectionRange(el.value.length, el.value.length)
+    }
     autoResize()
   })
 }
 
-defineExpose({ quoteFloor })
+function quoteFloor(author: string, floor: number) {
+  previewMode.value = false
+  const mention = `@${author} [#${floor}](/post-${props.postId}-1#${floor}) `
+  if (!content.value.includes(mention)) {
+    content.value = content.value ? `${content.value}\n${mention}` : mention
+  }
+  focusComposerToEnd()
+}
+
+function quoteComment(comment: CommentItem) {
+  previewMode.value = false
+  const { head, block } = buildQuoteMarkdown(props.postId, comment)
+  if (!content.value.includes(head)) {
+    const prefix = content.value.trim() ? `${content.value.trimEnd()}\n\n` : ''
+    content.value = `${prefix}${block}`
+  }
+  focusComposerToEnd()
+}
+
+defineExpose({ quoteFloor, quoteComment })
 
 async function submit() {
   if (!content.value.trim() || submitting.value || uploadingCount.value > 0) return

@@ -12,7 +12,10 @@ NodeSeek 未提供公开 OpenAPI 规范，本中继仅合法使用官方公开�
 | 用户资料 | `/api/account/getInfo/{uid}`、`/space/{uid}` | `GET` | JSON / HTML | 由 `internal/nodeseek/parser_user.go` 解析 |
 | 每日签到 | `/api/attendance?random={true|false}` | `POST` | JSON | 需已绑定用户 Cookie |
 | 发表评论 | `/api/content/new-comment` | `POST` | JSON | 需 Cookie + 16 位随机字母数字 `csrf-token` Header |
+| 编辑评论 | `/api/content/edit-comment` | `POST` | JSON | `{ commentId, content, mode: "edit-comment" }` |
+| 楼层互动 | `/api/statistics/{upvote,like,dislike}` | `POST` | JSON | `{ commentId, action: "add" }`（点赞 / 投喂鸡腿 / 点踩） |
 | 发布新帖 | `/api/content/new-discussion` | `POST` | JSON | 需 Cookie + 16 位随机字母数字 `csrf-token` Header |
+| 编辑主贴 | `/api/content/edit-discussion` | `POST` | JSON | `{ postId, title, content, rank, mode: "edit-discussion" }` |
 | 收藏列表 | `/api/statistics/list-collection?page={n}` | `GET` | JSON | 返回官方分页 `collections` |
 | 收藏操作 | `/api/statistics/collection` | `POST` | JSON | `{ postId, action: "add" | "remove" }` |
 | 站内通知 | `/api/notification/{reply-to-me,at-me,message}/list`、`/api/notification/unread-count`、`markViewed` | `GET`/`POST` | JSON | 未读数、回复、@提及、私信列表与已读标记 |

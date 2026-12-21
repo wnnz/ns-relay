@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ArrowRight, Plus, RefreshCw, Sparkles } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import { useNsAccountStore } from '@/stores/nsAccount'
@@ -15,6 +16,7 @@ const emit = defineEmits<{
   refresh: []
 }>()
 
+const router = useRouter()
 const ns = useNsAccountStore()
 const prefs = usePreferencesStore()
 const query = ref('')
@@ -27,12 +29,13 @@ const sources: Array<{ value: FeedSource; label: string }> = [
 
 function submitSearch() {
   const q = query.value.trim()
+  const catQuery = props.category && props.category !== 'all' ? { category: props.category } : {}
   if (!q) {
-    ns.openSearch({ category: props.category })
+    void router.push({ path: '/search', query: catQuery })
     return
   }
   query.value = ''
-  ns.openSearch({ category: props.category, query: q })
+  void router.push({ path: '/search', query: { q, ...catQuery } })
 }
 </script>
 

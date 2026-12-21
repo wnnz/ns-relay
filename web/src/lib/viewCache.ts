@@ -56,6 +56,7 @@ export class ViewCache<T> {
 }
 
 export const feedCache = new ViewCache<FeedResult>(32, 45_000, 10 * 60_000)
+export const searchCache = new ViewCache<FeedResult>(24, 30_000, 5 * 60_000)
 export const postCache = new ViewCache<PostDetail>(40, 25_000, 5 * 60_000)
 export const notificationsCache = new ViewCache<NotificationResponse>(6, 30_000, 5 * 60_000)
 export const bookmarksCache = new ViewCache<CollectionResult>(12, 45_000, 10 * 60_000)
@@ -108,6 +109,7 @@ export function prefetchPost(postId: number) {
 
 export function clearAllViewCaches() {
   feedCache.clear()
+  searchCache.clear()
   postCache.clear()
   notificationsCache.clear()
   bookmarksCache.clear()

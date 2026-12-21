@@ -14,7 +14,6 @@ import ThemeToggle from './ThemeToggle.vue'
 import AntigravitySidebar from './AntigravitySidebar.vue'
 import AntigravityInspector from './AntigravityInspector.vue'
 import TabletNavRail from './TabletNavRail.vue'
-import MobileTopBar from './MobileTopBar.vue'
 import MobileBottomNav from './MobileBottomNav.vue'
 import { useShellNav } from '@/composables/useShellNav'
 
@@ -56,8 +55,6 @@ watch(
 
 <template>
   <div class="min-h-dvh lg:h-dvh lg:overflow-hidden flex flex-col bg-canvas">
-    <MobileTopBar />
-
     <!-- Antigravity 2.0 Top Window Bar (Desktop, measured 46px) -->
     <header class="hidden lg:flex h-[46px] sticky top-0 z-30 shrink-0 items-center justify-between bg-canvas px-3 select-none">
       <div class="flex items-center gap-1 min-w-0">
@@ -179,7 +176,7 @@ watch(
             @scroll.passive="updateActiveDot"
           >
             <div :class="inspectorOpen ? 'xl:pr-[324px]' : ''">
-              <main class="max-w-[780px] mx-auto w-full px-2.5 pt-1.5 pb-20 md:px-6 md:pt-3 md:pb-6">
+              <main class="max-w-[780px] mx-auto w-full px-2.5 pt-[max(0.5rem,env(safe-area-inset-top,0px))] pb-20 md:px-6 md:pt-3 md:pb-6">
                 <slot />
               </main>
             </div>

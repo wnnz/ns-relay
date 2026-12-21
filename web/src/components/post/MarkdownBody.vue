@@ -4,18 +4,28 @@ import { useRouter } from 'vue-router'
 import MarkdownIt from 'markdown-it'
 import DOMPurify from 'dompurify'
 import { X } from 'lucide-vue-next'
+import { enhanceAnsiBlocks } from '@/lib/ansi'
+import { registerMagicTabsPlugin } from '@/lib/magicTabs'
+import { enhanceMagicTabs } from '@/lib/magicTabsDom'
+import { renderPlainTextWithLinks, resolveInternalRoute, unwrapJumpHref } from '@/lib/richLinks'
 
 const props = defineProps<{
   html?: string
   markdown?: string
+  plainText?: string
+}>()
+
+const emit = defineEmits<{
+  navigate: []
 }>()
 
 const router = useRouter()
 const md = new MarkdownIt({
-  html: false,
+  html: true,
   linkify: true,
   breaks: true,
 })
+registerMagicTabsPlugin(md)
 
 const containerRef = ref<HTMLElement | null>(null)
 const lightboxSrc = ref<string | null>(null)
@@ -48,57 +58,12 @@ function normalizeImageSrc(raw: string): string {
   return trimmed
 }
 
-function unwrapJumpHref(raw: string): string {
-  const trimmed = raw.trim()
-  if (!trimmed) return ''
-  const full = trimmed.startsWith('/') ? `https://www.nodeseek.com${trimmed}` : trimmed
-  try {
-    const u = new URL(full)
-    if (u.pathname.toLowerCase() === '/jump') {
-      const target = (u.searchParams.get('to') || '').trim()
-      if (target) {
-        const dest = new URL(target)
-        if (dest.protocol === 'http:' || dest.protocol === 'https:') {
-          return dest.toString()
-        }
-      }
-    }
-    return full
-  } catch {
-    return full
-  }
-}
-
-function resolveInternalRoute(href: string): { path: string; query?: Record<string, string>; hash?: string } | null {
-  try {
-    const u = new URL(href, 'https://www.nodeseek.com')
-    const host = u.hostname.toLowerCase()
-    if (host !== 'www.nodeseek.com' && host !== 'nodeseek.com') return null
-
-    const postMatch = u.pathname.match(/^\/post-(\d+)(?:-(\d+))?$/)
-    if (postMatch) {
-      const id = postMatch[1]
-      const page = Number(postMatch[2] || 1)
-      const floor = u.hash.replace(/^#/, '')
-      return {
-        path: `/post/${id}`,
-        query: page > 1 ? { page: String(page) } : undefined,
-        hash: /^\d+$/.test(floor) ? `#floor-${floor}` : undefined,
-      }
-    }
-
-    const spaceMatch = u.pathname.match(/^\/space\/(\d+)$/)
-    if (spaceMatch) {
-      return { path: `/user/${spaceMatch[1]}` }
-    }
-    return null
-  } catch {
-    return null
-  }
-}
-
 const safeHtml = computed(() => {
-  const raw = props.html ? props.html : md.render(props.markdown ?? '')
+  const raw = props.html
+    ? props.html
+    : props.plainText !== undefined
+      ? renderPlainTextWithLinks(props.plainText)
+      : md.render(props.markdown ?? '')
   DOMPurify.addHook('afterSanitizeAttributes', (node) => {
     if (node.tagName === 'IMG') {
       const candidate = normalizeImageSrc(
@@ -109,7 +74,8 @@ const safeHtml = computed(() => {
         node.setAttribute('src', shouldProxyUpfront(candidate) ? toProxyUrl(candidate) : candidate)
       }
       node.setAttribute('referrerpolicy', 'no-referrer')
-      node.setAttribute('loading', 'lazy')
+      const inTabs = Boolean(node.closest?.('.nsk-magic-tabs'))
+      node.setAttribute('loading', inTabs ? 'eager' : 'lazy')
     }
     if (node.tagName === 'A') {
       const href = node.getAttribute('href') || ''
@@ -127,7 +93,7 @@ const safeHtml = computed(() => {
     }
   })
   const clean = DOMPurify.sanitize(raw, {
-    ADD_ATTR: ['target', 'rel', 'loading', 'referrerpolicy', 'data-orig-src'],
+    ADD_ATTR: ['target', 'rel', 'loading', 'referrerpolicy', 'data-orig-src', 'data-ansicode'],
   })
   DOMPurify.removeAllHooks()
   return clean
@@ -143,14 +109,13 @@ function onBodyClick(event: MouseEvent) {
     const internal = resolveInternalRoute(href)
     if (internal) {
       event.preventDefault()
+      emit('navigate')
       void router.push(internal)
       return
     }
-    if (href.startsWith('http://') || href.startsWith('https://')) {
-      event.preventDefault()
-      window.open(href, '_blank', 'noopener,noreferrer')
-      return
-    }
+    // Allow native browser navigation for external <a target="_blank" rel="noopener noreferrer">
+    // so mobile browsers and iOS PWAs never block the navigation via window.open popup filters.
+    return
   }
 
   if (target.tagName === 'IMG' && !target.classList.contains('sticker')) {
@@ -170,9 +135,11 @@ function onImageError(event: Event) {
   img.src = toProxyUrl(orig)
 }
 
-function enhanceCodeBlocks() {
+function enhanceRichBlocks() {
   const root = containerRef.value
   if (!root) return
+  enhanceAnsiBlocks(root)
+  enhanceMagicTabs(root)
   root.querySelectorAll('pre').forEach((pre) => {
     if (pre.querySelector('.ns-copy-btn')) return
     pre.classList.add('relative', 'group')
@@ -194,11 +161,11 @@ function enhanceCodeBlocks() {
   })
 }
 
-watch(safeHtml, () => void nextTick(enhanceCodeBlocks))
+watch(safeHtml, () => void nextTick(enhanceRichBlocks))
 
 onMounted(() => {
   containerRef.value?.addEventListener('error', onImageError, true)
-  void nextTick(enhanceCodeBlocks)
+  void nextTick(enhanceRichBlocks)
 })
 
 onBeforeUnmount(() => {

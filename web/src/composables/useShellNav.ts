@@ -29,6 +29,7 @@ export function useShellNav() {
 
   const breadcrumbTitle = computed(() => {
     if (route.name === 'feed') return activeCategoryName.value
+    if (route.name === 'search') return '站内搜索'
     if (route.name === 'post') return shellPostTitle.value || `Thread #${route.params.id}`
     if (route.name === 'notifications') return '消息通知'
     if (route.name === 'library') return '收藏与足迹'
@@ -49,7 +50,11 @@ export function useShellNav() {
   }
 
   function openSearch() {
-    ns.openSearch({ category: activeCategory.value || 'all' })
+    const cat = activeCategory.value
+    void router.push({
+      path: '/search',
+      query: cat && cat !== 'all' ? { category: cat } : undefined,
+    })
   }
 
   return {

@@ -10,7 +10,7 @@ useTheme()
 
 const route = useRoute()
 const isPublic = computed(() => Boolean(route.meta.public))
-const keepAliveViews = ['FeedView', 'NotificationsView', 'LibraryView']
+const keepAliveViews = ['FeedView', 'SearchView', 'NotificationsView', 'LibraryView']
 </script>
 
 <template>

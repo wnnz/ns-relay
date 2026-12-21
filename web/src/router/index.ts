@@ -11,18 +11,7 @@ const router = createRouter({
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true, title: '登录' } },
     { path: '/', name: 'feed', component: () => import('@/views/FeedView.vue'), meta: { title: '广场' } },
     { path: '/post/:id', name: 'post', component: () => import('@/views/PostDetailView.vue'), meta: { title: '加载中' } },
-    {
-      path: '/search',
-      name: 'search',
-      redirect: (to) => {
-        const ns = useNsAccountStore()
-        ns.openSearch({
-          query: typeof to.query.q === 'string' ? to.query.q : '',
-          category: typeof to.query.category === 'string' ? to.query.category : 'all',
-        })
-        return { path: '/' }
-      },
-    },
+    { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue'), meta: { title: '站内搜索' } },
     { path: '/notifications', name: 'notifications', component: () => import('@/views/NotificationsView.vue'), meta: { title: '消息通知' } },
     { path: '/user/:uid', name: 'user', component: () => import('@/views/UserProfileView.vue'), meta: { title: '用户主页' } },
     { path: '/library', name: 'library', component: () => import('@/views/LibraryView.vue'), meta: { title: '收藏与足迹' } },

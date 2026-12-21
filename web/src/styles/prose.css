@@ -1,4 +1,6 @@
 .ns-prose {
+  min-width: 0;
+  max-width: 100%;
   color: var(--foreground);
   line-height: 1.65;
   word-break: break-word;
@@ -46,7 +48,12 @@
   margin: 0.9rem 0;
   padding: 0.9rem 1rem;
   border-radius: 0.75rem;
+  max-width: 100%;
   overflow-x: auto;
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  tab-size: 4;
   background: rgba(15, 23, 42, 0.9);
   color: #e2e8f0;
   font-family: var(--font-mono);

@@ -1,20 +1,25 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Check, ChevronRight, Copy, CornerUpLeft } from 'lucide-vue-next'
+import { Check, ChevronRight, Copy } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import AvatarImg from '@/components/ui/AvatarImg.vue'
 import MarkdownBody from './MarkdownBody.vue'
+import CommentActionBar from './CommentActionBar.vue'
 import { formatRelativeTime } from '@/lib/utils'
 import { usePreferencesStore } from '@/stores/preferences'
-import type { CommentItem } from '@/types/feed'
+import type { CommentItem, CommentReactionAction } from '@/types/feed'
 
 const props = defineProps<{
   comment: CommentItem
   highlighted?: boolean
+  canEdit?: boolean
+  pendingAction?: CommentReactionAction | null
 }>()
 
 const emit = defineEmits<{
-  reply: [comment: CommentItem]
+  quote: [comment: CommentItem]
+  edit: [comment: CommentItem]
+  react: [comment: CommentItem, action: CommentReactionAction]
 }>()
 
 const prefs = usePreferencesStore()
@@ -39,24 +44,24 @@ function copyPlainText() {
   <article
     v-if="prefs.skin === 'antigravity' && comment.isOp"
     :id="`floor-${comment.floor}`"
-    class="scroll-mt-20 flex flex-col items-end space-y-1 transition-all duration-300"
+    class="scroll-mt-16 flex flex-col items-end space-y-1 transition-all duration-300"
     :class="highlighted ? 'rounded-xl ring-2 ring-primary/65 bg-primary/8 px-3 py-2 -mx-3' : ''"
   >
-    <div class="w-fit max-w-[90%] sm:max-w-[82%] rounded-2xl bg-primary/12 dark:bg-primary/18 px-4 py-2.5">
+    <div class="w-fit has-[.nsk-magic-tabs]:w-full has-[pre]:w-full min-w-0 max-w-[90%] sm:max-w-[82%] rounded-2xl bg-primary/12 dark:bg-primary/18 px-4 py-2.5">
       <MarkdownBody :html="comment.contentHtml" />
     </div>
-    <div class="flex items-center gap-2 px-1 text-[11px] text-muted-foreground/80">
-      <button
-        type="button"
-        class="inline-flex items-center gap-1 rounded-md px-1 py-0.5 hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
-        :title="`引用回复 @${comment.author} #${comment.floor}`"
-        @click="emit('reply', comment)"
-      >
-        <CornerUpLeft class="h-3 w-3" />
-      </button>
+    <div class="flex flex-wrap items-center justify-end gap-2 px-1 text-[11px] text-muted-foreground/80">
       <span>{{ comment.author }}</span>
       <span class="font-mono">#{{ comment.floor }}</span>
       <span>{{ formatRelativeTime(comment.createdAt) }}</span>
+      <CommentActionBar
+        :comment="comment"
+        :can-edit="canEdit"
+        :pending-action="pendingAction"
+        @react="emit('react', comment, $event)"
+        @quote="emit('quote', comment)"
+        @edit="emit('edit', comment)"
+      />
     </div>
   </article>
 
@@ -64,46 +69,54 @@ function copyPlainText() {
   <article
     v-else-if="prefs.skin === 'antigravity'"
     :id="`floor-${comment.floor}`"
-    class="scroll-mt-20 space-y-1.5 transition-all duration-300"
+    class="scroll-mt-16 space-y-1.5 transition-all duration-300"
     :class="highlighted ? 'rounded-xl ring-2 ring-primary/65 bg-primary/8 px-3 py-2 -mx-3' : ''"
   >
-    <header class="flex items-center gap-1 text-[12px] text-muted-foreground">
-      <RouterLink
-        v-if="comment.authorUid"
-        :to="`/user/${comment.authorUid}`"
-        class="hover:text-foreground transition-colors"
-      >
-        {{ comment.author }}
-      </RouterLink>
-      <span v-else>{{ comment.author }}</span>
-      <span class="opacity-55">·</span>
-      <span>{{ formatRelativeTime(comment.createdAt) }}</span>
-      <ChevronRight class="h-3 w-3 opacity-60" />
+    <header class="flex items-center justify-between gap-2 text-[12px] text-muted-foreground">
+      <div class="flex items-center gap-1 min-w-0">
+        <RouterLink
+          v-if="comment.authorUid"
+          :to="`/user/${comment.authorUid}`"
+          class="hover:text-foreground transition-colors truncate"
+        >
+          {{ comment.author }}
+        </RouterLink>
+        <span v-else class="truncate">{{ comment.author }}</span>
+        <span class="opacity-55">·</span>
+        <span>{{ formatRelativeTime(comment.createdAt) }}</span>
+        <span v-if="comment.editedAt" class="text-[11px] opacity-75">（已编辑）</span>
+        <ChevronRight class="h-3 w-3 opacity-60 shrink-0" />
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <Badge v-if="comment.isHot" variant="warning" class="text-[10px] px-1.5 py-0 font-semibold uppercase">
+          HOT
+        </Badge>
+        <span class="font-mono text-[11px]">#{{ comment.floor }}</span>
+      </div>
     </header>
 
     <div class="text-foreground">
       <MarkdownBody :html="comment.contentHtml" />
     </div>
 
-    <footer class="flex items-center gap-1 pt-0.5 text-[11px] text-muted-foreground/75">
+    <footer class="flex items-center justify-between gap-2 pt-0.5">
       <button
         type="button"
-        class="inline-flex h-6 w-6 items-center justify-center rounded-md hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
+        class="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/75 hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
         title="复制内容"
         @click="copyPlainText"
       >
         <Check v-if="copied" class="h-3 w-3 text-emerald-600" />
         <Copy v-else class="h-3 w-3" />
       </button>
-      <button
-        type="button"
-        class="inline-flex h-6 w-6 items-center justify-center rounded-md hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
-        :title="`引用回复 @${comment.author} #${comment.floor}`"
-        @click="emit('reply', comment)"
-      >
-        <CornerUpLeft class="h-3 w-3" />
-      </button>
-      <span class="font-mono pl-1">#{{ comment.floor }}</span>
+      <CommentActionBar
+        :comment="comment"
+        :can-edit="canEdit"
+        :pending-action="pendingAction"
+        @react="emit('react', comment, $event)"
+        @quote="emit('quote', comment)"
+        @edit="emit('edit', comment)"
+      />
     </footer>
   </article>
 
@@ -111,7 +124,7 @@ function copyPlainText() {
   <article
     v-else
     :id="`floor-${comment.floor}`"
-    class="scroll-mt-20 px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-1.5 transition-colors duration-300"
+    class="scroll-mt-16 px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-1.5 transition-colors duration-300"
     :class="highlighted ? 'bg-primary/10 ring-1 ring-inset ring-primary/55' : ''"
   >
     <header class="flex items-center justify-between gap-2">
@@ -119,7 +132,7 @@ function copyPlainText() {
         <AvatarImg
           :src="comment.authorAvatar"
           :name="comment.author || 'U'"
-          class="h-6 w-6 rounded-lg text-[11px]"
+          class="h-7 w-7 rounded-lg text-[11px] shrink-0"
         />
         <div class="flex flex-wrap items-center gap-1.5 min-w-0">
           <RouterLink
@@ -138,19 +151,24 @@ function copyPlainText() {
           <span class="text-[11px] text-muted-foreground">
             {{ formatRelativeTime(comment.createdAt) }}
           </span>
+          <span
+            v-if="comment.editedAt"
+            class="text-[10.5px] text-muted-foreground/80"
+            :title="`编辑于 ${comment.editedAt}`"
+          >
+            · 已编辑
+          </span>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          class="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-primary transition-colors cursor-pointer"
-          :title="`引用回复 @${comment.author} #${comment.floor}`"
-          @click="emit('reply', comment)"
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span
+          v-if="comment.isHot"
+          class="inline-flex h-5 items-center rounded-md bg-rose-500 px-1.5 text-[10px] font-semibold uppercase leading-none text-white"
+          title="热门回复"
         >
-          <CornerUpLeft class="h-3 w-3" />
-          <span class="hidden sm:inline">回复</span>
-        </button>
+          HOT
+        </span>
         <span class="font-mono text-[11px] text-muted-foreground">
           #{{ comment.floor }}
         </span>
@@ -158,5 +176,14 @@ function copyPlainText() {
     </header>
 
     <MarkdownBody :html="comment.contentHtml" />
+
+    <CommentActionBar
+      :comment="comment"
+      :can-edit="canEdit"
+      :pending-action="pendingAction"
+      @react="emit('react', comment, $event)"
+      @quote="emit('quote', comment)"
+      @edit="emit('edit', comment)"
+    />
   </article>
 </template>

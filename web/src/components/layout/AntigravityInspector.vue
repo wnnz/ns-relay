@@ -38,14 +38,18 @@ const ns = useNsAccountStore()
         <FileSearch class="h-4 w-4 text-muted-foreground" />
         <span>审查</span>
       </RouterLink>
-      <button
-        type="button"
-        class="flex h-[33px] w-full items-center gap-2.5 rounded-lg px-1.5 text-[13.5px] text-foreground/90 hover:bg-secondary/75 transition-colors cursor-pointer"
-        @click="ns.openSearch()"
+      <RouterLink
+        to="/search"
+        class="flex h-[33px] items-center gap-2.5 rounded-lg px-1.5 text-[13.5px] transition-colors"
+        :class="
+          route.name === 'search'
+            ? 'bg-secondary font-medium text-foreground'
+            : 'text-foreground/90 hover:bg-secondary/75'
+        "
       >
         <FileText class="h-4 w-4 text-muted-foreground" />
         <span>文件</span>
-      </button>
+      </RouterLink>
       <button
         type="button"
         class="flex h-[33px] w-full items-center gap-2.5 rounded-lg px-1.5 text-[13.5px] text-foreground/90 hover:bg-secondary/75 transition-colors cursor-pointer"

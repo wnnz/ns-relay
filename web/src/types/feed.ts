@@ -34,15 +34,35 @@ export interface FeedResult {
   items: PostSummary[]
 }
 
+export type CommentReactionAction = 'upvote' | 'like' | 'dislike'
+
+export interface CommentReactionResult {
+  action: CommentReactionAction
+  current: number
+  coin?: number
+  message?: string
+}
+
 export interface CommentItem {
   id: string
+  commentId?: number
   floor: number
   author: string
   authorUid?: number
   authorAvatar?: string
   isOp?: boolean
+  isMe?: boolean
+  isHot?: boolean
+  markdown?: string
   contentHtml: string
   createdAt: string
+  editedAt?: string
+  upvoteCount?: number
+  likeCount?: number
+  dislikeCount?: number
+  upvoted?: boolean
+  liked?: boolean
+  disliked?: boolean
 }
 
 export interface PostDetail {

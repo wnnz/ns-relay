@@ -1,22 +1,18 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  ChevronLeft,
-  ChevronRight,
-  MessageSquare,
-  UserCheck,
-} from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
-import GlassSelect from '@/components/ui/GlassSelect.vue'
 import PostDetailTopBar from '@/components/post/PostDetailTopBar.vue'
 import PostThreadHeader from '@/components/post/PostThreadHeader.vue'
-import CommentCard from '@/components/post/CommentCard.vue'
+import PostCommentsSection from '@/components/post/PostCommentsSection.vue'
+import ReactionConfirmDialog from '@/components/post/ReactionConfirmDialog.vue'
 import ReplyComposer from '@/components/post/ReplyComposer.vue'
 import EditPostModal from '@/components/compose/EditPostModal.vue'
+import EditCommentModal from '@/components/compose/EditCommentModal.vue'
 import ReadingProgress from '@/components/post/ReadingProgress.vue'
 import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import { usePostDetail } from '@/composables/usePostDetail'
+import { useCommentActions } from '@/composables/useCommentActions'
 import { useFloorJump } from '@/composables/useFloorJump'
 import { usePullRefreshHandler } from '@/composables/usePullToRefresh'
 import { setShellPostTitle } from '@/composables/useShellNav'
@@ -38,10 +34,23 @@ const { loading, bodyLoading, error, detail, load } = usePostDetail()
 const collecting = ref(false)
 const editModalOpen = ref(false)
 const opOnly = ref(false)
-const composerRef = ref<{ quoteFloor: (author: string, floor: number) => void } | null>(null)
+const composerRef = ref<{
+  quoteFloor: (author: string, floor: number) => void
+  quoteComment: (comment: CommentItem) => void
+} | null>(null)
 
 const postId = computed(() => Number(route.params.id))
 const currentPage = computed(() => Math.max(1, Number(route.query.page || 1)))
+const {
+  confirmTarget,
+  editingComment,
+  editCommentOpen,
+  canEditComment,
+  pendingActionFor,
+  openEditComment,
+  requestReaction,
+  confirmPaidReaction,
+} = useCommentActions(detail, currentPage)
 const canEdit = computed(() => {
   if (!detail.value || !ns.account.bound || detail.value.source !== 'web') return false
   if (ns.account.uid && detail.value.authorUid) return ns.account.uid === detail.value.authorUid
@@ -51,11 +60,6 @@ const canEdit = computed(() => {
 const visibleComments = computed(() => {
   const list = detail.value?.comments ?? []
   return opOnly.value ? list.filter((c) => c.isOp) : list
-})
-
-const pageOptions = computed(() => {
-  const total = detail.value?.totalPages ?? 1
-  return Array.from({ length: total }, (_, i) => ({ value: i + 1, label: `${i + 1} / ${total}` }))
 })
 
 const { highlightedFloor } = useFloorJump({
@@ -96,7 +100,7 @@ function goPage(next: number) {
 }
 
 function onQuoteReply(comment: CommentItem) {
-  composerRef.value?.quoteFloor(comment.author, comment.floor)
+  composerRef.value?.quoteComment(comment)
 }
 
 usePullRefreshHandler(() => load(postId.value, currentPage.value, { force: true }))
@@ -174,86 +178,19 @@ async function toggleBookmark() {
 
       <PostThreadHeader :detail="detail" :body-loading="bodyLoading" @go-first-page="goPage(1)" />
 
-      <section :class="prefs.skin === 'antigravity' ? 'space-y-4' : 'space-y-2'">
-        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
-          <div class="flex items-center gap-2">
-            <h2
-              v-if="prefs.skin === 'antigravity'"
-              class="text-xs font-medium text-muted-foreground"
-            >
-              已生成 {{ visibleComments.length }} 条上下文
-            </h2>
-            <h2 v-else class="text-xs sm:text-sm font-semibold flex items-center gap-1.5">
-              <MessageSquare class="h-3.5 w-3.5 text-primary" />
-              楼层讨论（{{ visibleComments.length }}）
-            </h2>
-            <button
-              type="button"
-              class="inline-flex items-center gap-1 rounded-lg px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer"
-              :class="opOnly ? 'bg-primary text-primary-foreground' : 'glass-pill text-muted-foreground hover:text-foreground'"
-              @click="opOnly = !opOnly"
-            >
-              <UserCheck class="h-3 w-3" />
-              只看楼主
-            </button>
-          </div>
-
-          <div v-if="detail.totalPages > 1" class="flex items-center gap-1">
-            <Button size="icon" variant="ghost" class="h-7 w-7" :disabled="currentPage <= 1" aria-label="上一页" @click="goPage(currentPage - 1)">
-              <ChevronLeft class="h-3.5 w-3.5" />
-            </Button>
-            <GlassSelect
-              :model-value="currentPage"
-              :options="pageOptions"
-              size="xs"
-              aria-label="选择页码"
-              class="w-auto min-w-[4.75rem] font-mono"
-              @update:model-value="goPage"
-            />
-            <Button size="icon" variant="ghost" class="h-7 w-7" :disabled="currentPage >= detail.totalPages" aria-label="下一页" @click="goPage(currentPage + 1)">
-              <ChevronRight class="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        </div>
-
-        <div
-          v-if="visibleComments.length === 0"
-          :class="
-            prefs.skin === 'antigravity'
-              ? 'py-6 text-center text-xs text-muted-foreground'
-              : 'glass-panel rounded-2xl p-4 text-center text-xs text-muted-foreground'
-          "
-        >
-          {{ opOnly ? '本页暂无楼主回复。' : '本页暂无楼层回复，欢迎抢沙发。' }}
-        </div>
-        <div
-          v-else
-          :class="
-            prefs.skin === 'antigravity'
-              ? 'space-y-6 py-1'
-              : 'glass-card rounded-2xl divide-y divide-border/55 overflow-hidden'
-          "
-        >
-          <CommentCard
-            v-for="c in visibleComments"
-            :key="c.id"
-            :comment="c"
-            :highlighted="highlightedFloor === c.floor"
-            @reply="onQuoteReply"
-          />
-        </div>
-
-        <div v-if="detail.totalPages > 1" class="flex items-center justify-between pt-1">
-          <Button size="sm" variant="secondary" :disabled="currentPage <= 1" @click="goPage(currentPage - 1)">
-            <ChevronLeft class="h-4 w-4" />
-            上一页
-          </Button>
-          <Button size="sm" variant="secondary" :disabled="currentPage >= detail.totalPages" @click="goPage(currentPage + 1)">
-            下一页
-            <ChevronRight class="h-4 w-4" />
-          </Button>
-        </div>
-      </section>
+      <PostCommentsSection
+        v-model:op-only="opOnly"
+        :comments="visibleComments"
+        :total-pages="detail.totalPages"
+        :current-page="currentPage"
+        :highlighted-floor="highlightedFloor"
+        :can-edit-comment="canEditComment"
+        :pending-action-for="pendingActionFor"
+        @go-page="goPage"
+        @quote="onQuoteReply"
+        @edit="openEditComment"
+        @react="requestReaction"
+      />
 
       <ReplyComposer ref="composerRef" :post-id="detail.id" @submitted="onReplySubmitted" />
     </template>
@@ -263,6 +200,21 @@ async function toggleBookmark() {
       :detail="detail"
       @update:open="editModalOpen = $event"
       @saved="onPostEdited"
+    />
+
+    <EditCommentModal
+      :open="editCommentOpen"
+      :post-id="postId"
+      :page="currentPage"
+      :comment="editingComment"
+      @update:open="editCommentOpen = $event"
+      @saved="onPostEdited"
+    />
+
+    <ReactionConfirmDialog
+      :target="confirmTarget"
+      @cancel="confirmTarget = null"
+      @confirm="confirmPaidReaction"
     />
 
     <ReadingProgress />

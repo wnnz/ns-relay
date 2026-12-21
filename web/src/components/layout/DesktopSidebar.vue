@@ -73,17 +73,21 @@ function selectCategory(slug: string) {
     </Button>
 
     <nav class="space-y-1">
-      <button
-        type="button"
-        class="flex h-9 w-full items-center justify-between gap-2 rounded-xl px-2.5 text-[13px] font-medium text-foreground/80 hover:bg-accent/70 hover:text-foreground transition-colors cursor-pointer"
-        @click="ns.openSearch({ category: activeCategory || 'all' })"
+      <RouterLink
+        :to="activeCategory && activeCategory !== 'all' ? { path: '/search', query: { category: activeCategory } } : '/search'"
+        class="flex h-9 w-full items-center justify-between gap-2 rounded-xl px-2.5 text-[13px] font-medium transition-colors"
+        :class="
+          route.name === 'search'
+            ? 'bg-primary/14 text-primary'
+            : 'text-foreground/80 hover:bg-accent/70 hover:text-foreground'
+        "
       >
         <span class="flex items-center gap-2 min-w-0">
           <Search class="h-3.5 w-3.5 shrink-0" />
           <span class="truncate">{{ skinMeta.nav.search }}</span>
         </span>
         <kbd class="rounded-md border border-border/70 bg-background/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">/</kbd>
-      </button>
+      </RouterLink>
 
       <RouterLink
         v-for="item in navItems"

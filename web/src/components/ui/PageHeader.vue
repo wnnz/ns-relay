@@ -30,15 +30,15 @@ const prefs = usePreferencesStore()
 
 <template>
   <header
-    class="w-full flex flex-wrap items-center justify-between gap-2"
+    class="w-full flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2"
     :class="[
       prefs.skin === 'antigravity'
-        ? 'bg-background/95 border-b border-border/60 min-h-[44px] px-1 py-1.5'
-        : 'glass-bar rounded-2xl min-h-[52px] px-3.5 py-2',
-      sticky ? 'sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] md:top-3 lg:top-[var(--sticky-top-lg)] z-20' : '',
+        ? 'bg-background/95 border-b border-border/60 h-[44px] min-h-[44px] px-1 py-1.5'
+        : 'glass-bar rounded-2xl h-[52px] min-h-[52px] px-3 sm:px-3.5 py-2',
+      sticky ? 'sticky top-[max(0.375rem,env(safe-area-inset-top,0px))] md:top-3 lg:top-[var(--sticky-top-lg)] z-30' : '',
     ]"
   >
-    <div class="flex items-center gap-2 min-w-0">
+    <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
       <Button
         v-if="backButton"
         size="sm"
@@ -69,7 +69,7 @@ const prefs = usePreferencesStore()
       {{ centerTitle }}
     </p>
 
-    <div v-if="$slots.actions" class="flex flex-wrap items-center gap-1.5 shrink-0">
+    <div v-if="$slots.actions" class="flex flex-nowrap items-center gap-1 sm:gap-1.5 shrink-0">
       <slot name="actions" />
     </div>
   </header>

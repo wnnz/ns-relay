@@ -31,7 +31,7 @@ interface CommandAction {
 const actions = computed<CommandAction[]>(() => {
   const base: CommandAction[] = [
     { id: 'new-post', label: '发布新主题', hint: '快捷键 N', icon: PenSquare, run: () => (ns.newPostOpen = true) },
-    { id: 'search', label: '打开悬浮搜索框', hint: '快捷键 /', icon: Search, run: () => ns.openSearch() },
+    { id: 'search', label: '前往站内搜索页面', hint: '快捷键 /', icon: Search, run: () => void router.push('/search') },
     { id: 'notifs', label: '查看消息通知', hint: '/notifications', icon: Bell, run: () => void router.push('/notifications') },
     { id: 'library', label: '收藏与阅读足迹', hint: '/library', icon: Bookmark, run: () => void router.push('/library') },
     { id: 'settings', label: '偏好、自动签到与蹲鸡监控', hint: '/settings', icon: Settings, run: () => void router.push('/settings') },
@@ -80,7 +80,7 @@ function submitDirectSearch() {
   const q = query.value.trim()
   if (!q) return
   ns.commandPaletteOpen = false
-  ns.openSearch({ query: q })
+  void router.push({ path: '/search', query: { q } })
 }
 </script>
 

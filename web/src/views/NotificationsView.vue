@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onActivated, ref, watch } from 'vue'
+import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
 import { AtSign, Bell, Check, CheckCheck, KeyRound, Mail, MessageCircleReply, MessageSquare } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -32,9 +32,9 @@ const chatPeerName = ref('')
 const chatPeerAvatar = ref('')
 
 const tabItems = computed(() => [
-  { value: 'reply' as const, label: '回复我的', icon: MessageCircleReply, badge: counts.value.reply },
-  { value: 'at' as const, label: '@ 提到我', icon: AtSign, badge: counts.value.at },
-  { value: 'message' as const, label: '站内私信', icon: Mail, badge: counts.value.message },
+  { value: 'reply' as const, label: '回复我的', shortLabel: '回复', icon: MessageCircleReply, badge: counts.value.reply },
+  { value: 'at' as const, label: '@ 提到我', shortLabel: '@我', icon: AtSign, badge: counts.value.at },
+  { value: 'message' as const, label: '站内私信', shortLabel: '私信', icon: Mail, badge: counts.value.message },
 ])
 
 const hasUnreadInTab = computed(() => items.value.some((i) => !i.read))
@@ -147,6 +147,9 @@ async function markAll() {
 
 watch([kind, () => ns.account.bound], () => void load(), { immediate: true })
 onActivated(() => void load())
+onDeactivated(() => {
+  chatOpen.value = false
+})
 usePullRefreshHandler(() => load(true))
 </script>
 
@@ -161,10 +164,11 @@ usePullRefreshHandler(() => load(true))
           size="sm"
           variant="secondary"
           :disabled="marking"
+          title="全部标为已读"
           @click="markAll"
         >
           <CheckCheck class="h-3.5 w-3.5" />
-          全部已读
+          <span class="hidden sm:inline">全部已读</span>
         </Button>
       </template>
     </PageHeader>

@@ -1,0 +1,219 @@
+/* NodeSeek Magic Tabs (nq / tq benchmark reports) & ANSI Terminal Blocks */
+
+.ns-prose .nsk-magic-tabs {
+  position: relative;
+  margin: 0.85rem 0;
+  width: 100%;
+  max-width: 100%;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 42%, transparent);
+  overflow: hidden;
+  overflow: clip;
+}
+
+.ns-prose .ns-magic-tablist {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  background: var(--glass-pill-bg);
+}
+
+.ns-prose .ns-magic-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
+  padding: 0 0.65rem;
+  border-radius: var(--radius-lg);
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.ns-prose .ns-magic-tab-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.ns-prose .ns-magic-tab-btn:hover {
+  color: var(--foreground);
+  background: var(--accent);
+}
+
+.ns-prose .ns-magic-tab-btn.is-active {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.ns-prose .nsk-magic-tab-title {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  border-bottom: 1px solid var(--border);
+  background: var(--glass-pill-bg);
+}
+
+.ns-prose .nsk-magic-tab-body {
+  position: relative;
+  z-index: 1;
+  padding: 0.65rem 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+  will-change: opacity;
+}
+
+/* Keep inactive panels composited with real layout geometry (no visibility:hidden / height:0)
+   so GPU tiles stay warm and tab swaps paint in a single atomic frame without flashing */
+.ns-prose .nsk-magic-tabs.is-hydrated > .nsk-magic-tab-body:not(.is-active) {
+  position: absolute;
+  top: 2.25rem;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ns-prose .nsk-magic-tab-body > :first-child { margin-top: 0; }
+.ns-prose .nsk-magic-tab-body > :last-child { margin-bottom: 0; }
+.ns-prose .nsk-magic-tab-body p:has(> img:only-child) { margin: 0; }
+
+.ns-prose .nsk-magic-tab-body img {
+  margin: 0.25rem auto;
+  border-radius: var(--radius-lg);
+}
+
+.ns-prose .nsk-magic-tab-body p > img:only-child {
+  margin: 0 auto;
+}
+
+@keyframes ns-tab-img-shimmer {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.85; }
+}
+
+.ns-prose .nsk-magic-tab-body img[data-ns-img-loading='1'] {
+  width: 100%;
+  min-height: 16rem;
+  border-color: transparent;
+  background: var(--muted);
+  animation: ns-tab-img-shimmer 1.4s ease-in-out infinite;
+}
+
+.ns-prose .nsk-magic-tab-body img[data-ns-img-broken='1'] {
+  display: none;
+}
+
+/* Foldable <details> / <summary> containers */
+.ns-prose details {
+  margin: 0.75rem 0;
+  padding: 0 0.75rem;
+  max-width: 100%;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 36%, transparent);
+  overflow: hidden;
+}
+
+.ns-prose details[open] { padding-bottom: 0.75rem; }
+
+.ns-prose details > summary {
+  margin: 0 -0.75rem;
+  padding: 0.55rem 0.85rem;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground);
+  background: var(--glass-pill-bg);
+  transition: background-color 140ms ease;
+}
+
+.ns-prose details > summary:hover {
+  background: color-mix(in srgb, var(--accent) 65%, var(--glass-pill-bg));
+}
+
+.ns-prose details[open] > summary {
+  margin-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ANSI Terminal Preformatted Report */
+.ns-prose pre.ns-ansi-pre {
+  background: #0b1120;
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: var(--radius-lg);
+  padding: 0.75rem 0.9rem;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    'Sarasa Mono SC', 'Noto Sans Mono CJK SC', 'Microsoft YaHei Mono', monospace;
+  font-size: 0.76rem;
+  line-height: 1.38;
+  font-variant-ligatures: none;
+}
+
+@media (min-width: 640px) {
+  .ns-prose pre.ns-ansi-pre { font-size: 0.8125rem; }
+}
+
+.ns-ansi-bold { font-weight: 700; }
+.ns-ansi-dim { opacity: 0.72; }
+.ns-ansi-italic { font-style: italic; }
+.ns-ansi-underline { text-decoration: underline; text-underline-offset: 2px; }
+.ns-ansi-strike { text-decoration: line-through; }
+
+.ns-ansi-fg-0 { color: #0f172a; }
+.ns-ansi-fg-0-bare { color: #64748b; }
+.ns-ansi-fg-1 { color: #f87171; }
+.ns-ansi-fg-2 { color: #4ade80; }
+.ns-ansi-fg-3 { color: #facc15; }
+.ns-ansi-fg-4 { color: #60a5fa; }
+.ns-ansi-fg-5 { color: #c084fc; }
+.ns-ansi-fg-6 { color: #22d3ee; }
+.ns-ansi-fg-7 { color: #e2e8f0; }
+.ns-ansi-fg-8 { color: #94a3b8; }
+.ns-ansi-fg-9 { color: #fca5a5; }
+.ns-ansi-fg-10 { color: #86efac; }
+.ns-ansi-fg-11 { color: #fde047; }
+.ns-ansi-fg-12 { color: #93c5fd; }
+.ns-ansi-fg-13 { color: #f0abfc; }
+.ns-ansi-fg-14 { color: #67e8f9; }
+.ns-ansi-fg-15 { color: #f8fafc; }
+.ns-ansi-fg-inv { color: #0b1120; }
+.ns-ansi-fg-custom { color: var(--ns-fg); }
+
+.ns-ansi-bg-0 { background-color: #0f172a; }
+.ns-ansi-bg-1 { background-color: #dc2626; }
+.ns-ansi-bg-2 { background-color: #16a34a; }
+.ns-ansi-bg-3 { background-color: #d97706; }
+.ns-ansi-bg-4 { background-color: #2563eb; }
+.ns-ansi-bg-5 { background-color: #9333ea; }
+.ns-ansi-bg-6 { background-color: #0891b2; }
+.ns-ansi-bg-7 { background-color: #cbd5e1; }
+.ns-ansi-bg-8 { background-color: #334155; }
+.ns-ansi-bg-9 { background-color: #ef4444; }
+.ns-ansi-bg-10 { background-color: #22c55e; }
+.ns-ansi-bg-11 { background-color: #eab308; }
+.ns-ansi-bg-12 { background-color: #3b82f6; }
+.ns-ansi-bg-13 { background-color: #a855f7; }
+.ns-ansi-bg-14 { background-color: #06b6d4; }
+.ns-ansi-bg-15 { background-color: #f1f5f9; }
+.ns-ansi-bg-inv { background-color: #e2e8f0; }
+.ns-ansi-bg-custom { background-color: var(--ns-bg); }

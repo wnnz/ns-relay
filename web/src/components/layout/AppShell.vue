@@ -3,7 +3,6 @@ import DefaultShell from './DefaultShell.vue'
 import AntigravityShell from './AntigravityShell.vue'
 import PullToRefreshIndicator from './PullToRefreshIndicator.vue'
 import CommandPalette from './CommandPalette.vue'
-import SearchOverlayModal from '@/components/search/SearchOverlayModal.vue'
 import ScrollToTop from './ScrollToTop.vue'
 import NewPostModal from '@/components/compose/NewPostModal.vue'
 import CookieImportModal from '@/components/account/CookieImportModal.vue'
@@ -27,7 +26,6 @@ const prefs = usePreferencesStore()
   <PullToRefreshIndicator />
   <ScrollToTop />
   <CommandPalette />
-  <SearchOverlayModal />
   <NewPostModal />
   <CookieImportModal />
 </template>

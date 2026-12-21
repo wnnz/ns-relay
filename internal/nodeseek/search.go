@@ -43,16 +43,28 @@ func (c *Client) searchUncached(ctx context.Context, q, cat string, page int) (F
 		items, hasMore, parseErr := ParseFeedHTML(body, c.baseURL, cat)
 		if parseErr == nil {
 			filtered := filterByCategory(items, cat)
-			if len(filtered) > 0 || (len(items) == 0 && bytes.Contains(body, []byte("post-list"))) {
+			isSearchDoc := bytes.Contains(body, []byte("post-list")) || bytes.Contains(body, []byte("nsk-body"))
+			if len(filtered) > 0 || (len(items) == 0 && (isSearchDoc || page > 1)) {
+				// NodeSeek /search renders 50 items per full page and keeps pager-next even past the final page.
+				nextAvailable := hasMore && len(items) > 0 && hasNextPageLink(body, page)
 				return FeedResult{
 					Category: cat,
 					Page:     page,
-					HasMore:  hasMore,
+					HasMore:  nextAvailable,
 					Source:   "web",
 					Items:    filtered,
 				}, nil
 			}
 		}
+	}
+	if page > 1 {
+		return FeedResult{
+			Category: cat,
+			Page:     page,
+			HasMore:  false,
+			Source:   "web",
+			Items:    []PostSummary{},
+		}, nil
 	}
 
 	// Scan recent category pages (cached) so category-scoped search works reliably even if upstream /search ignores category.
@@ -137,4 +149,12 @@ func filterSearchItems(items []PostSummary, query, cat string) []PostSummary {
 		}
 	}
 	return out
+}
+
+func hasNextPageLink(raw []byte, currentPage int) bool {
+	if bytes.Contains(raw, []byte("pager-next")) || bytes.Contains(raw, []byte(`rel="next"`)) || bytes.Contains(raw, []byte(`rel='next'`)) {
+		return true
+	}
+	nextMarker := fmt.Sprintf("page=%d", currentPage+1)
+	return bytes.Contains(raw, []byte(nextMarker))
 }

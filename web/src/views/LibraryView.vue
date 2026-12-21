@@ -27,8 +27,18 @@ const bookmarks = ref<BookmarkModel[]>([])
 const history = ref<ReadHistoryItem[]>([])
 
 const tabItems = computed(() => [
-  { value: 'bookmarks' as const, label: `官方收藏 (${bookmarks.value.length})`, icon: Bookmark },
-  { value: 'history' as const, label: `阅读足迹 (${history.value.length})`, icon: Clock },
+  {
+    value: 'bookmarks' as const,
+    label: `官方收藏 (${bookmarks.value.length})`,
+    shortLabel: `收藏 (${bookmarks.value.length})`,
+    icon: Bookmark,
+  },
+  {
+    value: 'history' as const,
+    label: `阅读足迹 (${history.value.length})`,
+    shortLabel: `足迹 (${history.value.length})`,
+    icon: Clock,
+  },
 ])
 
 async function loadBookmarks(targetPage = page.value, force = false) {
@@ -135,20 +145,22 @@ usePullRefreshHandler(() => Promise.all([loadBookmarks(page.value, true), loadHi
           size="sm"
           variant="ghost"
           :disabled="loadingBookmarks"
+          title="同步收藏"
           @click="loadBookmarks(page, true)"
         >
           <RefreshCw class="h-3.5 w-3.5" :class="loadingBookmarks ? 'animate-spin' : ''" />
-          同步
+          <span class="hidden sm:inline">同步</span>
         </Button>
         <Button
           v-else-if="tab === 'history' && history.length > 0"
           size="sm"
           variant="ghost"
           class="text-destructive"
+          title="清空足迹"
           @click="clearHistory"
         >
           <Trash2 class="h-3.5 w-3.5" />
-          清空
+          <span class="hidden sm:inline">清空</span>
         </Button>
       </template>
     </PageHeader>

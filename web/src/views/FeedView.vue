@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronLeft, ChevronRight, Compass, RefreshCw, Rss, Search } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Compass, PenSquare, RefreshCw, Rss, Search } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -129,11 +129,11 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
 
     <div
       v-else
-      class="sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] md:top-0 z-20 -mx-2.5 px-2.5 -mt-1.5 pt-1 pb-2 md:mx-0 md:px-0 md:-mt-3 md:pt-3 md:rounded-b-2xl space-y-2 glass-feed-sticky"
+      class="sticky top-0 z-30 -mx-2.5 px-2.5 -mt-2 pt-[max(0.5rem,env(safe-area-inset-top,0px))] pb-2 md:mx-0 md:px-0 md:-mt-3 md:pt-3 md:rounded-b-2xl space-y-2 glass-feed-sticky"
     >
       <PageHeader :title="categoryTitle" :icon="Compass" tone="blue">
         <template #title-extra>
-          <Badge variant="outline" class="font-mono text-[10px] uppercase">
+          <Badge variant="outline" class="hidden min-[375px]:inline-flex shrink-0 font-mono text-[10px] uppercase">
             <Rss v-if="feed.source === 'rss'" class="h-3 w-3 text-amber-500" />
             {{ feed.source }}
           </Badge>
@@ -150,9 +150,10 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
           <Button
             variant="ghost"
             size="icon"
+            class="hidden md:inline-flex"
             :title="`在「${categoryTitle}」中搜索`"
             :aria-label="`在${categoryTitle}中搜索`"
-            @click="ns.openSearch({ category: activeCategory })"
+            @click="router.push({ path: '/search', query: activeCategory !== 'all' ? { category: activeCategory } : undefined })"
           >
             <Search class="h-3.5 w-3.5" />
           </Button>
@@ -166,6 +167,16 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
             @click="load(activeCategory, currentPage, { force: true })"
           >
             <RefreshCw class="h-3.5 w-3.5" :class="refreshing ? 'animate-spin' : ''" />
+          </Button>
+
+          <Button
+            size="icon"
+            class="md:hidden h-8 w-8 rounded-lg"
+            title="发布新主题"
+            aria-label="发布新主题"
+            @click="ns.newPostOpen = true"
+          >
+            <PenSquare class="h-3.5 w-3.5" />
           </Button>
         </template>
       </PageHeader>

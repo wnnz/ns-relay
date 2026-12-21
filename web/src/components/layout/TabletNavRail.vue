@@ -24,6 +24,7 @@ const skinMeta = computed(() => getSkinMeta(prefs.skin))
 
 const navItems = [
   { to: '/', name: 'feed', label: '广场', icon: Compass },
+  { to: '/search', name: 'search', label: '搜索', icon: Search },
   { to: '/notifications', name: 'notifications', label: '通知', icon: Bell },
   { to: '/library', name: 'library', label: '收藏', icon: Bookmark },
   { to: '/settings', name: 'settings', label: '设置', icon: Settings },
@@ -49,15 +50,6 @@ const navItems = [
     </Button>
 
     <nav class="flex-1 flex flex-col items-center gap-1.5 pt-2">
-      <button
-        type="button"
-        title="搜索"
-        class="relative flex flex-col items-center justify-center w-13 h-12 rounded-xl text-[11px] font-medium text-muted-foreground hover:bg-accent/70 hover:text-foreground transition-colors cursor-pointer"
-        @click="ns.openSearch()"
-      >
-        <Search class="h-4 w-4 mb-0.5" />
-        <span>搜索</span>
-      </button>
       <RouterLink
         v-for="item in navItems"
         :key="item.name"
