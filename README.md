@@ -47,6 +47,73 @@
 3. 启动后验证 `/api/v1/health` 返回正常，最后告诉我访问地址与常用维护命令。
 ````
 
+## Windows 单文件（`.exe`）使用指南
+
+在 [GitHub Releases](https://github.com/wnnz/ns-relay/releases) 下载 `nsrelay-windows-amd64.exe`（单文件已内嵌前端页面，无需安装 Node.js 或 Go）。
+
+> **注意**：`nsrelay-windows-amd64.exe` 是一个后台 Web 服务程序，启动时读取系统环境变量（不会自动读取同目录 `.env` 文件）。**直接双击 `.exe` 会因缺少必填环境变量而闪退**，请按下方两种方式之一通过 PowerShell 或 `.bat` 脚本启动。
+
+### 方式一：零数据库快速体验（无需 PostgreSQL）
+
+适合首次试用界面与浏览体验（数据仅存放在内存中，关闭窗口后配置与登录态会重置）：
+
+```powershell
+$env:DEV_IN_MEMORY_STORE="true"
+$env:COOKIE_SECURE="false"
+$env:PORT="8080"
+# 如需走本地代理访问 NodeSeek，可取消下一行注释（支持 http:// 与 socks5://）
+# $env:UPSTREAM_PROXY="http://127.0.0.1:7890"
+
+.\nsrelay-windows-amd64.exe
+```
+
+### 方式二：长期持久化运行（连接 PostgreSQL）
+
+适合日常长期使用（保存门禁账号、加密 Cookie、定时签到、屏蔽规则与监控配置）：
+
+1. 准备本地或远程 PostgreSQL 数据库，参考 [init-db.sql](deploy/podman/init-db.sql) 创建数据库 `nsrelay`（程序首次启动会自动执行建表迁移）。
+2. 在 `nsrelay-windows-amd64.exe` 同目录下新建 `start-nsrelay.bat`，写入以下内容后双击该 `.bat` 即可启动：
+
+```bat
+@echo off
+chcp 65001 >nul
+set PORT=8080
+set DATABASE_URL=postgres://nsrelay:你的数据库密码@127.0.0.1:5432/nsrelay?sslmode=disable
+set SECRET_KEY=请替换为至少32位随机字符串_切勿随意更改
+set COOKIE_SECURE=false
+REM 如需走本地代理访问 NodeSeek，取消下一行注释：
+REM set UPSTREAM_PROXY=http://127.0.0.1:7890
+
+"%~dp0nsrelay-windows-amd64.exe"
+pause
+```
+
+> 可在 PowerShell 中直接生成 64 位随机 `SECRET_KEY`（无需安装 OpenSSL）：
+> ```powershell
+> $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ($b | ForEach-Object { $_.ToString('x2') }) -join ''
+> ```
+
+### 常用环境变量配置说明
+
+| 环境变量 | 是否必填 | 默认值 | 说明与示例 |
+| :--- | :---: | :---: | :--- |
+| `DATABASE_URL` | 持久化必填 | 无 | PostgreSQL 连接串，如 `postgres://nsrelay:密码@127.0.0.1:5432/nsrelay?sslmode=disable` |
+| `SECRET_KEY` | 持久化必填 | 无 | 至少 32 字符随机主密钥，用于 `AES-256-GCM` 加密存储 Cookie 与第三方密钥（**请妥善保存，勿随意更换**） |
+| `COOKIE_SECURE` | 本机建议修改 | `true` | 本机 `http://127.0.0.1` 或局域网 HTTP 访问必须设为 `false`；前方套了 HTTPS 反向代理时设为 `true` |
+| `PORT` | 可选 | `8080` | Web 服务监听端口（端口冲突时可改为 `18080` 等） |
+| `DEV_IN_MEMORY_STORE` | 可选 | `false` | 设为 `true` 时启用零数据库内存预览模式（无需 `DATABASE_URL` 与 `SECRET_KEY`，重启后数据清空） |
+| `UPSTREAM_PROXY` | 可选 | 空 | 访问 NodeSeek 上游的代理地址，支持 `http://127.0.0.1:7890` 或 `socks5://127.0.0.1:7890` |
+| `RATE_LIMIT_RPS` | 可选 | `2` | 请求上游 NodeSeek 的每秒限流阈值，建议保持默认值避免触发风控 |
+| `NODEIMAGE_API_KEY` | 可选 | 空 | 预置 NodeImage 官方图床 API Key（也可启动后直接在 Web「偏好与凭证」页加密填写） |
+| `UPDATE_REPO` | 可选 | `wnnz/ns-relay` | 检查新版本的 GitHub 仓库，一般无需修改 |
+
+### 启动后访问与常见问题
+
+- **访问入口**：看到终端输出 `NSRelay listening on :8080` 后，浏览器打开 `http://127.0.0.1:8080` 完成管理员初始化，并在「偏好与凭证」中导入 NodeSeek Cookie（推荐 `Copy as cURL`）。
+- **本机无法保持登录态**：通过 `http://127.0.0.1` 或局域网 HTTP 访问时，`COOKIE_SECURE` 必须设为 `false`（默认 `true` 仅在 HTTPS 反代下生效）。
+- **Windows SmartScreen 拦截提示**：可执行文件未附带商业代码签名，首次运行若弹出保护提醒，点「更多信息 → 仍要运行」即可；也可下载同版本 `checksums.txt` 并执行 `Get-FileHash .\nsrelay-windows-amd64.exe -Algorithm SHA256` 校验一致性。
+- **健康检查**：可在另一终端运行 `.\nsrelay-windows-amd64.exe healthcheck` 或浏览器打开 `http://127.0.0.1:8080/api/v1/health`。
+
 ## 快速本地开发
 
 ```powershell
