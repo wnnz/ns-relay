@@ -24,6 +24,7 @@ import (
 	"github.com/wnnz/ns-relay/internal/storage/memory"
 	"github.com/wnnz/ns-relay/internal/storage/postgres"
 	"github.com/wnnz/ns-relay/internal/storage/sqlite"
+	"github.com/wnnz/ns-relay/internal/sysproxy"
 	"github.com/wnnz/ns-relay/internal/updater"
 	"github.com/wnnz/ns-relay/internal/vault"
 	"github.com/wnnz/ns-relay/internal/webpush"
@@ -41,6 +42,9 @@ func main() {
 		os.Exit(1)
 	}
 
+	if err := sysproxy.InstallDefault(cfg.UpstreamProxy); err != nil {
+		fatalStartup(cfg.AutoLocalMode, "configure proxy: %v", err)
+	}
 	if err := nodeimage.ConfigureProxy(cfg.UpstreamProxy); err != nil {
 		fatalStartup(cfg.AutoLocalMode, "configure image proxy: %v", err)
 	}
@@ -120,7 +124,7 @@ func main() {
 
 	go func() {
 		localURL := "http://127.0.0.1:" + cfg.Port
-		log.Printf("NSRelay listening on :%s (%s) [storage=%s]", cfg.Port, localURL, cfg.StorageDriver)
+		log.Printf("NSRelay listening on :%s (%s) [storage=%s proxy=%s]", cfg.Port, localURL, cfg.StorageDriver, sysproxy.DescribeActive(cfg.UpstreamProxy))
 		if cfg.StorageDriver == "sqlite" {
 			log.Printf("SQLite database: %s", cfg.SQLitePath)
 		}

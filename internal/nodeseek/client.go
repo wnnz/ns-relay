@@ -13,6 +13,7 @@ import (
 
 	"golang.org/x/time/rate"
 
+	"github.com/wnnz/ns-relay/internal/sysproxy"
 	"github.com/wnnz/ns-relay/internal/vault"
 )
 
@@ -37,16 +38,14 @@ type ClientOptions struct {
 	Vault        *vault.Service
 }
 
-// NewClient constructs a NodeSeek Client with rate limiting and optional proxy transport.
+// NewClient constructs a NodeSeek Client with rate limiting and optional/system proxy transport.
 func NewClient(opts ClientOptions) (*Client, error) {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
-	if opts.ProxyURL != "" {
-		parsed, err := url.Parse(opts.ProxyURL)
-		if err != nil {
-			return nil, fmt.Errorf("invalid UPSTREAM_PROXY: %w", err)
-		}
-		transport.Proxy = http.ProxyURL(parsed)
+	proxyFn, err := sysproxy.ProxyFunc(opts.ProxyURL)
+	if err != nil {
+		return nil, err
 	}
+	transport.Proxy = proxyFn
 	rps := opts.RateLimitRPS
 	if rps <= 0 {
 		rps = 2

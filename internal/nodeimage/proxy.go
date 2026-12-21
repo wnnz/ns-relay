@@ -3,7 +3,6 @@ package nodeimage
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -11,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/wnnz/ns-relay/internal/sysproxy"
 )
 
 const maxProxyImageBytes = 15 << 20
@@ -31,57 +32,78 @@ type ProxiedImage struct {
 }
 
 var (
-	proxyClientMu   sync.RWMutex
-	proxyHTTPClient = buildProxyHTTPClient(nil)
+	proxyClientMu    sync.RWMutex
+	directSafeClient = buildDirectSafeClient()
+	proxyFnOverride  func(*http.Request) (*url.URL, error)
+	proxiedClient    = buildProxiedHTTPClient()
 )
 
-// ConfigureProxy sets an optional upstream HTTP/SOCKS5 proxy for relayed image fetches.
+// ConfigureProxy sets an optional explicit upstream proxy for relayed image fetches.
+// When empty, system/environment proxies are resolved dynamically via sysproxy.
 func ConfigureProxy(rawProxyURL string) error {
 	trimmed := strings.TrimSpace(rawProxyURL)
-	var parsed *url.URL
+	var fn func(*http.Request) (*url.URL, error)
 	if trimmed != "" {
-		u, err := url.Parse(trimmed)
+		var err error
+		fn, err = sysproxy.ProxyFunc(trimmed)
 		if err != nil {
-			return fmt.Errorf("invalid UPSTREAM_PROXY: %w", err)
+			return err
 		}
-		parsed = u
 	}
 	proxyClientMu.Lock()
-	proxyHTTPClient = buildProxyHTTPClient(parsed)
+	proxyFnOverride = fn
 	proxyClientMu.Unlock()
 	return nil
 }
 
-func getProxyHTTPClient() *http.Client {
+func resolveImageProxy(req *http.Request) (*url.URL, error) {
 	proxyClientMu.RLock()
-	c := proxyHTTPClient
+	fn := proxyFnOverride
 	proxyClientMu.RUnlock()
-	return c
+	if fn != nil {
+		return fn(req)
+	}
+	return sysproxy.Resolve(req)
 }
 
-func buildProxyHTTPClient(proxyURL *url.URL) *http.Client {
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	if proxyURL != nil {
-		transport.Proxy = http.ProxyURL(proxyURL)
-	} else {
-		transport.Proxy = nil
-		transport.DialContext = safeDialContext
+func selectImageHTTPClient(req *http.Request) *http.Client {
+	if pURL, err := resolveImageProxy(req); err == nil && pURL != nil {
+		return proxiedClient
 	}
+	return directSafeClient
+}
+
+func checkImageRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 5 {
+		return errors.New("too many redirects")
+	}
+	if _, err := ValidateProxyTarget(req.URL.String()); err != nil {
+		return err
+	}
+	if !isTrustedRefererHost(strings.ToLower(req.URL.Hostname())) {
+		req.Header.Del("Referer")
+	}
+	return nil
+}
+
+func buildDirectSafeClient() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = nil
+	transport.DialContext = safeDialContext
 	return &http.Client{
-		Timeout:   20 * time.Second,
-		Transport: transport,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 5 {
-				return errors.New("too many redirects")
-			}
-			if _, err := ValidateProxyTarget(req.URL.String()); err != nil {
-				return err
-			}
-			if !isTrustedRefererHost(strings.ToLower(req.URL.Hostname())) {
-				req.Header.Del("Referer")
-			}
-			return nil
-		},
+		Timeout:       20 * time.Second,
+		Transport:     transport,
+		CheckRedirect: checkImageRedirect,
+	}
+}
+
+func buildProxiedHTTPClient() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = resolveImageProxy
+	return &http.Client{
+		Timeout:       20 * time.Second,
+		Transport:     transport,
+		CheckRedirect: checkImageRedirect,
 	}
 }
 
@@ -103,7 +125,7 @@ func FetchProxyImage(ctx context.Context, rawURL string) (*ProxiedImage, error) 
 		req.Header.Set("Referer", "https://www.nodeseek.com/")
 	}
 
-	resp, err := getProxyHTTPClient().Do(req)
+	resp, err := selectImageHTTPClient(req).Do(req)
 	if err != nil {
 		return nil, &ProxyError{Status: http.StatusBadGateway, Code: "IMAGE_PROXY_FAILED", Message: "拉取上游图片失败"}
 	}

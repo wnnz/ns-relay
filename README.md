@@ -56,7 +56,7 @@
 1. 将 `nsrelay-windows-amd64.exe` 放入任意独立文件夹（例如 `D:\NSRelay\`）。
 2. **直接双击运行** `nsrelay-windows-amd64.exe`：
    - 程序会自动在同目录创建 `data\nsrelay.db`（SQLite 数据库，持久化保存账号、加密 Cookie、定时签到、屏蔽规则与监控记录）和 `data\secret.key`（自动生成的 64 位加密主密钥）。
-   - 自动将本机 `COOKIE_SECURE` 设为 `false`，监听 `http://127.0.0.1:8080` 并自动打开浏览器进入初始化页面。
+   - 自动将本机 `COOKIE_SECURE` 设为 `false`，自动识别并跟随 Windows 系统代理（如 Clash / v2rayN 系统代理，支持开关热切换），监听 `http://127.0.0.1:8080` 并自动打开浏览器进入初始化页面。
 3. 首次打开浏览器完成管理员账号初始化后，在「偏好与凭证」中导入 NodeSeek Cookie（推荐 `Copy as cURL`）即可正常使用。
 
 ### 方式二：通过同目录 `.env` 自定义配置（仍可直接双击 `.exe`）
@@ -93,7 +93,7 @@ UPSTREAM_PROXY=http://127.0.0.1:7890
 | `SECRET_KEY` | PostgreSQL 必填 | 自动持久化生成 | 至少 32 字符随机主密钥；SQLite 模式留空自动生成并保存到 `data/secret.key`（**请勿随意删除或更换**） |
 | `COOKIE_SECURE` | 可选 | SQLite `false` / PG `true` | 本机 `http://127.0.0.1` 访问保持 `false`；前方套了 HTTPS 反向代理时设为 `true` |
 | `PORT` | 可选 | `8080` | Web 服务监听端口（端口被占用时可改为 `18080` 等） |
-| `UPSTREAM_PROXY` | 可选 | 空 | 访问 NodeSeek 上游与中转头像/图片的代理地址，如 `http://127.0.0.1:7890` 或 `socks5://127.0.0.1:7890` |
+| `UPSTREAM_PROXY` | 可选 | 自动跟随系统代理 | 手动指定上游代理（覆盖 Windows 系统代理与环境变量），如 `http://127.0.0.1:7890` 或 `socks5://127.0.0.1:7890` |
 | `OPEN_BROWSER` | 可选 | Windows 零配置 `true` | 双击零配置启动后是否自动打开默认浏览器，设为 `false` 可关闭 |
 | `RATE_LIMIT_RPS` | 可选 | `2` | 请求上游 NodeSeek 的每秒限流阈值，建议保持默认值避免触发风控 |
 | `NODEIMAGE_API_KEY` | 可选 | 空 | 预置 NodeImage 官方图床 API Key（也可启动后直接在 Web「偏好与凭证」页加密填写） |
