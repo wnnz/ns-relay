@@ -198,11 +198,23 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
     <div v-else-if="feed.items.length === 0" class="glass-card rounded-2xl p-8 text-center space-y-3">
       <p class="text-sm font-medium">当前板块暂无可显示的帖子</p>
       <p class="text-xs text-muted-foreground">
-        在 RSS 模式下仅包含全站最新实时流，你可以切回「广场」查看全部最新内容。
+        {{
+          activeCategory === 'inside' && !ns.account.bound
+            ? '「内版」仅对已登录且等级达标的 NodeSeek 会员开放，请先导入有效浏览器 Cookie。'
+            : '在 RSS 模式下仅包含公开实时流，你可以切至「智能 / 网页」源或返回「广场」查看全部内容。'
+        }}
       </p>
-      <Button v-if="activeCategory !== 'all'" size="sm" variant="secondary" @click="selectCategory('all')">
-        返回广场
-      </Button>
+      <div class="flex justify-center gap-2">
+        <Button v-if="activeCategory === 'inside' && !ns.account.bound" size="sm" @click="ns.cookieModalOpen = true">
+          导入 Cookie
+        </Button>
+        <Button v-else-if="prefs.feedSource === 'rss'" size="sm" @click="setSource('auto')">
+          切换至智能源
+        </Button>
+        <Button v-if="activeCategory !== 'all'" size="sm" variant="secondary" @click="selectCategory('all')">
+          返回广场
+        </Button>
+      </div>
     </div>
 
     <div v-else class="space-y-2.5">

@@ -143,12 +143,7 @@ func ParsePostHTML(raw []byte, baseURL string, postID int64, page int) (PostDeta
 		title = strings.TrimSuffix(strings.TrimSpace(doc.Find("title").First().Text()), " - NodeSeek")
 	}
 
-	catSlug := "all"
-	if href, ok := doc.Find(".post-category, .content-category a, a[href*='/categories/']").First().Attr("href"); ok {
-		if m := reCatSlug.FindStringSubmatch(href); len(m) > 1 {
-			catSlug = NormalizeCategory(m[1])
-		}
-	}
+	catSlug := extractPostDetailCategory(doc, scriptMeta.Category)
 
 	opItem := findOPContainer(doc, page)
 	opAuthor, opUID := scriptMeta.OPName, scriptMeta.OPUID
@@ -252,4 +247,45 @@ func extractCSRF(doc *goquery.Document, raw []byte) string {
 		return string(m[1])
 	}
 	return ""
+}
+
+func extractPostDetailCategory(doc *goquery.Document, scriptCat string) string {
+	if strings.TrimSpace(scriptCat) != "" {
+		if norm := NormalizeCategory(scriptCat); norm != "all" {
+			return norm
+		}
+	}
+	// Try post-scoped category selectors in strict priority order so global <header> nav links never match first.
+	for _, selector := range []string{
+		".nsk-post .post-category",
+		".post-category",
+		".content-category a",
+		".nsk-post a[href*='/categories/']",
+		".nsk-post-wrapper a[href*='/categories/']",
+		"article a[href*='/categories/']",
+	} {
+		var found string
+		doc.Find(selector).EachWithBreak(func(_ int, s *goquery.Selection) bool {
+			if s.ParentsFiltered("header, nav, #nsk-head").Length() > 0 {
+				return true
+			}
+			if href, ok := s.Attr("href"); ok {
+				if m := reCatSlug.FindStringSubmatch(href); len(m) > 1 {
+					found = NormalizeCategory(m[1])
+					return false
+				}
+			}
+			if txt := strings.TrimSpace(s.Text()); txt != "" {
+				if norm := NormalizeCategory(txt); norm != "all" {
+					found = norm
+					return false
+				}
+			}
+			return true
+		})
+		if found != "" {
+			return found
+		}
+	}
+	return "all"
 }

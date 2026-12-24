@@ -729,3 +729,35 @@ func TestSearchRetries429AndSkipsCachingFallback(t *testing.T) {
 		t.Fatalf("expected immediate recovery to 2 items without stale fallback cache, got len=%d notice=%q", len(recovered.Items), recovered.Notice)
 	}
 }
+
+func TestOfficialCategoriesAndInsidePostCategoryExtraction(t *testing.T) {
+	if CategoryName("inside") != "内版" || NormalizeCategory("内版") != "inside" {
+		t.Fatalf("expected inside <-> 内版, got name=%q norm=%q", CategoryName("inside"), NormalizeCategory("内版"))
+	}
+	if NormalizeCategory("photo") != "photo-share" || CategoryName("photo-share") != "贴图" {
+		t.Fatalf("expected photo/photo-share -> 贴图, got norm=%q name=%q", NormalizeCategory("photo"), CategoryName("photo-share"))
+	}
+	if NormalizeCategory("推广") != "promotion" || NormalizeCategory("生活") != "life" {
+		t.Fatalf("expected promotion & life categories, got %q %q", NormalizeCategory("推广"), NormalizeCategory("生活"))
+	}
+
+	// Ensure <header> navigation link (/categories/daily) never overrides the post's actual /categories/inside link.
+	insidePostHTML := []byte(`<html><body>
+		<header id="nsk-head"><nav><a href="/categories/daily">日常</a><a href="/categories/tech">技术</a></nav></header>
+		<div id="nsk-body"><div class="nsk-post">
+			<h1 class="post-title">内版测试帖</h1>
+			<div class="content-item op" data-comment-id="1001">
+				<a class="author-name" href="/space/12">alice</a>
+				<a href="/categories/inside">内版</a>
+				<article class="post-content"><p>内版正文</p></article>
+			</div>
+		</div></div>
+	</body></html>`)
+	detail, _, err := ParsePostHTML(insidePostHTML, "https://www.nodeseek.com", 1152833, 1)
+	if err != nil {
+		t.Fatalf("ParsePostHTML failed: %v", err)
+	}
+	if detail.Category != "inside" || detail.CategoryName != "内版" {
+		t.Fatalf("expected post category inside (内版), got slug=%q name=%q", detail.Category, detail.CategoryName)
+	}
+}

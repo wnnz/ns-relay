@@ -21,11 +21,14 @@ const BOARD_SUBS: Record<string, string> = {
   review: '产品线路测评',
   trade: '交易闲置转让',
   carpool: '合租拼车信息',
+  promotion: '商家推广活动',
+  life: '生活摸鱼闲聊',
   dev: '工程开发交流',
+  'photo-share': '贴图分享记录',
   photo: '贴图分享记录',
   expose: '曝光避坑提醒',
+  inside: '社区内版专区',
   sandbox: '沙盒测试区',
-  inside: '站务规则公告',
 }
 
 function boardLabel(slug: string, name: string): string {

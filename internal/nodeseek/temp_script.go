@@ -98,6 +98,7 @@ type PostScriptMeta struct {
 	OPUID           int64
 	OPName          string
 	Title           string
+	Category        string
 	OPMarkdown      string
 	OPFloor         FloorScriptMeta
 	ByCommentID     map[int64]FloorScriptMeta
@@ -123,6 +124,7 @@ func parseTempScriptPost(doc *goquery.Document) PostScriptMeta {
 			CollectionCount int              `json:"collectionCount"`
 			Rank            int              `json:"rank"`
 			Title           string           `json:"title"`
+			Category        string           `json:"category"`
 			OP              *struct {
 				UID  int64  `json:"uid"`
 				Name string `json:"name"`
@@ -171,6 +173,7 @@ func parseTempScriptPost(doc *goquery.Document) PostScriptMeta {
 		OPUID:           opUID,
 		OPName:          opName,
 		Title:           strings.TrimSpace(env.PostData.Title),
+		Category:        strings.TrimSpace(env.PostData.Category),
 		OPMarkdown:      opMarkdown,
 		OPFloor:         opFloor,
 		ByCommentID:     byID,

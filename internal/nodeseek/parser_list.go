@@ -2,13 +2,9 @@ package nodeseek
 
 import (
 	"bytes"
-	"context"
-	"fmt"
-	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/PuerkitoBio/goquery"
 )
@@ -18,100 +14,6 @@ var (
 	reCatSlug   = regexp.MustCompile(`/categories/([a-zA-Z0-9_-]+)`)
 	reIntNumber = regexp.MustCompile(`\d+`)
 )
-
-// FetchFeed retrieves posts for a category and page using web SSR, RSS, or auto fallback.
-func (c *Client) FetchFeed(ctx context.Context, category string, page int, source string) (FeedResult, error) {
-	cat := NormalizeCategory(category)
-	if page < 1 {
-		page = 1
-	}
-	src := strings.ToLower(strings.TrimSpace(source))
-	if src != "web" && src != "rss" {
-		src = "auto"
-	}
-	if src == "rss" {
-		return c.feedFromRSS(ctx, cat, false, "")
-	}
-
-	cacheKey := fmt.Sprintf("feed:%s:%d", cat, page)
-	v, err := c.cache.Do(cacheKey, 25*time.Second, func() (any, error) {
-		target := c.buildListURL(cat, page)
-		body, _, status, err := c.doRequest(ctx, http.MethodGet, target, nil, map[string]string{
-			"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-		}, false)
-		if err != nil {
-			return nil, err
-		}
-		if status >= 400 {
-			return nil, newRejectedError(fmt.Sprintf("版块列表请求失败 (HTTP %d)", status))
-		}
-		items, hasMore, err := ParseFeedHTML(body, c.baseURL, cat)
-		if err != nil {
-			return nil, err
-		}
-		return FeedResult{
-			Category: cat,
-			Page:     page,
-			HasMore:  hasMore,
-			Source:   "web",
-			Items:    items,
-		}, nil
-	})
-	if err == nil {
-		res := v.(FeedResult)
-		c.rememberPostSummaries(res.Items)
-		return res, nil
-	}
-
-	if src == "auto" {
-		notice := "网页端上游暂触发风控，已自动切换至 NodeSeek 官方 RSS 实时源"
-		if ue, ok := AsUpstreamError(err); ok && ue.Code != CodeUpstreamChallenge {
-			notice = "网页端上游暂不可达，已自动降级为官方 RSS 实时源"
-		}
-		if rssFeed, rssErr := c.feedFromRSS(ctx, cat, true, notice); rssErr == nil {
-			return rssFeed, nil
-		}
-	}
-	return FeedResult{}, err
-}
-
-func (c *Client) feedFromRSS(ctx context.Context, cat string, fallback bool, notice string) (FeedResult, error) {
-	items, _, err := c.FetchRSS(ctx)
-	if err != nil {
-		return FeedResult{}, err
-	}
-	filtered := items
-	if cat != "all" {
-		filtered = make([]PostSummary, 0, len(items))
-		for _, it := range items {
-			if it.Category == cat {
-				filtered = append(filtered, it)
-			}
-		}
-	}
-	return FeedResult{
-		Category:     cat,
-		Page:         1,
-		HasMore:      false,
-		Source:       "rss",
-		FallbackUsed: fallback,
-		Notice:       notice,
-		Items:        filtered,
-	}, nil
-}
-
-func (c *Client) buildListURL(cat string, page int) string {
-	if cat == "all" {
-		if page <= 1 {
-			return c.baseURL + "/"
-		}
-		return fmt.Sprintf("%s/page-%d", c.baseURL, page)
-	}
-	if page <= 1 {
-		return fmt.Sprintf("%s/categories/%s", c.baseURL, cat)
-	}
-	return fmt.Sprintf("%s/categories/%s/page-%d", c.baseURL, cat, page)
-}
 
 // ParseFeedHTML extracts PostSummary entries from a NodeSeek SSR list page.
 func ParseFeedHTML(raw []byte, baseURL, defaultCategory string) ([]PostSummary, bool, error) {

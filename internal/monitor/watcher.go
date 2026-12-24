@@ -133,7 +133,7 @@ func (s *Service) ScanOnce(ctx context.Context) (ScanSummary, error) {
 		return ScanSummary{}, nil
 	}
 
-	posts, err := s.collectCandidatePosts(ctx)
+	posts, err := s.collectCandidatePosts(ctx, active)
 	if err != nil {
 		return ScanSummary{}, err
 	}
@@ -231,10 +231,19 @@ func (s *Service) sendExpiryAlertOncePerDay(ctx context.Context, note string) {
 	_ = s.notify.Send(ctx, notify.EventCookieExpiry, "NSRelay 会话过期提醒", note, link)
 }
 
-func (s *Service) collectCandidatePosts(ctx context.Context) ([]nodeseek.PostSummary, error) {
+func (s *Service) collectCandidatePosts(ctx context.Context, active []storage.WatchRule) ([]nodeseek.PostSummary, error) {
 	rssItems, _, rssErr := s.ns.FetchRSS(ctx)
 	opts := s.GetOptions(ctx)
-	if !opts.ScanWebFeed {
+	extraCats := make([]string, 0, 2)
+	seenCat := make(map[string]bool)
+	for _, r := range active {
+		cat := nodeseek.NormalizeCategory(r.Category)
+		if nodeseek.IsWebOnlyCategory(cat) && !seenCat[cat] {
+			seenCat[cat] = true
+			extraCats = append(extraCats, cat)
+		}
+	}
+	if !opts.ScanWebFeed && len(extraCats) == 0 {
 		if rssErr != nil {
 			return nil, rssErr
 		}
@@ -258,11 +267,17 @@ func (s *Service) collectCandidatePosts(ctx context.Context) ([]nodeseek.PostSum
 	}
 	if allowWeb {
 		if acc, err := s.ns.AccountStatus(ctx); err == nil && acc.Bound {
-			if webFeed, err := s.ns.FetchFeed(ctx, "all", 1, "web"); err == nil {
-				for _, it := range webFeed.Items {
-					if !seen[it.ID] {
-						seen[it.ID] = true
-						merged = append(merged, it)
+			targets := extraCats
+			if opts.ScanWebFeed {
+				targets = append([]string{"all"}, targets...)
+			}
+			for _, cat := range targets {
+				if webFeed, err := s.ns.FetchFeed(ctx, cat, 1, "web"); err == nil {
+					for _, it := range webFeed.Items {
+						if !seen[it.ID] {
+							seen[it.ID] = true
+							merged = append(merged, it)
+						}
 					}
 				}
 			}

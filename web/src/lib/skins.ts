@@ -108,11 +108,14 @@ export const CODEX_BOARD_TITLES: Record<string, string> = {
   review: '测评基准与链路分析',
   trade: '交易配额与实例流转',
   carpool: '拼车集群与共享节点',
+  promotion: '推广发布与资源看板',
+  life: '生活节律与日常状态',
   dev: '开发模块编译与联调',
+  'photo-share': '贴图快照与视觉产物',
   photo: '贴图快照与视觉产物',
   expose: '曝光审计与异常追踪',
+  inside: '内版受限上下文调阅',
   sandbox: '沙盒环境隔离验证',
-  inside: '站务规范与权限配置',
 }
 
 export function isWorkspaceSkin(id: SkinId): boolean {
