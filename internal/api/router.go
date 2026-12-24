@@ -39,7 +39,7 @@ func NewRouter(deps Dependencies) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Recoverer)
-	r.Use(middleware.Timeout(35 * time.Second))
+	r.Use(middleware.Timeout(50 * time.Second))
 
 	checkinSvc := deps.Checkin
 	if checkinSvc == nil {

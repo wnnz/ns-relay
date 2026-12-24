@@ -18,9 +18,10 @@ export const feedApi = {
     })
     return apiRequest<FeedResult>(`/feed?${q.toString()}`)
   },
-  search: (keyword: string, page = 1, category = 'all') => {
+  search: (keyword: string, page = 1, category = 'all', force = false) => {
     const q = new URLSearchParams({ q: keyword, page: String(page) })
     if (category && category !== 'all') q.set('category', category)
+    if (force) q.set('force', '1')
     return apiRequest<FeedResult>(`/search?${q.toString()}`)
   },
   postDetail: (id: number, page = 1) => apiRequest<PostDetail>(`/posts/${id}?page=${page}`),

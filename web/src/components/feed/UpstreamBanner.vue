@@ -20,6 +20,7 @@ const ns = useNsAccountStore()
       <span class="leading-relaxed">{{ notice }}</span>
     </div>
     <Button
+      v-if="!ns.account.bound || !ns.account.hasSession"
       size="sm"
       variant="secondary"
       class="self-start sm:self-auto shrink-0"

@@ -36,11 +36,12 @@ func (h *feedHandler) search(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	keyword := q.Get("q")
 	category := q.Get("category")
+	force := q.Get("force") == "1" || q.Get("force") == "true"
 	page, _ := strconv.Atoi(q.Get("page"))
 	if page < 1 {
 		page = 1
 	}
-	result, err := h.ns.Search(r.Context(), keyword, category, page)
+	result, err := h.ns.SearchWithForce(r.Context(), keyword, category, page, force)
 	if err != nil {
 		writeUpstreamError(w, err)
 		return

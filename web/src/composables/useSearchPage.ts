@@ -47,6 +47,7 @@ export function useSearchPage() {
   const loadedKey = ref('')
 
   let requestSeq = 0
+  let inflightKey = ''
 
   const activeCategoryName = computed(() => {
     if (activeCategory.value === 'all') return '全部板块'
@@ -72,6 +73,9 @@ export function useSearchPage() {
 
     const force = Boolean(opts?.force)
     const cacheKey = `${cat}:${page}:${q.toLowerCase()}`
+    if (!force && inflightKey === cacheKey) {
+      return
+    }
     const isSameKey = loadedKey.value === cacheKey
     const cached = searchCache.get(cacheKey)
     if (cached && !force) {
@@ -84,6 +88,7 @@ export function useSearchPage() {
     }
 
     const seq = ++requestSeq
+    inflightKey = cacheKey
     error.value = ''
     if (opts?.showSkeleton || (!cached && !isSameKey)) {
       if (!isSameKey) {
@@ -104,11 +109,15 @@ export function useSearchPage() {
     }
 
     try {
-      const fresh = await feedApi.search(q, page, cat)
+      const fresh = await feedApi.search(q, page, cat, force)
       if (seq !== requestSeq) return
       result.value = fresh
       loadedKey.value = cacheKey
-      searchCache.set(cacheKey, fresh)
+      if (!fresh.fallbackUsed && !fresh.notice) {
+        searchCache.set(cacheKey, fresh)
+      } else {
+        searchCache.invalidate(cacheKey)
+      }
       seedPostSummaries(fresh.items)
     } catch (err) {
       if (seq !== requestSeq) return
@@ -117,6 +126,7 @@ export function useSearchPage() {
       }
     } finally {
       if (seq === requestSeq) {
+        inflightKey = ''
         loading.value = false
         refreshing.value = false
       }

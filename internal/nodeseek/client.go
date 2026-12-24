@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/time/rate"
@@ -21,12 +22,16 @@ const defaultUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/
 
 // Client manages rate-limited, cached HTTP calls to official NodeSeek endpoints.
 type Client struct {
-	httpClient *http.Client
-	limiter    *rate.Limiter
-	vault      *vault.Service
-	cache      *TTLCache
-	baseURL    string
-	rssURL     string
+	httpClient      *http.Client
+	limiter         *rate.Limiter
+	vault           *vault.Service
+	cache           *TTLCache
+	baseURL         string
+	rssURL          string
+	searchMu        sync.Mutex
+	lastSearchAt    time.Time
+	searchCooldown  time.Duration
+	searchRetryWait time.Duration
 }
 
 // ClientOptions configures a NodeSeek relay Client.
@@ -58,13 +63,15 @@ func NewClient(opts ClientOptions) (*Client, error) {
 	return &Client{
 		httpClient: &http.Client{
 			Transport: transport,
-			Timeout:   20 * time.Second,
+			Timeout:   32 * time.Second,
 		},
-		limiter: rate.NewLimiter(rate.Limit(rps), burst),
-		vault:   opts.Vault,
-		cache:   NewTTLCache(),
-		baseURL: strings.TrimRight(opts.BaseURL, "/"),
-		rssURL:  opts.RSSURL,
+		limiter:         rate.NewLimiter(rate.Limit(rps), burst),
+		vault:           opts.Vault,
+		cache:           NewTTLCache(),
+		baseURL:         strings.TrimRight(opts.BaseURL, "/"),
+		rssURL:          opts.RSSURL,
+		searchCooldown:  2200 * time.Millisecond,
+		searchRetryWait: 2250 * time.Millisecond,
 	}, nil
 }
 

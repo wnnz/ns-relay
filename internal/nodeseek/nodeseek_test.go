@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/PuerkitoBio/goquery"
 
@@ -637,5 +639,93 @@ func TestParsePostPreservesNqAndTqBenchmarkHTML(t *testing.T) {
 		if !strings.Contains(detail.ContentHTML, token) {
 			t.Fatalf("expected ContentHTML to preserve %s, got:\n%s", token, detail.ContentHTML)
 		}
+	}
+}
+
+func TestSearchRetries429AndSkipsCachingFallback(t *testing.T) {
+	var searchCalls atomic.Int32
+	var failMode atomic.Bool
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/search":
+			n := searchCalls.Add(1)
+			if failMode.Load() {
+				w.WriteHeader(http.StatusBadGateway)
+				_, _ = w.Write([]byte("upstream error"))
+				return
+			}
+			if n == 1 {
+				w.WriteHeader(http.StatusTooManyRequests)
+				_, _ = w.Write([]byte(`{"success":false,"message":"每隔2秒可以操作一次"}`))
+				return
+			}
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write([]byte(`<div id="nsk-body"><ul class="post-list">
+				<li class="post-list-item">
+					<div class="post-title"><a href="/post-101-1">CSTserver HK 测评</a></div>
+					<a class="post-category" href="/categories/review">测评</a>
+				</li>
+				<li class="post-list-item">
+					<div class="post-title"><a href="/post-102-1">CSTserver LAX CN2 测评</a></div>
+					<a class="post-category" href="/categories/review">测评</a>
+				</li>
+			</ul></div>`))
+		case "/categories/review":
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write([]byte(`<ul class="post-list">
+				<li class="post-list-item">
+					<div class="post-title"><a href="/post-102-1">CSTserver LAX CN2 测评</a></div>
+					<a class="post-category" href="/categories/review">测评</a>
+				</li>
+			</ul>`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	client, err := NewClient(ClientOptions{
+		BaseURL:      srv.URL,
+		RSSURL:       srv.URL + "/rss.xml",
+		RateLimitRPS: 100,
+	})
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	client.searchCooldown = 10 * time.Millisecond
+	client.searchRetryWait = 15 * time.Millisecond
+
+	// 1. First search receives 429 on attempt #1, automatically retries, and returns both full results (not 1-item fallback).
+	res, err := client.Search(context.Background(), "cstserver", "review", 1)
+	if err != nil {
+		t.Fatalf("Search error: %v", err)
+	}
+	if res.FallbackUsed || res.Notice != "" || len(res.Items) != 2 {
+		t.Fatalf("expected 2 full search results after 429 retry, got len=%d fallback=%v notice=%q", len(res.Items), res.FallbackUsed, res.Notice)
+	}
+
+	// 2. If upstream /search fails with 502 on a different keyword, degraded fallback must NOT poison cache.
+	failMode.Store(true)
+	deg, err := client.Search(context.Background(), "cstserver", "review", 1)
+	if err != nil || len(deg.Items) != 2 {
+		t.Fatalf("expected cached full result before force, got len=%d err=%v", len(deg.Items), err)
+	}
+	degForced, err := client.SearchWithForce(context.Background(), "cstserver", "review", 1, true)
+	if err != nil {
+		t.Fatalf("SearchWithForce degraded error: %v", err)
+	}
+	if !degForced.FallbackUsed || len(degForced.Items) != 1 {
+		t.Fatalf("expected 1-item degraded fallback during 502 outage, got len=%d fallback=%v", len(degForced.Items), degForced.FallbackUsed)
+	}
+
+	// Recover upstream: next normal Search (without force) must immediately get 2 full results because fallback wasn't cached.
+	failMode.Store(false)
+	recovered, err := client.Search(context.Background(), "cstserver", "review", 1)
+	if err != nil {
+		t.Fatalf("recovered Search error: %v", err)
+	}
+	if recovered.FallbackUsed || recovered.Notice != "" || len(recovered.Items) != 2 {
+		t.Fatalf("expected immediate recovery to 2 items without stale fallback cache, got len=%d notice=%q", len(recovered.Items), recovered.Notice)
 	}
 }
