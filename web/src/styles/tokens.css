@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --font-sans: 'IBM Plex Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
   --font-serif: Georgia, 'Songti SC', 'Noto Serif SC', 'Times New Roman', serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -73,6 +74,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --canvas: #060a17;
   --background: #080e1f;
   --foreground: #f1f5f9;

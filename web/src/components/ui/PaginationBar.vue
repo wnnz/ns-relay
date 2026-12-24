@@ -62,15 +62,42 @@ const quickPages = computed(() => {
     .slice(0, 12)
 })
 
+const quickGridClass = computed(() => {
+  const count = quickPages.value.length
+  if (count <= 2) return 'grid-cols-2'
+  if (count === 3) return 'grid-cols-3'
+  return 'grid-cols-4'
+})
+
+const inputPlaceholder = computed(() =>
+  resolvedTotal.value > 0 ? `1 - ${resolvedTotal.value}` : '页码',
+)
+
 watch(jumpOpen, (isOpen) => {
   if (!isOpen) return
   jumpInput.value = String(props.currentPage)
+  if (typeof window !== 'undefined' && !window.matchMedia('(pointer: fine)').matches) {
+    return
+  }
   void nextTick(() => {
     const el = document.getElementById(inputId) as HTMLInputElement | null
     el?.focus()
     el?.select()
   })
 })
+
+function onJumpInput(raw: string) {
+  jumpInput.value = raw.replace(/[^\d]/g, '')
+}
+
+function stepJumpInput(delta: number) {
+  const base = Number(jumpInput.value) || props.currentPage
+  let next = Math.max(1, base + delta)
+  if (resolvedTotal.value > 0) {
+    next = Math.min(resolvedTotal.value, next)
+  }
+  jumpInput.value = String(next)
+}
 
 function goTo(target: number) {
   let next = Math.max(1, Math.floor(target))
@@ -131,22 +158,25 @@ function submitJump() {
       <PopoverPortal>
         <PopoverContent
           side="top"
-          align="end"
+          align="center"
           :side-offset="6"
           :collision-padding="12"
-          class="glass-overlay z-[70] w-56 rounded-2xl p-2.5 shadow-xl focus:outline-none space-y-2"
+          class="glass-overlay z-[70] w-52 rounded-2xl p-3 shadow-xl focus:outline-none space-y-2"
         >
           <form class="flex items-center gap-1.5" @submit.prevent="submitJump">
             <Input
               :id="inputId"
-              v-model="jumpInput"
-              type="number"
+              :model-value="jumpInput"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
               name="ns-page-jump"
               no-autofill
-              min="1"
-              :max="resolvedTotal > 0 ? resolvedTotal : undefined"
-              placeholder="页码"
-              class="h-8 rounded-lg px-2.5 font-mono text-xs flex-1"
+              :placeholder="inputPlaceholder"
+              class="h-8 rounded-lg px-2.5 font-mono text-xs text-center flex-1"
+              @update:model-value="onJumpInput"
+              @keydown.up.prevent="stepJumpInput(1)"
+              @keydown.down.prevent="stepJumpInput(-1)"
             />
             <Button type="submit" size="sm" class="h-8 px-2.5 shrink-0">
               <CornerDownLeft class="h-3.5 w-3.5" />
@@ -154,7 +184,7 @@ function submitJump() {
             </Button>
           </form>
 
-          <div class="grid grid-cols-4 gap-1">
+          <div class="grid gap-1.5" :class="quickGridClass">
             <button
               v-for="p in quickPages"
               :key="p"
@@ -162,8 +192,8 @@ function submitJump() {
               class="inline-flex h-7 items-center justify-center rounded-lg font-mono text-xs transition-colors cursor-pointer"
               :class="
                 p === currentPage
-                  ? 'bg-primary text-primary-foreground font-semibold'
-                  : 'bg-background/50 text-muted-foreground hover:bg-accent hover:text-foreground'
+                  ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
+                  : 'border border-border/65 bg-background/55 text-muted-foreground hover:bg-accent hover:text-foreground'
               "
               @click="goTo(p)"
             >
