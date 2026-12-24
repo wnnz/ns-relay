@@ -47,7 +47,7 @@ const prefs = usePreferencesStore()
         </h2>
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-lg px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer"
+          class="inline-flex h-7 items-center gap-1 rounded-lg px-2.5 text-[11px] font-medium transition-colors cursor-pointer"
           :class="opOnly ? 'bg-primary text-primary-foreground' : 'glass-pill text-muted-foreground hover:text-foreground'"
           @click="emit('update:opOnly', !opOnly)"
         >
@@ -59,7 +59,6 @@ const prefs = usePreferencesStore()
       <PaginationBar
         :current-page="currentPage"
         :total-pages="totalPages"
-        compact
         @go="emit('go-page', $event)"
       />
     </div>

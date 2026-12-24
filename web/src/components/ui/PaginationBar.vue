@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import { ChevronDown, ChevronLeft, ChevronRight, CornerDownLeft } from 'lucide-vue-next'
 import Button from './Button.vue'
@@ -11,11 +11,9 @@ const props = withDefaults(
     totalPages?: number
     hasMore?: boolean
     disabled?: boolean
-    compact?: boolean
   }>(),
   {
     disabled: false,
-    compact: false,
   },
 )
 
@@ -23,6 +21,8 @@ const emit = defineEmits<{
   go: [page: number]
 }>()
 
+const uid = useId()
+const inputId = `ns-page-jump-${uid}`
 const jumpOpen = ref(false)
 const jumpInput = ref(String(props.currentPage))
 
@@ -66,7 +66,7 @@ watch(jumpOpen, (isOpen) => {
   if (!isOpen) return
   jumpInput.value = String(props.currentPage)
   void nextTick(() => {
-    const el = document.getElementById('ns-page-jump-input') as HTMLInputElement | null
+    const el = document.getElementById(inputId) as HTMLInputElement | null
     el?.focus()
     el?.select()
   })
@@ -94,22 +94,18 @@ function submitJump() {
   <nav
     v-if="visible"
     aria-label="分页导航"
-    :class="
-      compact
-        ? 'inline-flex items-center gap-1'
-        : 'flex items-center justify-between gap-2 pt-0.5'
-    "
+    class="ml-auto flex items-center justify-end gap-1.5"
   >
     <Button
       size="sm"
       variant="secondary"
-      :class="compact ? 'h-7 px-2 text-xs' : 'h-8 px-3 text-xs'"
+      class="h-7 rounded-lg px-2.5 text-xs"
       :disabled="!canPrev"
       aria-label="上一页"
       @click="goTo(currentPage - 1)"
     >
       <ChevronLeft class="h-3.5 w-3.5" />
-      <span :class="compact ? 'hidden sm:inline' : ''">上一页</span>
+      <span class="hidden min-[360px]:inline">上一页</span>
     </Button>
 
     <PopoverRoot v-model:open="jumpOpen">
@@ -117,11 +113,7 @@ function submitJump() {
         <button
           type="button"
           :disabled="disabled"
-          :class="
-            compact
-              ? 'glass-pill inline-flex h-7 items-center gap-1 rounded-lg px-2.5 font-mono text-xs text-foreground hover:border-primary/45 transition-colors cursor-pointer disabled:opacity-50'
-              : 'glass-pill inline-flex h-8 items-center gap-1.5 rounded-lg px-3 font-mono text-xs text-foreground hover:border-primary/45 transition-colors cursor-pointer disabled:opacity-50'
-          "
+          class="glass-pill inline-flex h-7 items-center gap-1 rounded-lg px-2.5 font-mono text-xs text-foreground hover:border-primary/45 transition-colors cursor-pointer disabled:opacity-50"
           title="点击快速跳转页码"
           aria-label="快速跳转页码"
         >
@@ -139,14 +131,14 @@ function submitJump() {
       <PopoverPortal>
         <PopoverContent
           side="top"
-          align="center"
+          align="end"
           :side-offset="6"
           :collision-padding="12"
           class="glass-overlay z-[70] w-56 rounded-2xl p-2.5 shadow-xl focus:outline-none space-y-2"
         >
           <form class="flex items-center gap-1.5" @submit.prevent="submitJump">
             <Input
-              id="ns-page-jump-input"
+              :id="inputId"
               v-model="jumpInput"
               type="number"
               name="ns-page-jump"
@@ -185,12 +177,12 @@ function submitJump() {
     <Button
       size="sm"
       variant="secondary"
-      :class="compact ? 'h-7 px-2 text-xs' : 'h-8 px-3 text-xs'"
+      class="h-7 rounded-lg px-2.5 text-xs"
       :disabled="!canNext"
       aria-label="下一页"
       @click="goTo(currentPage + 1)"
     >
-      <span :class="compact ? 'hidden sm:inline' : ''">下一页</span>
+      <span class="hidden min-[360px]:inline">下一页</span>
       <ChevronRight class="h-3.5 w-3.5" />
     </Button>
   </nav>
