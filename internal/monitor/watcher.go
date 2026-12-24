@@ -10,7 +10,13 @@ import (
 	"github.com/wnnz/ns-relay/internal/nodeseek"
 	"github.com/wnnz/ns-relay/internal/notify"
 	"github.com/wnnz/ns-relay/internal/storage"
+	"github.com/wnnz/ns-relay/internal/vault"
 )
+
+// Options configures optional watcher behaviors persisted in the encrypted vault.
+type Options struct {
+	ScanWebFeed bool `json:"scanWebFeed"`
+}
 
 // ScanSummary reports the result of one keyword watch scan pass.
 type ScanSummary struct {
@@ -24,12 +30,14 @@ type Service struct {
 	repo   storage.ExtrasRepo
 	ns     *nodeseek.Client
 	notify *notify.Service
+	vault  *vault.Service
 	loc    *time.Location
 
 	mu              sync.Mutex
 	scanMu          sync.Mutex
 	lastHealthDate  string
 	lastExpiryAlert string
+	lastWebScan     time.Time
 }
 
 // NewService constructs a monitor Service.
@@ -44,6 +52,33 @@ func NewService(repo storage.ExtrasRepo, ns *nodeseek.Client, notifier *notify.S
 		notify: notifier,
 		loc:    loc,
 	}
+}
+
+// SetVault attaches an encrypted vault store for persisting optional watcher preferences.
+func (s *Service) SetVault(v *vault.Service) {
+	s.vault = v
+}
+
+// GetOptions returns the active watcher options.
+func (s *Service) GetOptions(ctx context.Context) Options {
+	var opts Options
+	if s.vault != nil {
+		_, _, _ = s.vault.LoadJSON(ctx, vault.KeyWatchConfig, &opts)
+	}
+	return opts
+}
+
+// SaveOptions persists watcher options into the vault.
+func (s *Service) SaveOptions(ctx context.Context, opts Options) (Options, error) {
+	if s.vault != nil {
+		err := s.vault.SaveJSON(ctx, vault.KeyWatchConfig, opts, map[string]any{
+			"updatedAt": time.Now().UTC().Format(time.RFC3339),
+		})
+		if err != nil {
+			return Options{}, err
+		}
+	}
+	return opts, nil
 }
 
 // Start runs the periodic pure-RSS keyword watcher (every 60s) and daily Cookie health probe.
@@ -197,9 +232,44 @@ func (s *Service) sendExpiryAlertOncePerDay(ctx context.Context, note string) {
 }
 
 func (s *Service) collectCandidatePosts(ctx context.Context) ([]nodeseek.PostSummary, error) {
-	rssItems, _, err := s.ns.FetchRSS(ctx)
-	if err != nil {
-		return nil, err
+	rssItems, _, rssErr := s.ns.FetchRSS(ctx)
+	opts := s.GetOptions(ctx)
+	if !opts.ScanWebFeed {
+		if rssErr != nil {
+			return nil, rssErr
+		}
+		return rssItems, nil
 	}
-	return rssItems, nil
+
+	s.mu.Lock()
+	allowWeb := s.lastWebScan.IsZero() || time.Since(s.lastWebScan) >= 110*time.Second
+	if allowWeb {
+		s.lastWebScan = time.Now()
+	}
+	s.mu.Unlock()
+
+	merged := make([]nodeseek.PostSummary, 0, len(rssItems)+32)
+	seen := make(map[int64]bool, len(rssItems)+32)
+	for _, it := range rssItems {
+		if !seen[it.ID] {
+			seen[it.ID] = true
+			merged = append(merged, it)
+		}
+	}
+	if allowWeb {
+		if acc, err := s.ns.AccountStatus(ctx); err == nil && acc.Bound {
+			if webFeed, err := s.ns.FetchFeed(ctx, "all", 1, "web"); err == nil {
+				for _, it := range webFeed.Items {
+					if !seen[it.ID] {
+						seen[it.ID] = true
+						merged = append(merged, it)
+					}
+				}
+			}
+		}
+	}
+	if len(merged) == 0 && rssErr != nil {
+		return nil, rssErr
+	}
+	return merged, nil
 }

@@ -19,6 +19,7 @@ export interface PostSummary {
   rank?: number
   isPinned?: boolean
   isFeatured?: boolean
+  isReadOnly?: boolean
   publishedAt: string
   publishedUnix?: number
   url: string
@@ -79,6 +80,15 @@ export interface PostDetail {
   views: number
   replies: number
   rank?: number
+  isReadOnly?: boolean
+  opCommentId?: number
+  collectionCount?: number
+  upvoteCount?: number
+  likeCount?: number
+  dislikeCount?: number
+  upvoted?: boolean
+  liked?: boolean
+  disliked?: boolean
   contentHtml: string
   contentMarkdown?: string
   page: number

@@ -15,6 +15,7 @@ const (
 	KeyPushConfig     = "push_config"
 	KeyWebPushVAPID   = "webpush_vapid"
 	KeyUpdateConfig   = "update_config"
+	KeyWatchConfig    = "watch_config"
 )
 
 // Service encrypts and decrypts structured secret payloads stored in VaultRepo.

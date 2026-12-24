@@ -9,6 +9,7 @@ import type {
   UpdateStatus,
   WebPushStatus,
   WatchHit,
+  WatchOptions,
   WatchRule,
 } from '@/types/extras'
 
@@ -61,6 +62,12 @@ export const extrasApi = {
     apiRequest<{ ok: boolean }>(`/watch/rules/${id}`, { method: 'DELETE' }),
   listWatchHits: () => apiRequest<WatchHit[]>('/watch/hits'),
   scanWatchNow: () => apiRequest<ScanSummary>('/watch/run', { method: 'POST' }),
+  getWatchOptions: () => apiRequest<WatchOptions>('/watch/options'),
+  saveWatchOptions: (payload: WatchOptions) =>
+    apiRequest<WatchOptions>('/watch/options', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
 
   listMuteRules: () => apiRequest<MuteRule[]>('/mute/rules'),
   createMuteRule: (kind: MuteRule['kind'], pattern: string) =>

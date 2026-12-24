@@ -58,7 +58,9 @@ func (c *Client) FetchFeed(ctx context.Context, category string, page int, sourc
 		}, nil
 	})
 	if err == nil {
-		return v.(FeedResult), nil
+		res := v.(FeedResult)
+		c.rememberPostSummaries(res.Items)
+		return res, nil
 	}
 
 	if src == "auto" {
@@ -150,6 +152,7 @@ func ParseFeedHTML(raw []byte, baseURL, defaultCategory string) ([]PostSummary, 
 
 		isPinned := s.Find(".sticky, .pinned, .pined, use[href='#pin'], [title*='置顶']").Length() > 0
 		isFeatured := s.Find(".featured, .digest, [title*='加精']").Length() > 0
+		isReadOnly := s.Find(".read-only, .nsk-badge.read-only").Length() > 0
 		rank := extractPostRank(s.Find(".post-title").First())
 		if rank == 0 {
 			rank = extractPostRank(s)
@@ -168,6 +171,7 @@ func ParseFeedHTML(raw []byte, baseURL, defaultCategory string) ([]PostSummary, 
 			Rank:         rank,
 			IsPinned:     isPinned,
 			IsFeatured:   isFeatured,
+			IsReadOnly:   isReadOnly,
 			PublishedAt:  published,
 			URL:          resolveURL(baseURL, href),
 			Source:       "web",

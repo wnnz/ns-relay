@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { Eye, FileText, Lock, MessageSquare, Pin, Sparkles } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import AvatarImg from '@/components/ui/AvatarImg.vue'
+import { ensureReadHistoryLoaded, getLastReadPage } from '@/composables/useReadTracker'
 import { prefetchPost } from '@/lib/viewCache'
 import { formatRelativeTime } from '@/lib/utils'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -12,8 +14,19 @@ const props = defineProps<{
   post: PostSummary
 }>()
 
+const router = useRouter()
 const prefs = usePreferencesStore()
+const lastReadPage = computed(() => getLastReadPage(props.post.id))
 let hoverTimer: number | null = null
+
+onMounted(() => ensureReadHistoryLoaded())
+
+function jumpLastRead(event: MouseEvent) {
+  if (lastReadPage.value <= 1) return
+  event.preventDefault()
+  event.stopPropagation()
+  void router.push({ path: `/post/${props.post.id}`, query: { page: String(lastReadPage.value) } })
+}
 
 function onMouseEnter() {
   if (hoverTimer !== null) window.clearTimeout(hoverTimer)
@@ -65,7 +78,10 @@ onUnmounted(onMouseLeave)
 
     <div class="min-w-0 flex-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
       <div class="min-w-0 flex-1">
-        <span class="text-[13.5px] leading-relaxed text-foreground group-hover:text-link transition-colors">
+        <span
+          class="text-[13.5px] leading-relaxed group-hover:text-link transition-colors"
+          :class="lastReadPage > 0 ? 'text-muted-foreground' : 'text-foreground'"
+        >
           {{ post.title }}
         </span>
         <code class="ml-2 inline-flex items-center rounded-md border border-border bg-secondary px-1.5 py-0 font-mono text-[11px] text-muted-foreground">
@@ -108,7 +124,10 @@ onUnmounted(onMouseLeave)
 
     <div class="min-w-0 flex-1 space-y-0.5">
       <div class="flex items-baseline justify-between gap-3">
-        <h3 class="text-[14px] font-medium leading-relaxed text-foreground group-hover:text-primary transition-colors line-clamp-2">
+        <h3
+          class="text-[14px] font-medium leading-relaxed group-hover:text-primary transition-colors line-clamp-2"
+          :class="lastReadPage > 0 ? 'text-muted-foreground' : 'text-foreground'"
+        >
           {{ post.title }}
         </h3>
         <span
@@ -159,7 +178,8 @@ onUnmounted(onMouseLeave)
         <Pin v-if="post.isPinned" class="h-3 w-3 shrink-0 text-amber-500" aria-label="置顶" />
         <Sparkles v-if="post.isFeatured" class="h-3 w-3 shrink-0 text-emerald-500" aria-label="精华" />
         <h3
-          class="text-[13.5px] sm:text-[14.5px] font-medium leading-snug text-foreground group-hover:text-primary transition-colors line-clamp-1 sm:line-clamp-2"
+          class="text-[13.5px] sm:text-[14.5px] font-medium leading-snug group-hover:text-primary transition-colors line-clamp-1 sm:line-clamp-2"
+          :class="lastReadPage > 0 ? 'text-foreground/62' : 'text-foreground'"
         >
           {{ post.title }}
         </h3>
@@ -171,6 +191,14 @@ onUnmounted(onMouseLeave)
         >
           <Lock class="h-2.5 w-2.5" />
           {{ rankLabel(post.rank) }}
+        </Badge>
+        <Badge
+          v-if="post.isReadOnly"
+          variant="outline"
+          class="shrink-0 text-[10px] leading-tight px-1.5 py-0"
+          title="只读主题"
+        >
+          只读
         </Badge>
       </div>
 
@@ -187,6 +215,15 @@ onUnmounted(onMouseLeave)
           <Eye class="h-3 w-3 opacity-70" />
           {{ post.views }}
         </span>
+        <button
+          v-if="lastReadPage > 1"
+          type="button"
+          class="inline-flex items-center rounded-md bg-primary/10 px-1.5 py-0 font-mono text-[10px] text-primary hover:bg-primary/18 transition-colors cursor-pointer"
+          :title="`跳转至上次阅读的第 ${lastReadPage} 页`"
+          @click="jumpLastRead"
+        >
+          读至 P{{ lastReadPage }}
+        </button>
         <span
           v-if="post.source === 'rss'"
           class="font-mono text-[10px] uppercase text-amber-600 dark:text-amber-400"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { SwitchRoot, SwitchThumb } from 'reka-ui'
 import { Check, Pencil, Plus, Radar, RefreshCw, Trash2, X } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -23,6 +24,7 @@ const category = ref('trade')
 const keywords = ref('')
 const excludeKeywords = ref('')
 const scanning = ref(false)
+const scanWebFeed = ref(false)
 const editingId = ref<number | null>(null)
 const editName = ref('')
 const editCategory = ref('trade')
@@ -36,9 +38,30 @@ function categoryLabel(slug: string): string {
 }
 
 async function load() {
-  const [r, h] = await Promise.allSettled([extrasApi.listWatchRules(), extrasApi.listWatchHits()])
+  const [r, h, opt] = await Promise.allSettled([
+    extrasApi.listWatchRules(),
+    extrasApi.listWatchHits(),
+    extrasApi.getWatchOptions(),
+  ])
   if (r.status === 'fulfilled') rules.value = r.value
   if (h.status === 'fulfilled') hits.value = h.value
+  if (opt.status === 'fulfilled') scanWebFeed.value = opt.value.scanWebFeed
+}
+
+async function toggleWebFeedScan(next: boolean) {
+  const prev = scanWebFeed.value
+  scanWebFeed.value = next
+  try {
+    const saved = await extrasApi.saveWatchOptions({ scanWebFeed: next })
+    scanWebFeed.value = saved.scanWebFeed
+    toast.push(saved.scanWebFeed ? '已开启网页端权限帖补充扫描' : '已恢复纯 RSS 监控模式', {
+      variant: 'success',
+    })
+  } catch (err) {
+    scanWebFeed.value = prev
+    const msg = err instanceof ApiRequestError ? err.message : '保存失败'
+    toast.push('更新监控选项失败', { description: msg, variant: 'error' })
+  }
 }
 
 onMounted(() => void load())
@@ -71,9 +94,7 @@ function startEdit(rule: WatchRule) {
   editExcludeKeywords.value = rule.excludeKeywords || ''
 }
 
-function cancelEdit() {
-  editingId.value = null
-}
+function cancelEdit() { editingId.value = null }
 
 async function saveEdit(rule: WatchRule) {
   if (!editKeywords.value.trim() || savingEdit.value) return
@@ -154,17 +175,28 @@ async function scanNow() {
     </div>
 
     <p class="text-xs text-muted-foreground leading-relaxed">
-      每 60 秒仅拉取官方 RSS（不带 Cookie、不消耗搜索配额），在本地按板块与关键词匹配标题与正文摘要。逗号表示「或」，<code>+</code> 表示「且」（如 <code>DMIT+Pro, 瓦工+GIA</code>），命中后自动推送直达链接。
+      每 60 秒默认拉取官方 RSS（不消耗搜索配额），按板块与关键词匹配标题与摘要。逗号表示「或」，<code>+</code> 表示「且」（如 <code>DMIT+Pro, 瓦工+GIA</code>），命中后自动推送直达链接。
     </p>
+
+    <label class="glass-panel rounded-xl px-3 py-2 flex items-center justify-between gap-3 text-xs cursor-pointer">
+      <span class="text-foreground/90 leading-snug">
+        已绑定 Cookie 时同步低频扫描网页端最新列表（覆盖设置 <code class="font-mono">Lv.1+</code> 阅读权限的交易/拼车帖）
+      </span>
+      <SwitchRoot
+        :model-value="scanWebFeed"
+        aria-label="开启网页端权限帖补充扫描"
+        class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-border transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-secondary"
+        @update:model-value="toggleWebFeedScan"
+      >
+        <SwitchThumb
+          class="pointer-events-none block h-4 w-4 rounded-full bg-white shadow-sm transition-transform data-[state=checked]:translate-x-5.5 data-[state=unchecked]:translate-x-1"
+        />
+      </SwitchRoot>
+    </label>
 
     <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
       <Input v-model="name" name="ns-watch-name" no-autofill placeholder="规则名（如 DMIT 捡漏）" class="h-9 text-xs" />
-      <GlassSelect
-        v-model="category"
-        :options="categoryOptions"
-        aria-label="监控板块"
-        class="text-xs"
-      />
+      <GlassSelect v-model="category" :options="categoryOptions" aria-label="监控板块" class="text-xs" />
       <Input v-model="keywords" name="ns-watch-keywords" no-autofill placeholder="关键词（逗号或 + 组合）" class="h-9 text-xs" />
       <div class="flex gap-1.5">
         <Input v-model="excludeKeywords" name="ns-watch-exclude" no-autofill placeholder="排除词（如 收）" class="h-9 text-xs flex-1" />
@@ -175,11 +207,7 @@ async function scanNow() {
     </div>
 
     <div v-if="rules.length > 0" class="divide-y divide-border/50 rounded-xl border border-border/60 bg-background/40 overflow-hidden">
-      <div
-        v-for="r in rules"
-        :key="r.id"
-        class="px-3 py-2 text-xs"
-      >
+      <div v-for="r in rules" :key="r.id" class="px-3 py-2 text-xs">
         <div v-if="editingId === r.id" class="space-y-2 py-0.5">
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
             <Input v-model="editName" name="ns-watch-edit-name" no-autofill placeholder="规则名" class="h-9 text-xs" />

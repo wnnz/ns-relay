@@ -1,6 +1,19 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Code2, Eye, ImagePlus, Images, Link2, Loader2, PencilLine, Plus } from 'lucide-vue-next'
+import {
+  Bold,
+  ChevronsUpDown,
+  Code2,
+  Eye,
+  ImagePlus,
+  Images,
+  Link2,
+  Loader2,
+  PencilLine,
+  Plus,
+  Strikethrough,
+  TextQuote,
+} from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import ImageGalleryModal from './ImageGalleryModal.vue'
 import StickerPickerPopover from './StickerPickerPopover.vue'
@@ -80,6 +93,48 @@ function onPick(event: Event) {
         :compact="compact"
         @select="emit('insert-snippet', $event)"
       />
+      <template v-if="!compact">
+        <Button
+          size="icon"
+          variant="ghost"
+          class="h-8 w-8"
+          title="加粗"
+          aria-label="加粗"
+          @click="emit('insert-snippet', '**{{sel:粗体文字}}**')"
+        >
+          <Bold class="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          class="h-8 w-8"
+          title="删除线"
+          aria-label="删除线"
+          @click="emit('insert-snippet', '~~{{sel:删除线}}~~')"
+        >
+          <Strikethrough class="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          class="h-8 w-8"
+          title="引用块"
+          aria-label="引用块"
+          @click="emit('insert-snippet', '\n> {{sel:引用内容}}\n')"
+        >
+          <TextQuote class="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          class="h-8 w-8"
+          title="折叠内容块"
+          aria-label="插入折叠块"
+          @click="emit('insert-snippet', '\n::: details 点击展开详情\n{{sel:折叠内容}}\n:::\n')"
+        >
+          <ChevronsUpDown class="h-3.5 w-3.5" />
+        </Button>
+      </template>
       <Button
         size="icon"
         variant="ghost"
@@ -96,7 +151,7 @@ function onPick(event: Event) {
         :class="compact ? 'h-7 w-7 text-muted-foreground' : 'h-8 w-8'"
         title="插入链接"
         aria-label="插入链接"
-        @click="emit('insert-snippet', '[链接说明](https://)')"
+        @click="emit('insert-snippet', '[{{sel:链接说明}}](https://)')"
       >
         <Link2 class="h-3.5 w-3.5" />
       </Button>

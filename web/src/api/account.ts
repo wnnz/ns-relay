@@ -46,6 +46,8 @@ export const accountApi = {
       body: JSON.stringify({ content, markdown }),
     }),
   userProfile: (uid: number) => apiRequest<UserProfile>(`/users/${uid}`),
+  resolveUserByName: (name: string) =>
+    apiRequest<{ uid: number; username: string }>(`/users/by-name?name=${encodeURIComponent(name)}`),
   userPosts: (uid: number, page = 1) =>
     apiRequest<UserDiscussionResult>(`/users/${uid}/posts?page=${page}`),
   userComments: (uid: number, page = 1) =>

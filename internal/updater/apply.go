@@ -143,6 +143,10 @@ func (s *Service) applyBinary(ctx context.Context, rel ReleaseInfo) (ApplyResult
 		return ApplyResult{}, fmt.Errorf("替换可执行文件失败: %w", err)
 	}
 
+	s.mu.Lock()
+	s.relaunchTarget = target
+	s.mu.Unlock()
+
 	if s.onRestart != nil {
 		go func() {
 			time.Sleep(1200 * time.Millisecond)

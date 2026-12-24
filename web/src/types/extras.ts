@@ -58,6 +58,10 @@ export interface ScanSummary {
   notified: number
 }
 
+export interface WatchOptions {
+  scanWebFeed: boolean
+}
+
 export interface MuteRule {
   id: number
   kind: 'keyword' | 'category' | 'author'

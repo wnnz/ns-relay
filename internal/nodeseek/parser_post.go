@@ -49,6 +49,17 @@ func (c *Client) FetchPost(ctx context.Context, postID int64, page int) (PostDet
 				detail.AuthorUID = p1.AuthorUID
 				detail.AuthorAvatar = p1.AuthorAvatar
 				detail.Rank = p1.Rank
+				detail.IsReadOnly = detail.IsReadOnly || p1.IsReadOnly
+				if detail.OPCommentID == 0 {
+					detail.OPCommentID = p1.OPCommentID
+					detail.CollectionCount = p1.CollectionCount
+					detail.UpvoteCount = p1.UpvoteCount
+					detail.LikeCount = p1.LikeCount
+					detail.DislikeCount = p1.DislikeCount
+					detail.Upvoted = p1.Upvoted
+					detail.Liked = p1.Liked
+					detail.Disliked = p1.Disliked
+				}
 				if detail.ContentMarkdown == "" {
 					detail.ContentMarkdown = p1.ContentMarkdown
 				}
@@ -73,6 +84,7 @@ func (c *Client) FetchPost(ctx context.Context, postID int64, page int) (PostDet
 			copy(cp, detail.Comments)
 			detail.Comments = cp
 		}
+		c.rememberPostDetail(detail)
 		return detail, b.csrfToken, nil
 	}
 
@@ -141,9 +153,13 @@ func ParsePostHTML(raw []byte, baseURL string, postID int64, page int) (PostDeta
 	opItem := findOPContainer(doc, page)
 	opAuthor, opUID := scriptMeta.OPName, scriptMeta.OPUID
 	opAvatar, opTime, contentHTML := "", "", ""
+	opCommentID := scriptMeta.OPFloor.CommentID
 	if opItem != nil && opItem.Length() > 0 {
 		if a, u := extractAuthor(opItem); a != "" && a != "坛友" {
 			opAuthor, opUID = a, u
+		}
+		if opCommentID == 0 {
+			opCommentID = int64(extractCount(opItem.AttrOr("data-comment-id", "")))
 		}
 		opAvatar = resolveURL(baseURL, opItem.Find("img.avatar-normal, img").First().AttrOr("src", ""))
 		opTimeEl := opItem.Find("time").First()
@@ -154,6 +170,7 @@ func ParsePostHTML(raw []byte, baseURL string, postID int64, page int) (PostDeta
 	if rank == 0 {
 		rank = extractPostRank(doc.Find(".nsk-post .post-title, h1.post-title").First())
 	}
+	isReadOnly := doc.Find(".nsk-post .read-only, .post-title .read-only").Length() > 0
 	comments := parseComments(doc, baseURL, opUID, opAuthor, page, scriptMeta)
 	totalPages := parseTotalPages(doc, page)
 	csrf := extractCSRF(doc, raw)
@@ -170,6 +187,15 @@ func ParsePostHTML(raw []byte, baseURL string, postID int64, page int) (PostDeta
 		Views:           extractCount(doc.Find(".info-views-count, .views-count").First().Text()),
 		Replies:         max(extractCount(doc.Find(".info-comments-count, .comments-count").First().Text()), len(comments)),
 		Rank:            rank,
+		IsReadOnly:      isReadOnly,
+		OPCommentID:     opCommentID,
+		CollectionCount: scriptMeta.CollectionCount,
+		UpvoteCount:     scriptMeta.OPFloor.UpvoteCount,
+		LikeCount:       scriptMeta.OPFloor.LikeCount,
+		DislikeCount:    scriptMeta.OPFloor.DislikeCount,
+		Upvoted:         scriptMeta.OPFloor.Upvoted,
+		Liked:           scriptMeta.OPFloor.Liked,
+		Disliked:        scriptMeta.OPFloor.Disliked,
 		ContentHTML:     strings.TrimSpace(contentHTML),
 		ContentMarkdown: scriptMeta.OPMarkdown,
 		Page:            page,

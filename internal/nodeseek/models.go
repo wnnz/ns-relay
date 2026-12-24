@@ -45,6 +45,7 @@ type PostSummary struct {
 	Rank          int       `json:"rank,omitempty"`
 	IsPinned      bool      `json:"isPinned,omitempty"`
 	IsFeatured    bool      `json:"isFeatured,omitempty"`
+	IsReadOnly    bool      `json:"isReadOnly,omitempty"`
 	PublishedAt   string    `json:"publishedAt"`
 	PublishedUnix int64     `json:"publishedUnix,omitempty"`
 	URL           string    `json:"url"`
@@ -99,6 +100,15 @@ type PostDetail struct {
 	Views           int           `json:"views"`
 	Replies         int           `json:"replies"`
 	Rank            int           `json:"rank"`
+	IsReadOnly      bool          `json:"isReadOnly,omitempty"`
+	OPCommentID     int64         `json:"opCommentId,omitempty"`
+	CollectionCount int           `json:"collectionCount,omitempty"`
+	UpvoteCount     int           `json:"upvoteCount"`
+	LikeCount       int           `json:"likeCount"`
+	DislikeCount    int           `json:"dislikeCount"`
+	Upvoted         bool          `json:"upvoted,omitempty"`
+	Liked           bool          `json:"liked,omitempty"`
+	Disliked        bool          `json:"disliked,omitempty"`
 	ContentHTML     string        `json:"contentHtml"`
 	ContentMarkdown string        `json:"contentMarkdown,omitempty"`
 	Page            int           `json:"page"`

@@ -48,7 +48,8 @@ function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   return [Math.round(h * 60), Math.round(s * 100), Math.round(l * 100)]
 }
 
-function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+function hslToRgb(rawH: number, s: number, l: number): [number, number, number] {
+  const h = ((rawH % 360) + 360) % 360
   const sn = s / 100
   const ln = l / 100
   const c = (1 - Math.abs(2 * ln - 1)) * sn
@@ -63,11 +64,7 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   else if (h < 240) [rn, gn, bn] = [0, x, c]
   else if (h < 300) [rn, gn, bn] = [x, 0, c]
   else [rn, gn, bn] = [c, 0, x]
-  return [
-    Math.round((rn + m) * 255),
-    Math.round((gn + m) * 255),
-    Math.round((bn + m) * 255),
-  ]
+  return [Math.round((rn + m) * 255), Math.round((gn + m) * 255), Math.round((bn + m) * 255)]
 }
 
 function clamp(v: number, min: number, max: number): number {
@@ -88,17 +85,42 @@ function rgbStr(rgb: [number, number, number], alpha?: number): string {
 }
 
 const ACCENT_CSS_PROPS = [
+  '--canvas',
+  '--background',
+  '--card',
+  '--popover',
   '--primary',
   '--primary-foreground',
+  '--secondary',
+  '--muted',
   '--ring',
   '--link',
   '--link-hover',
   '--accent',
   '--accent-foreground',
   '--border',
+  '--input',
+  '--glass-bg-subtle',
+  '--glass-bg-elevated',
+  '--glass-bg-overlay',
+  '--glass-pill-bg',
+  '--glass-border-outer',
   '--glass-shadow',
   '--glass-shadow-hover',
   '--glass-overlay-shadow',
+  '--gi-blue-back',
+  '--gi-blue-glow',
+  '--gi-blue-ink',
+  '--brand-stop-1',
+  '--brand-stop-2',
+  '--brand-stop-3',
+  '--brand-glass-tint',
+  '--brand-ink-1',
+  '--brand-ink-2',
+  '--ambient-orb-1',
+  '--ambient-orb-2',
+  '--ambient-orb-3',
+  '--ambient-orb-4',
 ] as const
 
 export function clearAccentCssVars(root: HTMLElement) {
@@ -111,19 +133,18 @@ export function applyAccentCssVars(root: HTMLElement, rawHex: string, isDark: bo
   const hex = normalizeHex(rawHex) ?? DEFAULT_ACCENT_HEX
   const [r, g, b] = hexToRgb(hex)
   const [h, s, l] = rgbToHsl(r, g, b)
+  const isNeutral = s < 16
 
   const primarySat = isDark ? clamp(s, 14, 78) : clamp(s, 14, 74)
   const primaryLight = isDark ? clamp(l, 56, 70) : clamp(l, 30, 44)
   const primaryRgb = hslToRgb(h, primarySat, primaryLight)
   const primaryFg = relativeLuminance(...primaryRgb) > 0.42 ? '#08101c' : '#f8fafc'
 
-  // Link shade is intentionally calmer & darker in light mode to avoid glare.
   const linkSat = isDark ? clamp(s, 14, 62) : clamp(s, 14, 54)
   const linkLight = isDark ? clamp(l, 68, 78) : clamp(l, 24, 34)
   const linkHoverLight = isDark ? clamp(linkLight + 9, 75, 88) : clamp(linkLight - 7, 16, 26)
   const linkRgb = hslToRgb(h, linkSat, linkLight)
   const linkHoverRgb = hslToRgb(h, linkSat, linkHoverLight)
-
   const accentFgRgb = hslToRgb(h, linkSat, isDark ? 76 : 32)
   const glowRgb = hslToRgb(h, clamp(s, 18, 72), isDark ? 56 : 48)
 
@@ -134,33 +155,74 @@ export function applyAccentCssVars(root: HTMLElement, rawHex: string, isDark: bo
   root.style.setProperty('--link-hover', rgbStr(linkHoverRgb))
   root.style.setProperty('--accent', rgbStr(primaryRgb, isDark ? 0.16 : 0.11))
   root.style.setProperty('--accent-foreground', rgbStr(accentFgRgb))
-  root.style.setProperty('--border', rgbStr(glowRgb, isDark ? 0.18 : 0.13))
+  root.style.setProperty('--border', rgbStr(glowRgb, isDark ? 0.2 : 0.14))
 
+  const brandS = clamp(s, 20, 82)
+  root.style.setProperty('--brand-stop-1', rgbStr(hslToRgb(h, brandS, isDark ? 72 : 66)))
+  root.style.setProperty('--brand-stop-2', rgbStr(hslToRgb(h, brandS, isDark ? 56 : 50)))
+  root.style.setProperty('--brand-stop-3', rgbStr(hslToRgb(h, brandS, isDark ? 42 : 38)))
+  root.style.setProperty('--brand-glass-tint', rgbStr(hslToRgb(h, clamp(s, 16, 76), 90)))
+  root.style.setProperty('--brand-ink-1', rgbStr(hslToRgb(h, brandS, 36)))
+  root.style.setProperty('--brand-ink-2', rgbStr(hslToRgb(h, brandS, 24)))
+  root.style.setProperty(
+    '--gi-blue-back',
+    `linear-gradient(135deg, ${rgbStr(hslToRgb(h, brandS, 66))} 0%, ${rgbStr(hslToRgb(h, brandS, 48))} 100%)`,
+  )
+  root.style.setProperty('--gi-blue-glow', rgbStr(glowRgb, 0.34))
+  root.style.setProperty('--gi-blue-ink', rgbStr(hslToRgb(h, brandS, isDark ? 92 : 38)))
+
+  const orbSat = isNeutral ? 14 : clamp(s + 10, 46, 86)
   if (isDark) {
-    root.style.setProperty(
-      '--glass-shadow',
-      `0 14px 36px -6px rgba(0, 0, 0, 0.48), 0 2px 10px ${rgbStr(glowRgb, 0.08)}`,
-    )
-    root.style.setProperty(
-      '--glass-shadow-hover',
-      `0 20px 44px -6px rgba(0, 0, 0, 0.56), 0 4px 16px ${rgbStr(glowRgb, 0.16)}`,
-    )
-    root.style.setProperty(
-      '--glass-overlay-shadow',
-      `0 28px 68px -8px rgba(0, 0, 0, 0.68), 0 4px 20px ${rgbStr(glowRgb, 0.14)}`,
-    )
+    const tSat = isNeutral ? clamp(s, 6, 14) : clamp(Math.round(s * 0.45), 18, 38)
+    const gTop = hslToRgb(h, tSat, 15)
+    const gBot = hslToRgb(h, tSat, 10)
+    const pillTop = hslToRgb(h, tSat, 21)
+    const secRgb = hslToRgb(h, tSat, 20)
+    const rimRgb = hslToRgb(h, clamp(s, 16, 65), 76)
+
+    root.style.setProperty('--canvas', rgbStr(hslToRgb(h, tSat, 5)))
+    root.style.setProperty('--background', rgbStr(hslToRgb(h, tSat, 7)))
+    root.style.setProperty('--card', rgbStr(hslToRgb(h, tSat, 13), 0.64))
+    root.style.setProperty('--popover', rgbStr(hslToRgb(h, tSat, 11), 0.92))
+    root.style.setProperty('--secondary', rgbStr(secRgb, 0.74))
+    root.style.setProperty('--muted', rgbStr(secRgb, 0.56))
+    root.style.setProperty('--input', rgbStr(rimRgb, 0.22))
+    root.style.setProperty('--glass-bg-subtle', `linear-gradient(145deg, ${rgbStr(gTop, 0.75)} 0%, ${rgbStr(gBot, 0.66)} 100%)`)
+    root.style.setProperty('--glass-bg-elevated', `linear-gradient(145deg, ${rgbStr(gTop, 0.85)} 0%, ${rgbStr(gBot, 0.78)} 100%)`)
+    root.style.setProperty('--glass-bg-overlay', `linear-gradient(145deg, ${rgbStr(gTop, 0.93)} 0%, ${rgbStr(gBot, 0.87)} 100%)`)
+    root.style.setProperty('--glass-pill-bg', `linear-gradient(145deg, ${rgbStr(pillTop, 0.76)} 0%, ${rgbStr(gTop, 0.66)} 100%)`)
+    root.style.setProperty('--glass-border-outer', rgbStr(rimRgb, 0.19))
+    root.style.setProperty('--glass-shadow', `0 14px 36px -6px rgba(0, 0, 0, 0.48), 0 2px 10px ${rgbStr(glowRgb, 0.08)}`)
+    root.style.setProperty('--glass-shadow-hover', `0 20px 44px -6px rgba(0, 0, 0, 0.56), 0 4px 16px ${rgbStr(glowRgb, 0.16)}`)
+    root.style.setProperty('--glass-overlay-shadow', `0 28px 68px -8px rgba(0, 0, 0, 0.68), 0 4px 20px ${rgbStr(glowRgb, 0.14)}`)
+    root.style.setProperty('--ambient-orb-1', rgbStr(hslToRgb(h, orbSat, 52), 0.21))
+    root.style.setProperty('--ambient-orb-2', rgbStr(hslToRgb(h + 36, orbSat, 54), 0.16))
+    root.style.setProperty('--ambient-orb-3', rgbStr(hslToRgb(h - 34, orbSat, 48), 0.14))
+    root.style.setProperty('--ambient-orb-4', rgbStr(hslToRgb(h + 72, orbSat, 54), 0.11))
   } else {
-    root.style.setProperty(
-      '--glass-shadow',
-      `0 12px 32px -6px ${rgbStr(glowRgb, 0.11)}, 0 3px 10px -2px rgba(15, 23, 42, 0.05)`,
-    )
-    root.style.setProperty(
-      '--glass-shadow-hover',
-      `0 18px 38px -8px ${rgbStr(glowRgb, 0.17)}, 0 5px 14px -3px rgba(15, 23, 42, 0.07)`,
-    )
-    root.style.setProperty(
-      '--glass-overlay-shadow',
-      `0 26px 64px -10px ${rgbStr(glowRgb, 0.19)}, 0 8px 24px -4px rgba(15, 23, 42, 0.12)`,
-    )
+    const tSat = isNeutral ? clamp(s, 4, 12) : clamp(Math.round(s * 0.55), 20, 48)
+    const gTint = hslToRgb(h, tSat, 97)
+    const pillTint = hslToRgb(h, tSat, 95)
+    const secRgb = hslToRgb(h, tSat, 91)
+
+    root.style.setProperty('--canvas', rgbStr(hslToRgb(h, tSat, 95)))
+    root.style.setProperty('--background', rgbStr(hslToRgb(h, tSat, 97)))
+    root.style.setProperty('--card', 'rgba(255, 255, 255, 0.74)')
+    root.style.setProperty('--popover', rgbStr(hslToRgb(h, clamp(tSat, 4, 24), 99), 0.93))
+    root.style.setProperty('--secondary', rgbStr(secRgb, 0.76))
+    root.style.setProperty('--muted', rgbStr(hslToRgb(h, tSat, 92), 0.6))
+    root.style.setProperty('--input', rgbStr(hslToRgb(h, clamp(s, 10, 44), 24), 0.14))
+    root.style.setProperty('--glass-bg-subtle', `linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, ${rgbStr(gTint, 0.72)} 100%)`)
+    root.style.setProperty('--glass-bg-elevated', `linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, ${rgbStr(gTint, 0.8)} 100%)`)
+    root.style.setProperty('--glass-bg-overlay', `linear-gradient(145deg, rgba(255, 255, 255, 0.94) 0%, ${rgbStr(gTint, 0.88)} 100%)`)
+    root.style.setProperty('--glass-pill-bg', `linear-gradient(145deg, rgba(255, 255, 255, 0.84) 0%, ${rgbStr(pillTint, 0.72)} 100%)`)
+    root.style.setProperty('--glass-border-outer', 'rgba(255, 255, 255, 0.92)')
+    root.style.setProperty('--glass-shadow', `0 12px 32px -6px ${rgbStr(glowRgb, 0.12)}, 0 3px 10px -2px rgba(15, 23, 42, 0.05)`)
+    root.style.setProperty('--glass-shadow-hover', `0 18px 38px -8px ${rgbStr(glowRgb, 0.18)}, 0 5px 14px -3px rgba(15, 23, 42, 0.07)`)
+    root.style.setProperty('--glass-overlay-shadow', `0 26px 64px -10px ${rgbStr(glowRgb, 0.2)}, 0 8px 24px -4px rgba(15, 23, 42, 0.12)`)
+    root.style.setProperty('--ambient-orb-1', rgbStr(hslToRgb(h, orbSat, 62), 0.29))
+    root.style.setProperty('--ambient-orb-2', rgbStr(hslToRgb(h + 36, orbSat, 64), 0.23))
+    root.style.setProperty('--ambient-orb-3', rgbStr(hslToRgb(h - 34, orbSat, 64), 0.22))
+    root.style.setProperty('--ambient-orb-4', rgbStr(hslToRgb(h + 72, orbSat, 68), 0.17))
   }
 }

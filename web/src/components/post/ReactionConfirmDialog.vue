@@ -40,11 +40,11 @@ const dialogMeta = computed(() => {
       <p class="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">
         <template v-if="target.action === 'like'">
           将向 <strong class="text-foreground">@{{ target.comment.author }}</strong> 的
-          <span class="font-mono">#{{ target.comment.floor }}</span> 回复投喂鸡腿。每日免费额度内不扣除个人鸡腿，超出后将消耗 1 个鸡腿，操作不可撤销。
+          <span class="font-mono">{{ target.comment.floor === 0 ? '主楼主题' : `#${target.comment.floor} 回复` }}</span> 投喂鸡腿。每日免费额度内不扣除个人鸡腿，超出后将消耗 1 个鸡腿，操作不可撤销。
         </template>
         <template v-else-if="target.action === 'dislike'">
           将对 <strong class="text-foreground">@{{ target.comment.author }}</strong> 的
-          <span class="font-mono">#{{ target.comment.floor }}</span> 回复进行点踩（反对）。按 NodeSeek 规则将消耗你 2 个鸡腿，且操作不可撤销。
+          <span class="font-mono">{{ target.comment.floor === 0 ? '主楼主题' : `#${target.comment.floor} 回复` }}</span> 进行点踩（反对）。按 NodeSeek 规则将消耗你 2 个鸡腿，且操作不可撤销。
         </template>
         <template v-else-if="target.action === 'pin'">
           将置顶 <strong class="text-foreground">@{{ target.comment.author }}</strong> 的

@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { Lock } from 'lucide-vue-next'
+import { Bookmark, Drumstick, Loader2, Lock, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import MarkdownBody from './MarkdownBody.vue'
 import { formatRelativeTime } from '@/lib/utils'
 import { isWorkspaceSkin } from '@/lib/skins'
 import { usePreferencesStore } from '@/stores/preferences'
-import type { PostDetail } from '@/types/feed'
+import type { CommentBusyAction } from '@/composables/useCommentActions'
+import type { CommentReactionAction, PostDetail } from '@/types/feed'
 
 defineProps<{
   detail: PostDetail
   bodyLoading: boolean
+  pendingOpAction?: CommentBusyAction | null
 }>()
 
 const emit = defineEmits<{
   'go-first-page': []
+  'react-op': [action: CommentReactionAction]
 }>()
 
 const prefs = usePreferencesStore()
@@ -66,9 +69,48 @@ const prefs = usePreferencesStore()
         <Lock class="h-2.5 w-2.5" />
         {{ detail.rank === 255 ? '私有' : `Lv.${detail.rank}` }}
       </span>
+      <span v-if="detail.isReadOnly" class="rounded-md border border-border px-1.5 py-0 text-[10.5px]">只读</span>
       <span v-if="detail.publishedAt && prefs.skin !== 'codex'">
         · {{ formatRelativeTime(detail.publishedAt) }}
       </span>
+      <template v-if="detail.opCommentId">
+        <button
+          type="button"
+          class="inline-flex h-5 items-center gap-0.5 rounded-md px-1 hover:bg-secondary cursor-pointer disabled:cursor-default"
+          :class="detail.upvoted ? 'text-primary font-medium' : ''"
+          :disabled="Boolean(pendingOpAction) || Boolean(detail.upvoted)"
+          title="点赞主楼"
+          @click="emit('react-op', 'upvote')"
+        >
+          <Loader2 v-if="pendingOpAction === 'upvote'" class="h-3 w-3 animate-spin" />
+          <ThumbsUp v-else class="h-3 w-3" />
+          <span class="font-mono">{{ detail.upvoteCount ?? 0 }}</span>
+        </button>
+        <button
+          type="button"
+          class="inline-flex h-5 items-center gap-0.5 rounded-md px-1 hover:bg-secondary cursor-pointer disabled:cursor-default"
+          :class="detail.liked ? 'text-amber-600 dark:text-amber-400 font-medium' : ''"
+          :disabled="Boolean(pendingOpAction) || Boolean(detail.liked)"
+          title="给主楼投喂鸡腿"
+          @click="emit('react-op', 'like')"
+        >
+          <Loader2 v-if="pendingOpAction === 'like'" class="h-3 w-3 animate-spin" />
+          <Drumstick v-else class="h-3 w-3" />
+          <span class="font-mono">{{ detail.likeCount ?? 0 }}</span>
+        </button>
+        <button
+          type="button"
+          class="inline-flex h-5 items-center gap-0.5 rounded-md px-1 hover:bg-secondary cursor-pointer disabled:cursor-default"
+          :class="detail.disliked ? 'text-rose-600 dark:text-rose-400 font-medium' : ''"
+          :disabled="Boolean(pendingOpAction) || Boolean(detail.disliked)"
+          title="点踩主楼"
+          @click="emit('react-op', 'dislike')"
+        >
+          <Loader2 v-if="pendingOpAction === 'dislike'" class="h-3 w-3 animate-spin" />
+          <ThumbsDown v-else class="h-3 w-3" />
+          <span class="font-mono">{{ detail.dislikeCount ?? 0 }}</span>
+        </button>
+      </template>
       <button
         v-if="detail.page > 1 && !detail.contentHtml && !bodyLoading"
         type="button"
@@ -94,6 +136,9 @@ const prefs = usePreferencesStore()
           <Lock class="h-3 w-3" />
           {{ detail.rank === 255 ? '私有' : `阅读权限 Lv.${detail.rank}+` }}
         </Badge>
+        <Badge v-if="detail.isReadOnly" variant="outline" class="text-[11px] px-1.5 py-0">
+          只读
+        </Badge>
         <span class="font-mono text-xs text-muted-foreground">#{{ detail.id }}</span>
         <span v-if="detail.publishedAt" class="text-xs text-muted-foreground ml-auto">
           {{ formatRelativeTime(detail.publishedAt) }}
@@ -103,7 +148,7 @@ const prefs = usePreferencesStore()
         {{ detail.title }}
       </h1>
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <RouterLink
             v-if="detail.authorUid"
             :to="`/user/${detail.authorUid}`"
@@ -114,6 +159,9 @@ const prefs = usePreferencesStore()
           <span v-else-if="detail.author" class="font-medium text-foreground">{{ detail.author }}</span>
           <span v-if="detail.views > 0">· {{ detail.views }} 浏览</span>
           <span v-if="detail.replies > 0">· {{ detail.replies }} 回复</span>
+          <span v-if="detail.collectionCount && detail.collectionCount > 0" class="inline-flex items-center gap-0.5">
+            · <Bookmark class="h-3 w-3 opacity-75" /> {{ detail.collectionCount }} 收藏
+          </span>
         </div>
         <button
           v-if="detail.page > 1 && !detail.contentHtml && !bodyLoading"
@@ -132,5 +180,61 @@ const prefs = usePreferencesStore()
       <div class="h-4 w-2/3 rounded-md bg-muted/55" />
     </div>
     <MarkdownBody v-else-if="detail.contentHtml" :html="detail.contentHtml" />
+
+    <footer
+      v-if="detail.opCommentId && !bodyLoading"
+      class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-border/55 text-xs text-muted-foreground select-none"
+    >
+      <button
+        type="button"
+        class="inline-flex h-7 items-center gap-1 rounded-lg px-2 transition-colors cursor-pointer disabled:cursor-default"
+        :class="
+          detail.upvoted
+            ? 'bg-primary/12 text-primary font-medium'
+            : 'glass-pill hover:text-foreground'
+        "
+        :disabled="Boolean(pendingOpAction) || Boolean(detail.upvoted)"
+        :title="detail.upvoted ? '已点赞主楼' : '点赞主楼（免费，为作者增加星尘）'"
+        @click="emit('react-op', 'upvote')"
+      >
+        <Loader2 v-if="pendingOpAction === 'upvote'" class="h-3.5 w-3.5 animate-spin" />
+        <ThumbsUp v-else class="h-3.5 w-3.5" />
+        <span class="font-mono">{{ detail.upvoteCount ?? 0 }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="inline-flex h-7 items-center gap-1 rounded-lg px-2 transition-colors cursor-pointer disabled:cursor-default"
+        :class="
+          detail.liked
+            ? 'bg-amber-500/14 text-amber-600 dark:text-amber-400 font-medium'
+            : 'glass-pill hover:text-amber-600 dark:hover:text-amber-400'
+        "
+        :disabled="Boolean(pendingOpAction) || Boolean(detail.liked)"
+        :title="detail.liked ? '已投喂鸡腿' : '给楼主投喂鸡腿'"
+        @click="emit('react-op', 'like')"
+      >
+        <Loader2 v-if="pendingOpAction === 'like'" class="h-3.5 w-3.5 animate-spin" />
+        <Drumstick v-else class="h-3.5 w-3.5" />
+        <span class="font-mono">{{ detail.likeCount ?? 0 }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="inline-flex h-7 items-center gap-1 rounded-lg px-2 transition-colors cursor-pointer disabled:cursor-default"
+        :class="
+          detail.disliked
+            ? 'bg-rose-500/14 text-rose-600 dark:text-rose-400 font-medium'
+            : 'glass-pill hover:text-rose-600 dark:hover:text-rose-400'
+        "
+        :disabled="Boolean(pendingOpAction) || Boolean(detail.disliked)"
+        :title="detail.disliked ? '已点踩主楼' : '点踩主楼（反对，消耗 2 鸡腿）'"
+        @click="emit('react-op', 'dislike')"
+      >
+        <Loader2 v-if="pendingOpAction === 'dislike'" class="h-3.5 w-3.5 animate-spin" />
+        <ThumbsDown v-else class="h-3.5 w-3.5" />
+        <span class="font-mono">{{ detail.dislikeCount ?? 0 }}</span>
+      </button>
+    </footer>
   </article>
 </template>

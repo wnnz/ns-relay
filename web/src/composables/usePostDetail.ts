@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { feedApi } from '@/api/feed'
+import { markPostRead } from '@/composables/useReadTracker'
 import { getSeededPostSummary, historyCache, postCache } from '@/lib/viewCache'
 import type { PostDetail } from '@/types/feed'
 import { ApiRequestError } from '@/types/api'
@@ -19,6 +20,7 @@ function buildPreviewDetail(postId: number, page: number): PostDetail | null {
     views: s.views,
     replies: s.replies,
     rank: s.rank,
+    isReadOnly: s.isReadOnly,
     contentHtml: '',
     page,
     totalPages: page,
@@ -48,6 +50,7 @@ export function usePostDetail() {
       error.value = null
       loading.value = false
       bodyLoading.value = false
+      markPostRead(postId, page)
       if (cached.fresh) {
         return
       }
@@ -71,6 +74,7 @@ export function usePostDetail() {
       detail.value = fresh
       postCache.set(key, fresh)
       historyCache.invalidate('all')
+      markPostRead(postId, fresh.page || page)
     } catch (err) {
       if (seq !== requestSeq) return
       if (!cached) {

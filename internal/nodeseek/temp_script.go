@@ -99,6 +99,7 @@ type PostScriptMeta struct {
 	OPName          string
 	Title           string
 	OPMarkdown      string
+	OPFloor         FloorScriptMeta
 	ByCommentID     map[int64]FloorScriptMeta
 	ByFloor         map[int]FloorScriptMeta
 }
@@ -135,10 +136,16 @@ func parseTempScriptPost(doc *goquery.Document) PostScriptMeta {
 	byID := make(map[int64]FloorScriptMeta, len(env.PostData.Comments))
 	byFloor := make(map[int]FloorScriptMeta, len(env.PostData.Comments))
 	opMarkdown := ""
+	var opFloor FloorScriptMeta
 	for _, rawC := range env.PostData.Comments {
 		fm := decodeFloorScriptMeta(rawC)
-		if fm.FloorIndex == 0 && fm.Markdown != "" && opMarkdown == "" {
-			opMarkdown = fm.Markdown
+		if fm.FloorIndex == 0 {
+			if opFloor.CommentID == 0 {
+				opFloor = fm
+			}
+			if fm.Markdown != "" && opMarkdown == "" {
+				opMarkdown = fm.Markdown
+			}
 		}
 		if fm.CommentID > 0 {
 			byID[fm.CommentID] = fm
@@ -165,6 +172,7 @@ func parseTempScriptPost(doc *goquery.Document) PostScriptMeta {
 		OPName:          opName,
 		Title:           strings.TrimSpace(env.PostData.Title),
 		OPMarkdown:      opMarkdown,
+		OPFloor:         opFloor,
 		ByCommentID:     byID,
 		ByFloor:         byFloor,
 	}

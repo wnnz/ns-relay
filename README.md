@@ -103,6 +103,7 @@ UPSTREAM_PROXY=http://127.0.0.1:7890
 
 - **Windows SmartScreen 拦截提示**：可执行文件未附带商业代码签名，首次运行若弹出保护提醒，点「更多信息 → 仍要运行」即可；也可下载同版本 `checksums.txt` 并执行 `Get-FileHash .\nsrelay-windows-amd64.exe -Algorithm SHA256` 校验完整性。
 - **备份与迁移**：SQLite 模式下只需备份整个 `data\` 目录（含 `nsrelay.db` 与 `secret.key`），即可完整迁移所有配置与加密凭证。
+- **无黑框静默后台运行**：在快捷方式目标或终端附加 `--background`（例如 `.\nsrelay-windows-amd64.exe --background`），程序会脱离黑色命令行窗口在后台静默运行；在「偏好与凭证 -> 版本信息与自动更新」中点击一键自更新时，校验替换后也会自动重新拉起新版进程。
 - **健康检查**：可在终端运行 `.\nsrelay-windows-amd64.exe healthcheck` 或访问 `http://127.0.0.1:8080/api/v1/health`。
 
 ## 快速本地开发

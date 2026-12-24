@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onActivated, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Rss, Search, X } from 'lucide-vue-next'
+import { Loader2, RefreshCw, Rss, Search, X } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Input from '@/components/ui/Input.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import PaginationBar from '@/components/ui/PaginationBar.vue'
 import CategoryPills from '@/components/feed/CategoryPills.vue'
 import PostCard from '@/components/feed/PostCard.vue'
 import PostListSkeleton from '@/components/feed/PostListSkeleton.vue'
@@ -221,6 +222,14 @@ usePullRefreshHandler(() => loadSearch({ force: true }))
           </button>
         </div>
 
+        <PaginationBar
+          v-if="currentPage > 1"
+          :current-page="currentPage"
+          :has-more="result.hasMore"
+          :disabled="loading || refreshing"
+          @go="goPage"
+        />
+
         <div
           :class="
             isWorkspaceSkin(prefs.skin)
@@ -231,30 +240,12 @@ usePullRefreshHandler(() => loadSearch({ force: true }))
           <PostCard v-for="item in filteredItems" :key="item.id" :post="item" />
         </div>
 
-        <div
-          v-if="currentPage > 1 || result.hasMore"
-          class="flex items-center justify-between pt-0.5"
-        >
-          <Button
-            size="sm"
-            variant="secondary"
-            :disabled="currentPage <= 1 || loading || refreshing"
-            @click="goPage(currentPage - 1)"
-          >
-            <ChevronLeft class="h-4 w-4" />
-            上一页
-          </Button>
-          <span class="font-mono text-xs text-muted-foreground">第 {{ currentPage }} 页</span>
-          <Button
-            size="sm"
-            variant="secondary"
-            :disabled="!result.hasMore || loading || refreshing"
-            @click="goPage(currentPage + 1)"
-          >
-            下一页
-            <ChevronRight class="h-4 w-4" />
-          </Button>
-        </div>
+        <PaginationBar
+          :current-page="currentPage"
+          :has-more="result.hasMore"
+          :disabled="loading || refreshing"
+          @go="goPage"
+        />
       </div>
     </template>
   </div>

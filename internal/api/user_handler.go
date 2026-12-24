@@ -29,6 +29,19 @@ func (h *userHandler) profile(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, profile)
 }
 
+func (h *userHandler) resolveByName(w http.ResponseWriter, r *http.Request) {
+	name := r.URL.Query().Get("name")
+	uid, err := h.ns.ResolveMemberByName(r.Context(), name)
+	if err != nil {
+		writeUpstreamError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"uid":      uid,
+		"username": name,
+	})
+}
+
 func (h *userHandler) posts(w http.ResponseWriter, r *http.Request) {
 	uid, err := strconv.ParseInt(chi.URLParam(r, "uid"), 10, 64)
 	if err != nil || uid <= 0 {

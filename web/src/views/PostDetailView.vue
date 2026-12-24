@@ -48,8 +48,10 @@ const {
   canEditComment,
   canPinComment,
   pendingActionFor,
+  pendingOpAction,
   openEditComment,
   requestReaction,
+  requestOpReaction,
   requestPinComment,
   confirmPaidReaction,
 } = useCommentActions(detail, currentPage, () => {
@@ -192,7 +194,13 @@ async function toggleBookmark() {
     <template v-else-if="detail">
       <UpstreamBanner :notice="detail.notice" />
 
-      <PostThreadHeader :detail="detail" :body-loading="bodyLoading" @go-first-page="goPage(1)" />
+      <PostThreadHeader
+        :detail="detail"
+        :body-loading="bodyLoading"
+        :pending-op-action="pendingOpAction()"
+        @go-first-page="goPage(1)"
+        @react-op="requestOpReaction"
+      />
 
       <PostCommentsSection
         v-model:op-only="opOnly"
@@ -211,7 +219,12 @@ async function toggleBookmark() {
         @react="requestReaction"
       />
 
-      <ReplyComposer ref="composerRef" :post-id="detail.id" @submitted="onReplySubmitted" />
+      <ReplyComposer
+        ref="composerRef"
+        :post-id="detail.id"
+        :read-only="detail.isReadOnly"
+        @submitted="onReplySubmitted"
+      />
     </template>
 
     <EditPostModal

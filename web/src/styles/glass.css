@@ -151,6 +151,11 @@
   backdrop-filter: blur(14px);
 }
 
+.ambient-orb-1 { background: var(--ambient-orb-1); }
+.ambient-orb-2 { background: var(--ambient-orb-2); }
+.ambient-orb-3 { background: var(--ambient-orb-3); }
+.ambient-orb-4 { background: var(--ambient-orb-4); }
+
 @media (max-width: 767px) {
   .glass-dock-item {
     background: var(--glass-pill-bg);

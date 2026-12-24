@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { ChevronLeft, ChevronRight, MessageSquare, UserCheck } from 'lucide-vue-next'
-import Button from '@/components/ui/Button.vue'
-import GlassSelect from '@/components/ui/GlassSelect.vue'
+import { MessageSquare, UserCheck } from 'lucide-vue-next'
+import PaginationBar from '@/components/ui/PaginationBar.vue'
 import CommentCard from './CommentCard.vue'
 import { isWorkspaceSkin } from '@/lib/skins'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -31,13 +29,6 @@ const emit = defineEmits<{
 }>()
 
 const prefs = usePreferencesStore()
-
-const pageOptions = computed(() =>
-  Array.from({ length: props.totalPages }, (_, i) => ({
-    value: i + 1,
-    label: `${i + 1} / ${props.totalPages}`,
-  })),
-)
 </script>
 
 <template>
@@ -65,22 +56,12 @@ const pageOptions = computed(() =>
         </button>
       </div>
 
-      <div v-if="totalPages > 1" class="flex items-center gap-1">
-        <Button size="icon" variant="ghost" class="h-7 w-7" :disabled="currentPage <= 1" aria-label="上一页" @click="emit('go-page', currentPage - 1)">
-          <ChevronLeft class="h-3.5 w-3.5" />
-        </Button>
-        <GlassSelect
-          :model-value="currentPage"
-          :options="pageOptions"
-          size="xs"
-          aria-label="选择页码"
-          class="w-auto min-w-[4.75rem] font-mono"
-          @update:model-value="emit('go-page', $event)"
-        />
-        <Button size="icon" variant="ghost" class="h-7 w-7" :disabled="currentPage >= totalPages" aria-label="下一页" @click="emit('go-page', currentPage + 1)">
-          <ChevronRight class="h-3.5 w-3.5" />
-        </Button>
-      </div>
+      <PaginationBar
+        :current-page="currentPage"
+        :total-pages="totalPages"
+        compact
+        @go="emit('go-page', $event)"
+      />
     </div>
 
     <div
@@ -117,15 +98,10 @@ const pageOptions = computed(() =>
       />
     </div>
 
-    <div v-if="totalPages > 1" class="flex items-center justify-between pt-1">
-      <Button size="sm" variant="secondary" :disabled="currentPage <= 1" @click="emit('go-page', currentPage - 1)">
-        <ChevronLeft class="h-4 w-4" />
-        上一页
-      </Button>
-      <Button size="sm" variant="secondary" :disabled="currentPage >= totalPages" @click="emit('go-page', currentPage + 1)">
-        下一页
-        <ChevronRight class="h-4 w-4" />
-      </Button>
-    </div>
+    <PaginationBar
+      :current-page="currentPage"
+      :total-pages="totalPages"
+      @go="emit('go-page', $event)"
+    />
   </section>
 </template>

@@ -140,7 +140,7 @@ func TestParseFeedAndPostHTML(t *testing.T) {
 <ul class="post-list">
   <li class="post-list-item">
     <a href="/space/42"><img class="avatar-normal" src="/avatar/42.png" /></a>
-    <div class="post-title"><a href="/post-889900-1">Vue + Go 轻量客户端</a> <span style="color: rgb(255 152 152);"><svg class="iconpark-icon"><use href="#lock"></use></svg>2</span></div>
+    <div class="post-title"><a href="/post-889900-1">Vue + Go 轻量客户端</a> <span style="color: rgb(255 152 152);"><svg class="iconpark-icon"><use href="#lock"></use></svg>2</span> <span class="nsk-badge read-only">只读</span></div>
     <span class="info-author"><a href="/space/42">alice</a></span>
     <a class="post-category" href="/categories/dev">Dev</a>
     <span class="info-views-count">320</span>
@@ -157,7 +157,7 @@ func TestParseFeedAndPostHTML(t *testing.T) {
 	if len(items) != 1 || !hasMore {
 		t.Fatalf("got len=%d hasMore=%v", len(items), hasMore)
 	}
-	if items[0].ID != 889900 || items[0].AuthorUID != 42 || items[0].Category != "dev" || items[0].Replies != 18 || items[0].Rank != 2 {
+	if items[0].ID != 889900 || items[0].AuthorUID != 42 || items[0].Category != "dev" || items[0].Replies != 18 || items[0].Rank != 2 || !items[0].IsReadOnly {
 		t.Fatalf("unexpected parsed summary: %+v", items[0])
 	}
 
@@ -480,7 +480,7 @@ func TestParsePostFloorMetaAndCommentActions(t *testing.T) {
 			"collected": false,
 			"op": {"uid": 10, "name": "op"},
 			"comments": [
-				{"commentId": 9000, "floorIndex": 0, "markdown": "主楼原文"},
+				{"commentId": 9000, "floorIndex": 0, "markdown": "主楼原文", "upvoteCount": 6, "likeCount": 4, "upvoted": true},
 				{
 					"commentId": 9002,
 					"floorIndex": 2,
@@ -521,8 +521,8 @@ func TestParsePostFloorMetaAndCommentActions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParsePostHTML failed: %v", err)
 	}
-	if detail.Title != "互动测试贴" || detail.Rank != 3 || detail.AuthorUID != 10 {
-		t.Fatalf("unexpected post title/rank/op: title=%q rank=%d uid=%d", detail.Title, detail.Rank, detail.AuthorUID)
+	if detail.Title != "互动测试贴" || detail.Rank != 3 || detail.AuthorUID != 10 || detail.OPCommentID != 9000 || detail.UpvoteCount != 6 || detail.LikeCount != 4 || !detail.Upvoted {
+		t.Fatalf("unexpected post title/rank/op: %+v", detail)
 	}
 	if len(detail.Comments) != 1 {
 		t.Fatalf("expected 1 comment, got %d", len(detail.Comments))

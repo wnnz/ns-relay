@@ -34,6 +34,9 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
 		os.Exit(runHealthcheck())
 	}
+	if maybeDetachBackground() {
+		return
+	}
 
 	cfg, err := config.Load()
 	if err != nil {
@@ -86,6 +89,7 @@ func main() {
 	checkinSvc := checkin.NewService(store, nsClient)
 	checkinSvc.SetNotifier(notifySvc)
 	monitorSvc := monitor.NewService(store, nsClient, notifySvc)
+	monitorSvc.SetVault(vaultSvc)
 	updaterSvc := updater.NewService(updater.Options{
 		Repo:          cfg.UpdateRepo,
 		WebhookURL:    cfg.UpdateWebhookURL,
@@ -146,6 +150,7 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(shutdownCtx)
+	relaunchUpdatedBinaryIfDesktop(updaterSvc.PendingRelaunchTarget())
 	log.Println("NSRelay shutdown complete")
 }
 

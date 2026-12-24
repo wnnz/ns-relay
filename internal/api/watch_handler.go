@@ -145,3 +145,29 @@ func (h *watchHandler) scanNow(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, res)
 }
+
+func (h *watchHandler) getOptions(w http.ResponseWriter, r *http.Request) {
+	if h.monitor == nil {
+		writeJSON(w, http.StatusOK, monitor.Options{})
+		return
+	}
+	writeJSON(w, http.StatusOK, h.monitor.GetOptions(r.Context()))
+}
+
+func (h *watchHandler) saveOptions(w http.ResponseWriter, r *http.Request) {
+	var body monitor.Options
+	if err := decodeJSON(r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+		return
+	}
+	if h.monitor == nil {
+		writeJSON(w, http.StatusOK, body)
+		return
+	}
+	saved, err := h.monitor.SaveOptions(r.Context(), body)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "WATCH_OPTIONS_FAILED", "保存监控选项失败")
+		return
+	}
+	writeJSON(w, http.StatusOK, saved)
+}

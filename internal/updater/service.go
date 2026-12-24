@@ -47,8 +47,9 @@ type Service struct {
 	latest      *ReleaseInfo
 	checkedAt   time.Time
 	lastErr     string
-	applying    bool
-	lastAutoTag string
+	applying       bool
+	lastAutoTag    string
+	relaunchTarget string
 }
 
 // NewService creates an updater Service.
@@ -239,4 +240,11 @@ func (s *Service) currentInfo() version.Info {
 		info.Version = s.currentVer
 	}
 	return info
+}
+
+// PendingRelaunchTarget returns the updated binary path when a self-update succeeded and expects relaunch.
+func (s *Service) PendingRelaunchTarget() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.relaunchTarget
 }

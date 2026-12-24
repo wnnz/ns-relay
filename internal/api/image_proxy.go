@@ -9,7 +9,7 @@ import (
 )
 
 func (h *imageHandler) proxy(w http.ResponseWriter, r *http.Request) {
-	img, err := nodeimage.FetchProxyImage(r.Context(), r.URL.Query().Get("url"))
+	img, err := nodeimage.FetchProxyImageCached(r.Context(), r.URL.Query().Get("url"))
 	if err != nil {
 		var pe *nodeimage.ProxyError
 		if errors.As(err, &pe) {
@@ -28,6 +28,13 @@ func (h *imageHandler) proxy(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", img.ContentType)
 	w.Header().Set("Cache-Control", "private, max-age=86400")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if img.ETag != "" {
+		w.Header().Set("ETag", img.ETag)
+		if match := r.Header.Get("If-None-Match"); match != "" && match == img.ETag {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+	}
 	w.WriteHeader(http.StatusOK)
 	_, _ = io.Copy(w, img.Body)
 }

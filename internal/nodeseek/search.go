@@ -28,7 +28,9 @@ func (c *Client) Search(ctx context.Context, query, category string, page int) (
 	if err != nil {
 		return FeedResult{}, err
 	}
-	return v.(FeedResult), nil
+	res := v.(FeedResult)
+	c.rememberPostSummaries(res.Items)
+	return res, nil
 }
 
 func (c *Client) searchUncached(ctx context.Context, q, cat string, page int) (FeedResult, error) {

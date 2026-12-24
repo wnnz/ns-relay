@@ -130,6 +130,8 @@ func NewRouter(deps Dependencies) http.Handler {
 			pr.Delete("/watch/rules/{id}", watchH.deleteRule)
 			pr.Get("/watch/hits", watchH.listHits)
 			pr.Post("/watch/run", watchH.scanNow)
+			pr.Get("/watch/options", watchH.getOptions)
+			pr.Put("/watch/options", watchH.saveOptions)
 
 			pr.Get("/mute/rules", muteH.list)
 			pr.Post("/mute/rules", muteH.create)
@@ -154,6 +156,7 @@ func NewRouter(deps Dependencies) http.Handler {
 			pr.Get("/messages/{uid}", notifH.messageThread)
 			pr.Post("/messages/{uid}", notifH.sendMessage)
 
+			pr.Get("/users/by-name", userH.resolveByName)
 			pr.Get("/users/{uid}", userH.profile)
 			pr.Get("/users/{uid}/posts", userH.posts)
 			pr.Get("/users/{uid}/comments", userH.comments)

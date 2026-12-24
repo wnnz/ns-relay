@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ChevronLeft, ChevronRight, Lock, RefreshCw } from 'lucide-vue-next'
+import { ChevronRight, Lock, RefreshCw } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
+import PaginationBar from '@/components/ui/PaginationBar.vue'
 import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
 import { accountApi } from '@/api/account'
 import { useNsAccountStore } from '@/stores/nsAccount'
@@ -241,31 +242,11 @@ defineExpose({ reload })
       </div>
     </template>
 
-    <div
+    <PaginationBar
       v-if="!loading && !error && (currentPage > 1 || hasMore)"
-      class="flex items-center justify-between pt-0.5"
-    >
-      <Button
-        size="sm"
-        variant="secondary"
-        :disabled="currentPage <= 1"
-        @click="changePage(currentPage - 1)"
-      >
-        <ChevronLeft class="h-4 w-4" />
-        上一页
-      </Button>
-      <span class="font-mono text-xs text-muted-foreground">
-        第 {{ currentPage }} / {{ Math.max(currentPage, totalPages) }} 页
-      </span>
-      <Button
-        size="sm"
-        variant="secondary"
-        :disabled="!hasMore"
-        @click="changePage(currentPage + 1)"
-      >
-        下一页
-        <ChevronRight class="h-4 w-4" />
-      </Button>
-    </div>
+      :current-page="currentPage"
+      :total-pages="Math.max(currentPage, totalPages)"
+      @go="changePage"
+    />
   </section>
 </template>

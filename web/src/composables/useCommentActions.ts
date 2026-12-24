@@ -82,6 +82,14 @@ export function useCommentActions(
         comment.disliked = true
         comment.dislikeCount = res.current >= 0 ? res.current : (comment.dislikeCount ?? 0) + 1
       }
+      if (comment.floor === 0) {
+        detail.value.upvoted = comment.upvoted
+        detail.value.upvoteCount = comment.upvoteCount
+        detail.value.liked = comment.liked
+        detail.value.likeCount = comment.likeCount
+        detail.value.disliked = comment.disliked
+        detail.value.dislikeCount = comment.dislikeCount
+      }
       if (res.coin && res.coin > 0) {
         ns.account.coin = res.coin
       }
@@ -177,6 +185,31 @@ export function useCommentActions(
     await executeReaction(target.comment, target.action)
   }
 
+  function requestOpReaction(action: CommentReactionAction) {
+    if (!detail.value) return
+    const opTarget: CommentItem = {
+      id: 'op-0',
+      commentId: detail.value.opCommentId,
+      floor: 0,
+      author: detail.value.author,
+      authorUid: detail.value.authorUid,
+      contentHtml: '',
+      createdAt: detail.value.publishedAt,
+      upvoteCount: detail.value.upvoteCount,
+      likeCount: detail.value.likeCount,
+      dislikeCount: detail.value.dislikeCount,
+      upvoted: detail.value.upvoted,
+      liked: detail.value.liked,
+      disliked: detail.value.disliked,
+    }
+    requestReaction(opTarget, action)
+  }
+
+  function pendingOpAction(): CommentBusyAction | null {
+    if (!detail.value?.opCommentId || pendingCommentId.value !== detail.value.opCommentId) return null
+    return pendingAction.value
+  }
+
   return {
     confirmTarget,
     editingComment,
@@ -184,8 +217,10 @@ export function useCommentActions(
     canEditComment,
     canPinComment,
     pendingActionFor,
+    pendingOpAction,
     openEditComment,
     requestReaction,
+    requestOpReaction,
     requestPinComment,
     confirmPaidReaction,
   }

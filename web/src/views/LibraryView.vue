@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
-import { Bookmark, ChevronLeft, ChevronRight, Clock, KeyRound, Lock, RefreshCw, Trash2 } from 'lucide-vue-next'
+import { Bookmark, Clock, KeyRound, Lock, RefreshCw, Trash2 } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import PaginationBar from '@/components/ui/PaginationBar.vue'
 import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
 import { feedApi } from '@/api/feed'
 import { bookmarksCache, historyCache, postCache } from '@/lib/viewCache'
+import { clearReadTracker } from '@/composables/useReadTracker'
 import { formatRelativeTime } from '@/lib/utils'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { useToastStore } from '@/stores/toast'
@@ -107,6 +109,7 @@ async function clearHistory() {
   await feedApi.clearHistory()
   history.value = []
   historyCache.clear()
+  clearReadTracker()
   toast.push('已清空阅读足迹')
 }
 
@@ -224,17 +227,12 @@ usePullRefreshHandler(() => Promise.all([loadBookmarks(page.value, true), loadHi
           </div>
         </div>
 
-        <div v-if="page > 1 || hasMore" class="flex items-center justify-between pt-0.5">
-          <Button size="sm" variant="secondary" :disabled="page <= 1" @click="loadBookmarks(page - 1)">
-            <ChevronLeft class="h-4 w-4" />
-            上一页
-          </Button>
-          <span class="font-mono text-xs text-muted-foreground">第 {{ page }} 页</span>
-          <Button size="sm" variant="secondary" :disabled="!hasMore" @click="loadBookmarks(page + 1)">
-            下一页
-            <ChevronRight class="h-4 w-4" />
-          </Button>
-        </div>
+        <PaginationBar
+          :current-page="page"
+          :has-more="hasMore"
+          :disabled="loadingBookmarks"
+          @go="loadBookmarks"
+        />
       </template>
     </div>
 

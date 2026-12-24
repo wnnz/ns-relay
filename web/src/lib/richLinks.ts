@@ -125,6 +125,13 @@ export function resolveInternalRoute(href: string): InternalRouteTarget | null {
       return { path: `/user/${spaceMatch[1]}` }
     }
 
+    if (u.pathname.toLowerCase() === '/member') {
+      const targetName = (u.searchParams.get('t') || u.searchParams.get('q') || '').trim()
+      if (targetName) {
+        return { path: '/member', query: { t: targetName } }
+      }
+    }
+
     const catMatch = u.pathname.match(/^\/categories\/([a-zA-Z0-9_-]+)\/?$/)
     if (catMatch) {
       return { path: '/', query: { category: catMatch[1] } }

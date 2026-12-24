@@ -14,6 +14,7 @@ const router = createRouter({
     { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue'), meta: { title: '站内搜索' } },
     { path: '/notifications', name: 'notifications', component: () => import('@/views/NotificationsView.vue'), meta: { title: '消息通知' } },
     { path: '/user/:uid', name: 'user', component: () => import('@/views/UserProfileView.vue'), meta: { title: '用户主页' } },
+    { path: '/member', name: 'member', component: () => import('@/views/UserProfileView.vue'), meta: { title: '用户主页' } },
     { path: '/library', name: 'library', component: () => import('@/views/LibraryView.vue'), meta: { title: '收藏与足迹' } },
     { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { title: '偏好与凭证' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },

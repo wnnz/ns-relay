@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { Send } from 'lucide-vue-next'
+import { Lock, Send } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import MarkdownToolbar from '@/components/compose/MarkdownToolbar.vue'
@@ -20,6 +20,7 @@ import { ApiRequestError } from '@/types/api'
 
 const props = defineProps<{
   postId: number
+  readOnly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -122,8 +123,23 @@ async function submit() {
 </script>
 
 <template>
+  <Teleport v-if="readOnly && isWorkspaceSkin(prefs.skin)" defer to="#ag-composer-slot">
+    <div class="rounded-xl border border-border bg-secondary/50 px-3.5 py-2.5 text-center text-xs text-muted-foreground flex items-center justify-center gap-1.5">
+      <Lock class="h-3.5 w-3.5 opacity-75" />
+      <span>该主题已被设为只读，暂不可发表新回复</span>
+    </div>
+  </Teleport>
+
+  <section
+    v-else-if="readOnly"
+    class="glass-card rounded-2xl p-4 text-center text-xs text-muted-foreground flex items-center justify-center gap-1.5"
+  >
+    <Lock class="h-3.5 w-3.5 opacity-75" />
+    <span>该主题已被设为只读，暂不可发表新回复</span>
+  </section>
+
   <WorkspaceReplyComposer
-    v-if="isWorkspaceSkin(prefs.skin)"
+    v-else-if="isWorkspaceSkin(prefs.skin)"
     ref="wsComp"
     v-model="content"
     v-model:preview-mode="previewMode"

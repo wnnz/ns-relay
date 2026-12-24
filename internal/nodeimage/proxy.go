@@ -28,6 +28,7 @@ func (e *ProxyError) Error() string { return e.Message }
 // ProxiedImage holds a validated upstream image stream ready to relay to the client.
 type ProxiedImage struct {
 	ContentType string
+	ETag        string
 	Body        io.ReadCloser
 }
 

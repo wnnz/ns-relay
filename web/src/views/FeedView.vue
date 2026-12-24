@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronLeft, ChevronRight, Compass, PenSquare, RefreshCw, Rss, Search } from 'lucide-vue-next'
+import { Compass, PenSquare, RefreshCw, Rss, Search } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import PaginationBar from '@/components/ui/PaginationBar.vue'
 import SegmentedTabs from '@/components/ui/SegmentedTabs.vue'
 import CategoryPills from '@/components/feed/CategoryPills.vue'
 import PostCard from '@/components/feed/PostCard.vue'
@@ -219,6 +220,14 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
         </button>
       </div>
 
+      <PaginationBar
+        v-if="feed.source === 'web' && currentPage > 1"
+        :current-page="currentPage"
+        :has-more="feed.hasMore"
+        :disabled="loading || refreshing"
+        @go="goPage"
+      />
+
       <div
         :class="
           isWorkspaceSkin(prefs.skin)
@@ -229,30 +238,13 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
         <PostCard v-for="item in filteredItems" :key="item.id" :post="item" />
       </div>
 
-      <div
-        v-if="feed.source === 'web' && (currentPage > 1 || feed.hasMore)"
-        class="flex items-center justify-between pt-0.5"
-      >
-        <Button
-          size="sm"
-          variant="secondary"
-          :disabled="currentPage <= 1"
-          @click="goPage(currentPage - 1)"
-        >
-          <ChevronLeft class="h-4 w-4" />
-          上一页
-        </Button>
-        <span class="font-mono text-xs text-muted-foreground">第 {{ currentPage }} 页</span>
-        <Button
-          size="sm"
-          variant="secondary"
-          :disabled="!feed.hasMore"
-          @click="goPage(currentPage + 1)"
-        >
-          下一页
-          <ChevronRight class="h-4 w-4" />
-        </Button>
-      </div>
+      <PaginationBar
+        v-if="feed.source === 'web'"
+        :current-page="currentPage"
+        :has-more="feed.hasMore"
+        :disabled="loading || refreshing"
+        @go="goPage"
+      />
     </div>
 
     <AntigravityFeedPromptBar
