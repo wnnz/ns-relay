@@ -145,6 +145,7 @@ func NewRouter(deps Dependencies) http.Handler {
 			pr.Post("/posts/{id}/comments", postH.comment)
 			pr.Put("/posts/{id}/comments/{commentId}", postH.updateComment)
 			pr.Post("/posts/{id}/comments/{commentId}/react", postH.reactComment)
+			pr.Post("/posts/{id}/comments/{commentId}/pin", postH.pinComment)
 			pr.Post("/posts/{id}/collect", postH.collect)
 
 			pr.Get("/notifications", notifH.list)

@@ -46,11 +46,15 @@ const {
   editingComment,
   editCommentOpen,
   canEditComment,
+  canPinComment,
   pendingActionFor,
   openEditComment,
   requestReaction,
+  requestPinComment,
   confirmPaidReaction,
-} = useCommentActions(detail, currentPage)
+} = useCommentActions(detail, currentPage, () => {
+  void load(postId.value, currentPage.value, { force: true })
+})
 const canEdit = computed(() => {
   if (!detail.value || !ns.account.bound || detail.value.source !== 'web') return false
   if (ns.account.uid && detail.value.authorUid) return ns.account.uid === detail.value.authorUid
@@ -109,6 +113,10 @@ function goPage(next: number) {
 
 function onQuoteReply(comment: CommentItem) {
   composerRef.value?.quoteComment(comment)
+}
+
+function onFloorReply(comment: CommentItem) {
+  composerRef.value?.quoteFloor(comment.author, comment.floor)
 }
 
 usePullRefreshHandler(() => load(postId.value, currentPage.value, { force: true }))
@@ -193,9 +201,12 @@ async function toggleBookmark() {
         :current-page="currentPage"
         :highlighted-floor="highlightedFloor"
         :can-edit-comment="canEditComment"
+        :can-pin-comment="canPinComment"
         :pending-action-for="pendingActionFor"
         @go-page="goPage"
         @quote="onQuoteReply"
+        @reply="onFloorReply"
+        @pin="requestPinComment"
         @edit="openEditComment"
         @react="requestReaction"
       />

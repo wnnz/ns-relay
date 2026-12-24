@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Lock } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import MarkdownBody from './MarkdownBody.vue'
 import { formatRelativeTime } from '@/lib/utils'
@@ -57,6 +58,14 @@ const prefs = usePreferencesStore()
       <span class="opacity-50">·</span>
       <span>{{ detail.categoryName }}</span>
       <span class="font-mono opacity-80">#{{ detail.id }}</span>
+      <span
+        v-if="detail.rank && detail.rank > 0"
+        :title="detail.rank === 255 ? '私有主题（仅作者可见）' : `阅读权限要求：Lv.${detail.rank} 及以上`"
+        class="inline-flex items-center gap-0.5 rounded-md bg-amber-500/12 px-1.5 py-0 font-mono text-[10.5px] font-medium text-amber-700 dark:text-amber-300"
+      >
+        <Lock class="h-2.5 w-2.5" />
+        {{ detail.rank === 255 ? '私有' : `Lv.${detail.rank}` }}
+      </span>
       <span v-if="detail.publishedAt && prefs.skin !== 'codex'">
         · {{ formatRelativeTime(detail.publishedAt) }}
       </span>
@@ -76,6 +85,15 @@ const prefs = usePreferencesStore()
     <header :class="detail.contentHtml || bodyLoading ? 'space-y-2 pb-2.5 border-b border-border/70' : 'space-y-2'">
       <div class="flex flex-wrap items-center gap-2">
         <Badge variant="default" class="text-[11px] px-2 py-0">{{ detail.categoryName }}</Badge>
+        <Badge
+          v-if="detail.rank && detail.rank > 0"
+          variant="warning"
+          class="text-[11px] px-1.5 py-0"
+          :title="detail.rank === 255 ? '私有主题（仅作者可见）' : `阅读权限要求：Lv.${detail.rank} 及以上`"
+        >
+          <Lock class="h-3 w-3" />
+          {{ detail.rank === 255 ? '私有' : `阅读权限 Lv.${detail.rank}+` }}
+        </Badge>
         <span class="font-mono text-xs text-muted-foreground">#{{ detail.id }}</span>
         <span v-if="detail.publishedAt" class="text-xs text-muted-foreground ml-auto">
           {{ formatRelativeTime(detail.publishedAt) }}

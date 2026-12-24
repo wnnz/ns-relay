@@ -55,6 +55,11 @@ export const feedApi = {
       method: 'POST',
       body: JSON.stringify({ action }),
     }),
+  pinComment: (postId: number, commentId: number, pinned: boolean) =>
+    apiRequest<{ pinned: boolean; message?: string }>(`/posts/${postId}/comments/${commentId}/pin`, {
+      method: 'POST',
+      body: JSON.stringify({ pinned }),
+    }),
   collectPost: (
     postId: number,
     payload: { add: boolean; syncNs: boolean; title: string; category: string; author: string; summary: string },

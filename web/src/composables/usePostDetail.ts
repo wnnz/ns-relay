@@ -18,6 +18,7 @@ function buildPreviewDetail(postId: number, page: number): PostDetail | null {
     publishedAt: s.publishedAt,
     views: s.views,
     replies: s.replies,
+    rank: s.rank,
     contentHtml: '',
     page,
     totalPages: page,
@@ -73,7 +74,15 @@ export function usePostDetail() {
     } catch (err) {
       if (seq !== requestSeq) return
       if (!cached) {
-        error.value = err instanceof ApiRequestError ? err.message : '加载帖子详情失败'
+        let msg = err instanceof ApiRequestError ? err.message : '加载帖子详情失败'
+        const seeded = getSeededPostSummary(postId)
+        if (seeded?.rank && seeded.rank > 0 && (msg.includes('更高权限') || msg.includes('404'))) {
+          msg =
+            seeded.rank === 255
+              ? '该帖为作者私有主题，当前账号无权查看'
+              : `该帖需要 Lv.${seeded.rank} 及以上阅读权限，请确认已绑定满足等级要求的 NodeSeek 账号`
+        }
+        error.value = msg
         detail.value = null
       }
     } finally {

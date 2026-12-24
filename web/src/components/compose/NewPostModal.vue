@@ -14,6 +14,7 @@ import { useDraft } from '@/composables/useDraft'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { useToastStore } from '@/stores/toast'
 import { feedApi } from '@/api/feed'
+import { insertSnippetAtCursor } from '@/lib/editorInsert'
 import { feedCache } from '@/lib/viewCache'
 import { ApiRequestError } from '@/types/api'
 
@@ -57,7 +58,7 @@ const {
 } = useImageUpload(content, rawTextarea)
 
 function appendSnippet(snippet: string) {
-  content.value = `${content.value}${snippet}`
+  insertSnippetAtCursor(content, rawTextarea.value, snippet, previewMode.value)
 }
 
 async function submit() {

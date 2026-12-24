@@ -28,6 +28,15 @@ func normalizeContentHTML(sel *goquery.Selection, baseURL string) string {
 		}
 	})
 
+	sel.Find("video, source").Each(func(_ int, media *goquery.Selection) {
+		if src := strings.TrimSpace(media.AttrOr("src", "")); src != "" {
+			media.SetAttr("src", resolveURL(baseURL, src))
+		}
+		if poster := strings.TrimSpace(media.AttrOr("poster", "")); poster != "" {
+			media.SetAttr("poster", resolveURL(baseURL, poster))
+		}
+	})
+
 	sel.Find("a").Each(func(_ int, a *goquery.Selection) {
 		href := strings.TrimSpace(a.AttrOr("href", ""))
 		if href == "" || strings.HasPrefix(href, "#") {

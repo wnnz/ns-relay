@@ -148,8 +148,12 @@ func ParseFeedHTML(raw []byte, baseURL, defaultCategory string) ([]PostSummary, 
 		timeEl := s.Find("time").First()
 		published := strings.TrimSpace(timeEl.AttrOr("title", timeEl.AttrOr("datetime", timeEl.Text())))
 
-		isPinned := s.Find(".sticky, .pinned, [title*='置顶']").Length() > 0
+		isPinned := s.Find(".sticky, .pinned, .pined, use[href='#pin'], [title*='置顶']").Length() > 0
 		isFeatured := s.Find(".featured, .digest, [title*='加精']").Length() > 0
+		rank := extractPostRank(s.Find(".post-title").First())
+		if rank == 0 {
+			rank = extractPostRank(s)
+		}
 
 		items = append(items, PostSummary{
 			ID:           id,
@@ -161,6 +165,7 @@ func ParseFeedHTML(raw []byte, baseURL, defaultCategory string) ([]PostSummary, 
 			AuthorAvatar: avatar,
 			Views:        views,
 			Replies:      replies,
+			Rank:         rank,
 			IsPinned:     isPinned,
 			IsFeatured:   isFeatured,
 			PublishedAt:  published,
@@ -213,6 +218,44 @@ func extractCount(text string) int {
 	}
 	n, _ := strconv.Atoi(m)
 	return n
+}
+
+func extractPostRank(sel *goquery.Selection) int {
+	if sel == nil || sel.Length() == 0 {
+		return 0
+	}
+	rank := 0
+	sel.Find("use[href='#lock'], use[xlink\\:href='#lock']").EachWithBreak(func(_ int, u *goquery.Selection) bool {
+		holder := u.Closest("span, div, a")
+		if holder.Length() == 0 {
+			holder = u.Parent()
+		}
+		txt := strings.TrimSpace(holder.Text())
+		if strings.Contains(txt, "私有") {
+			rank = 255
+			return false
+		}
+		if n := extractCount(txt); n > 0 {
+			rank = n
+			return false
+		}
+		return true
+	})
+	if rank > 0 {
+		return rank
+	}
+	if rawAttr, ok := sel.Find("[data-rank]").First().Attr("data-rank"); ok {
+		if n := extractCount(rawAttr); n > 0 {
+			return n
+		}
+	}
+	if badgeTxt := strings.TrimSpace(sel.Find(".post-rank, .access-limit, [title*='阅读权限']").First().Text()); badgeTxt != "" {
+		if strings.Contains(badgeTxt, "私有") {
+			return 255
+		}
+		return extractCount(badgeTxt)
+	}
+	return 0
 }
 
 func resolveURL(baseURL, raw string) string {

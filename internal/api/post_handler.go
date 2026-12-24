@@ -145,6 +145,30 @@ func (h *postHandler) reactComment(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, res)
 }
 
+func (h *postHandler) pinComment(w http.ResponseWriter, r *http.Request) {
+	postID, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || postID <= 0 {
+		writeError(w, http.StatusBadRequest, "INVALID_POST_ID", "无效的帖子 ID")
+		return
+	}
+	commentID, err := strconv.ParseInt(chi.URLParam(r, "commentId"), 10, 64)
+	if err != nil || commentID <= 0 {
+		writeError(w, http.StatusBadRequest, "INVALID_COMMENT_ID", "无效的评论 ID")
+		return
+	}
+	var body nodeseek.CommentPinRequest
+	if err := decodeJSON(r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+		return
+	}
+	res, err := h.ns.PinComment(r.Context(), postID, commentID, body.Pinned)
+	if err != nil {
+		writeUpstreamError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
 func (h *postHandler) collect(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil || id <= 0 {

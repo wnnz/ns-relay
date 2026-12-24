@@ -6,6 +6,7 @@ import GlassSelect from '@/components/ui/GlassSelect.vue'
 import CommentCard from './CommentCard.vue'
 import { isWorkspaceSkin } from '@/lib/skins'
 import { usePreferencesStore } from '@/stores/preferences'
+import type { CommentBusyAction } from '@/composables/useCommentActions'
 import type { CommentItem, CommentReactionAction } from '@/types/feed'
 
 const props = defineProps<{
@@ -15,13 +16,16 @@ const props = defineProps<{
   opOnly: boolean
   highlightedFloor: number | null
   canEditComment: (comment: CommentItem) => boolean
-  pendingActionFor: (comment: CommentItem) => CommentReactionAction | null
+  canPinComment: (comment: CommentItem) => boolean
+  pendingActionFor: (comment: CommentItem) => CommentBusyAction | null
 }>()
 
 const emit = defineEmits<{
   'update:opOnly': [value: boolean]
   'go-page': [page: number]
   quote: [comment: CommentItem]
+  reply: [comment: CommentItem]
+  pin: [comment: CommentItem]
   edit: [comment: CommentItem]
   react: [comment: CommentItem, action: CommentReactionAction]
 }>()
@@ -103,8 +107,11 @@ const pageOptions = computed(() =>
         :comment="c"
         :highlighted="highlightedFloor === c.floor"
         :can-edit="canEditComment(c)"
+        :can-pin="canPinComment(c)"
         :pending-action="pendingActionFor(c)"
         @quote="emit('quote', $event)"
+        @reply="emit('reply', $event)"
+        @pin="emit('pin', $event)"
         @edit="emit('edit', $event)"
         @react="(cmt, act) => emit('react', cmt, act)"
       />

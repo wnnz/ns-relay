@@ -12,7 +12,8 @@ import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useToastStore } from '@/stores/toast'
 import { feedApi } from '@/api/feed'
-import { buildQuoteMarkdown } from '@/lib/commentQuote'
+import { buildQuoteMarkdown, buildReplyMention } from '@/lib/commentQuote'
+import { insertSnippetAtCursor } from '@/lib/editorInsert'
 import { isWorkspaceSkin } from '@/lib/skins'
 import type { CommentItem } from '@/types/feed'
 import { ApiRequestError } from '@/types/api'
@@ -61,7 +62,9 @@ const {
 } = useImageUpload(content, rawTextarea)
 
 function appendSnippet(snippet: string) {
-  content.value = `${content.value}${snippet}`
+  insertSnippetAtCursor(content, rawTextarea.value, snippet, previewMode.value, () => {
+    wsComp.value?.autoResize()
+  })
 }
 
 function focusComposerToEnd() {
@@ -80,7 +83,7 @@ function focusComposerToEnd() {
 
 function quoteFloor(author: string, floor: number) {
   previewMode.value = false
-  const mention = `@${author} [#${floor}](/post-${props.postId}-1#${floor}) `
+  const mention = buildReplyMention(props.postId, author, floor)
   if (!content.value.includes(mention)) {
     content.value = content.value ? `${content.value}\n${mention}` : mention
   }

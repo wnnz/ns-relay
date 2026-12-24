@@ -8,7 +8,7 @@ import {
   DialogRoot,
   DialogTitle,
 } from 'reka-ui'
-import { ChevronDown, Folder, ListFilter, Loader2, MessageSquare, Search, X } from 'lucide-vue-next'
+import { ChevronDown, Folder, ListFilter, Loader2, Lock, MessageSquare, Search, X } from 'lucide-vue-next'
 import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import { useSearchOverlay } from '@/composables/useSearchOverlay'
 import { formatRelativeTime } from '@/lib/utils'
@@ -200,6 +200,13 @@ function pickCategory(slug: string) {
               <span class="flex items-center gap-2 min-w-0">
                 <MessageSquare class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <span class="truncate text-foreground">{{ item.title }}</span>
+                <span
+                  v-if="item.rank && item.rank > 0"
+                  class="inline-flex items-center gap-0.5 shrink-0 rounded-md bg-amber-500/12 px-1 py-0 font-mono text-[10.5px] text-amber-700 dark:text-amber-300"
+                >
+                  <Lock class="h-2.5 w-2.5" />
+                  {{ item.rank === 255 ? '私有' : `Lv.${item.rank}` }}
+                </span>
                 <span class="hidden sm:inline-flex items-center gap-1 shrink-0 text-xs text-muted-foreground/85">
                   <Folder class="h-3 w-3 opacity-70" />
                   <span>{{ item.categoryName }}</span>

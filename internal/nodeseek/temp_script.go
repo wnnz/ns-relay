@@ -85,6 +85,7 @@ type FloorScriptMeta struct {
 	Liked        bool
 	Disliked     bool
 	IsHot        bool
+	IsPinned     bool
 	IsMe         bool
 	IsOP         bool
 }
@@ -94,6 +95,8 @@ type PostScriptMeta struct {
 	Collected       bool
 	CollectionCount int
 	Rank            int
+	OPUID           int64
+	OPName          string
 	Title           string
 	OPMarkdown      string
 	ByCommentID     map[int64]FloorScriptMeta
@@ -115,11 +118,15 @@ func parseTempScriptPost(doc *goquery.Document) PostScriptMeta {
 	}
 	var env struct {
 		PostData *struct {
-			Collected       bool            `json:"collected"`
-			CollectionCount int             `json:"collectionCount"`
-			Rank            int             `json:"rank"`
-			Title           string          `json:"title"`
-			Comments        []map[string]any `json:"comments"`
+			Collected       bool             `json:"collected"`
+			CollectionCount int              `json:"collectionCount"`
+			Rank            int              `json:"rank"`
+			Title           string           `json:"title"`
+			OP              *struct {
+				UID  int64  `json:"uid"`
+				Name string `json:"name"`
+			} `json:"op"`
+			Comments []map[string]any `json:"comments"`
 		} `json:"postData"`
 	}
 	if err := json.Unmarshal(decoded, &env); err != nil || env.PostData == nil {
@@ -136,7 +143,7 @@ func parseTempScriptPost(doc *goquery.Document) PostScriptMeta {
 		if fm.CommentID > 0 {
 			byID[fm.CommentID] = fm
 		}
-		if fm.FloorIndex > 0 && !fm.IsHot {
+		if fm.FloorIndex > 0 && !fm.IsHot && !fm.IsPinned {
 			byFloor[fm.FloorIndex] = fm
 		} else if fm.FloorIndex > 0 {
 			if _, exists := byFloor[fm.FloorIndex]; !exists {
@@ -144,10 +151,18 @@ func parseTempScriptPost(doc *goquery.Document) PostScriptMeta {
 			}
 		}
 	}
+	var opUID int64
+	var opName string
+	if env.PostData.OP != nil {
+		opUID = env.PostData.OP.UID
+		opName = strings.TrimSpace(env.PostData.OP.Name)
+	}
 	return PostScriptMeta{
 		Collected:       env.PostData.Collected,
 		CollectionCount: env.PostData.CollectionCount,
 		Rank:            env.PostData.Rank,
+		OPUID:           opUID,
+		OPName:          opName,
 		Title:           strings.TrimSpace(env.PostData.Title),
 		OPMarkdown:      opMarkdown,
 		ByCommentID:     byID,
@@ -167,6 +182,7 @@ func decodeFloorScriptMeta(m map[string]any) FloorScriptMeta {
 		Liked:        boolFromAny(m["liked"]),
 		Disliked:     boolFromAny(m["disliked"]),
 		IsHot:        boolFromAny(m["hot"]),
+		IsPinned:     boolFromAny(m["pined"]) || boolFromAny(m["pinned"]),
 	}
 	if poster, ok := m["poster"].(map[string]any); ok {
 		fm.IsMe = boolFromAny(poster["isMe"])

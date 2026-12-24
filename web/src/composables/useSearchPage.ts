@@ -44,6 +44,7 @@ export function useSearchPage() {
   const refreshing = ref(false)
   const error = ref('')
   const result = ref<FeedResult>(emptyResult(activeCategory.value))
+  const loadedKey = ref('')
 
   let requestSeq = 0
 
@@ -56,12 +57,13 @@ export function useSearchPage() {
     draftKeyword.value = q
   })
 
-  async function loadSearch(opts?: { force?: boolean }) {
+  async function loadSearch(opts?: { force?: boolean; showSkeleton?: boolean }) {
     const q = activeQuery.value
     const cat = activeCategory.value
     const page = currentPage.value
     if (!q) {
       result.value = emptyResult(cat)
+      loadedKey.value = ''
       error.value = ''
       loading.value = false
       refreshing.value = false
@@ -70,9 +72,11 @@ export function useSearchPage() {
 
     const force = Boolean(opts?.force)
     const cacheKey = `${cat}:${page}:${q.toLowerCase()}`
+    const isSameKey = loadedKey.value === cacheKey
     const cached = searchCache.get(cacheKey)
     if (cached && !force) {
       result.value = cached.data
+      loadedKey.value = cacheKey
       error.value = ''
       loading.value = false
       refreshing.value = false
@@ -81,7 +85,13 @@ export function useSearchPage() {
 
     const seq = ++requestSeq
     error.value = ''
-    if (cached || result.value.items.length > 0) {
+    if (opts?.showSkeleton || (!cached && !isSameKey)) {
+      if (!isSameKey) {
+        result.value = emptyResult(cat)
+      }
+      loading.value = true
+      refreshing.value = false
+    } else if (cached || isSameKey) {
       refreshing.value = true
       loading.value = false
     } else {
@@ -97,6 +107,7 @@ export function useSearchPage() {
       const fresh = await feedApi.search(q, page, cat)
       if (seq !== requestSeq) return
       result.value = fresh
+      loadedKey.value = cacheKey
       searchCache.set(cacheKey, fresh)
       seedPostSummaries(fresh.items)
     } catch (err) {
@@ -116,9 +127,10 @@ export function useSearchPage() {
     const q = draftKeyword.value.trim()
     if (!q) return
     if (q === activeQuery.value && currentPage.value === 1) {
-      void loadSearch({ force: true })
+      void loadSearch({ force: true, showSkeleton: true })
       return
     }
+    searchCache.invalidate(`${activeCategory.value}:1:${q.toLowerCase()}`)
     void router.push({ path: '/search', query: buildSearchQuery(q, activeCategory.value, 1) })
   }
 

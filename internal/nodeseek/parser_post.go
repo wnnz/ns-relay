@@ -6,17 +6,13 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
 )
 
-var (
-	reCSRFInline = regexp.MustCompile(`["']?csrf[-_]?token["']?\s*[:=]\s*["']([^"']+)["']`)
-	reFloorNum   = regexp.MustCompile(`#?(\d+)`)
-)
+var reCSRFInline = regexp.MustCompile(`["']?csrf[-_]?token["']?\s*[:=]\s*["']([^"']+)["']`)
 
 type parsedPostBundle struct {
 	detail    PostDetail
@@ -121,32 +117,43 @@ func ParsePostHTML(raw []byte, baseURL string, postID int64, page int) (PostDeta
 		return PostDetail{}, "", err
 	}
 
-	title := strings.TrimSpace(doc.Find("h1.post-title, .nsk-post h1, article h1").First().Text())
+	scriptMeta := parseTempScriptPost(doc)
+	title := strings.TrimSpace(doc.Find(".post-title-link").First().Text())
+	if title == "" && scriptMeta.Title != "" {
+		title = scriptMeta.Title
+	}
 	if title == "" {
-		title = strings.TrimSpace(doc.Find("title").First().Text())
-		title = strings.TrimSuffix(title, " - NodeSeek")
+		h1Clone := doc.Find("h1.post-title, .nsk-post h1, article h1").First().Clone()
+		h1Clone.Find("span, svg").Remove()
+		title = strings.TrimSpace(h1Clone.Text())
+	}
+	if title == "" {
+		title = strings.TrimSuffix(strings.TrimSpace(doc.Find("title").First().Text()), " - NodeSeek")
 	}
 
 	catSlug := "all"
-	if href, ok := doc.Find(".post-category, a[href*='/categories/']").First().Attr("href"); ok {
+	if href, ok := doc.Find(".post-category, .content-category a, a[href*='/categories/']").First().Attr("href"); ok {
 		if m := reCatSlug.FindStringSubmatch(href); len(m) > 1 {
 			catSlug = NormalizeCategory(m[1])
 		}
 	}
 
 	opItem := findOPContainer(doc, page)
-	opAuthor, opUID := "", int64(0)
+	opAuthor, opUID := scriptMeta.OPName, scriptMeta.OPUID
 	opAvatar, opTime, contentHTML := "", "", ""
 	if opItem != nil && opItem.Length() > 0 {
-		opAuthor, opUID = extractAuthor(opItem)
+		if a, u := extractAuthor(opItem); a != "" && a != "坛友" {
+			opAuthor, opUID = a, u
+		}
 		opAvatar = resolveURL(baseURL, opItem.Find("img.avatar-normal, img").First().AttrOr("src", ""))
 		opTimeEl := opItem.Find("time").First()
 		opTime = strings.TrimSpace(opTimeEl.AttrOr("title", opTimeEl.AttrOr("datetime", opTimeEl.Text())))
-		contentSel := opItem.Find("article.post-content, .post-content").First()
-		contentHTML = normalizeContentHTML(contentSel, baseURL)
+		contentHTML = normalizeContentHTML(opItem.Find("article.post-content, .post-content").First(), baseURL)
 	}
-
-	scriptMeta := parseTempScriptPost(doc)
+	rank := scriptMeta.Rank
+	if rank == 0 {
+		rank = extractPostRank(doc.Find(".nsk-post .post-title, h1.post-title").First())
+	}
 	comments := parseComments(doc, baseURL, opUID, opAuthor, page, scriptMeta)
 	totalPages := parseTotalPages(doc, page)
 	csrf := extractCSRF(doc, raw)
@@ -162,7 +169,7 @@ func ParsePostHTML(raw []byte, baseURL string, postID int64, page int) (PostDeta
 		PublishedAt:  opTime,
 		Views:           extractCount(doc.Find(".info-views-count, .views-count").First().Text()),
 		Replies:         max(extractCount(doc.Find(".info-comments-count, .comments-count").First().Text()), len(comments)),
-		Rank:            scriptMeta.Rank,
+		Rank:            rank,
 		ContentHTML:     strings.TrimSpace(contentHTML),
 		ContentMarkdown: scriptMeta.OPMarkdown,
 		Page:            page,
@@ -172,78 +179,6 @@ func ParsePostHTML(raw []byte, baseURL string, postID int64, page int) (PostDeta
 		URL:          fmt.Sprintf("%s/post-%d-%d", baseURL, postID, page),
 		Comments:     comments,
 	}, csrf, nil
-}
-
-func parseComments(doc *goquery.Document, baseURL string, opUID int64, opAuthor string, page int, scriptMeta PostScriptMeta) []CommentItem {
-	comments := make([]CommentItem, 0, 20)
-	floorSeed := (page - 1) * 10
-
-	doc.Find(".comments .content-item, ul.comments > li, .comment-item").Each(func(idx int, s *goquery.Selection) {
-		bodySel := s.Find("article.post-content, .post-content, .comment-content").First()
-		bodyHTML := normalizeContentHTML(bodySel, baseURL)
-		if bodyHTML == "" {
-			return
-		}
-		author, uid := extractAuthor(s)
-		avatar := resolveURL(baseURL, s.Find("img.avatar-normal, img").First().AttrOr("src", ""))
-		timeEl := s.Find("time").First()
-		createdAt := strings.TrimSpace(timeEl.AttrOr("title", timeEl.AttrOr("datetime", timeEl.Text())))
-
-		floor := floorSeed + idx + 1
-		if floorText := strings.TrimSpace(s.Find(".floor-link, .floor").First().Text()); floorText != "" {
-			if m := reFloorNum.FindStringSubmatch(floorText); len(m) > 1 {
-				if parsed, err := strconv.Atoi(m[1]); err == nil && parsed > 0 {
-					floor = parsed
-				}
-			}
-		}
-
-		commentID, _ := strconv.ParseInt(strings.TrimSpace(s.AttrOr("data-comment-id", "")), 10, 64)
-		var fm FloorScriptMeta
-		var hasFM bool
-		if commentID > 0 && len(scriptMeta.ByCommentID) > 0 {
-			fm, hasFM = scriptMeta.ByCommentID[commentID]
-		}
-		if !hasFM && len(scriptMeta.ByFloor) > 0 {
-			fm, hasFM = scriptMeta.ByFloor[floor]
-			if hasFM && commentID == 0 {
-				commentID = fm.CommentID
-			}
-		}
-		if createdAt == "" && fm.CreatedAt != "" {
-			createdAt = fm.CreatedAt
-		}
-
-		id := s.AttrOr("id", fmt.Sprintf("floor-%d", floor))
-		if commentID > 0 && s.Find(".hot-badge").Length() > 0 {
-			id = fmt.Sprintf("hot-%d", commentID)
-		}
-		hasOPBadge := s.Find(".op-badge, .is-op, .is-poster, [title*='楼主']").Length() > 0
-		isOP := hasOPBadge || fm.IsOP || (opUID > 0 && uid == opUID) || (opAuthor != "" && opAuthor != "坛友" && author == opAuthor)
-		isHot := s.Find(".hot-badge").Length() > 0 || fm.IsHot
-		comments = append(comments, CommentItem{
-			ID:           id,
-			CommentID:    commentID,
-			Floor:        floor,
-			Author:       author,
-			AuthorUID:    uid,
-			AuthorAvatar: avatar,
-			IsOP:         isOP,
-			IsMe:         fm.IsMe,
-			IsHot:        isHot,
-			Markdown:     fm.Markdown,
-			ContentHTML:  strings.TrimSpace(bodyHTML),
-			CreatedAt:    createdAt,
-			EditedAt:     fm.EditedAt,
-			UpvoteCount:  fm.UpvoteCount,
-			LikeCount:    fm.LikeCount,
-			DislikeCount: fm.DislikeCount,
-			Upvoted:      fm.Upvoted,
-			Liked:        fm.Liked,
-			Disliked:     fm.Disliked,
-		})
-	})
-	return comments
 }
 
 func findOPContainer(doc *goquery.Document, page int) *goquery.Selection {

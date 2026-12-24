@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { Code2, Eye, ImagePlus, Images, Link2, Loader2, PencilLine, Plus } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import ImageGalleryModal from './ImageGalleryModal.vue'
+import StickerPickerPopover from './StickerPickerPopover.vue'
 
 defineProps<{
   uploading: boolean
@@ -75,6 +76,10 @@ function onPick(event: Event) {
       >
         <Images class="h-3.5 w-3.5" />
       </Button>
+      <StickerPickerPopover
+        :compact="compact"
+        @select="emit('insert-snippet', $event)"
+      />
       <Button
         size="icon"
         variant="ghost"

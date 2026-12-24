@@ -8,7 +8,7 @@ import {
   DialogRoot,
   DialogTitle,
 } from 'reka-ui'
-import { Eye, MessageSquare, Search, X } from 'lucide-vue-next'
+import { Eye, Loader2, Lock, MessageSquare, Search, X } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import GlassIconBadge from '@/components/ui/GlassIconBadge.vue'
@@ -78,6 +78,7 @@ const {
               </button>
             </div>
             <Button type="submit" size="sm" class="shrink-0" :disabled="loading || !keyword.trim()">
+              <Loader2 v-if="loading" class="h-3.5 w-3.5 animate-spin" />
               {{ loading ? '搜索中' : '搜索' }}
             </Button>
             <DialogClose
@@ -145,6 +146,10 @@ const {
               <p class="text-[13.5px] font-medium text-foreground line-clamp-1">{{ item.title }}</p>
               <div class="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
                 <Badge variant="default" class="text-[10px] px-1.5 py-0">{{ item.categoryName }}</Badge>
+                <Badge v-if="item.rank && item.rank > 0" variant="warning" class="text-[10px] px-1.5 py-0">
+                  <Lock class="h-2.5 w-2.5" />
+                  {{ item.rank === 255 ? '私有' : `Lv.${item.rank}` }}
+                </Badge>
                 <span>{{ item.author }}</span>
                 <span v-if="item.publishedAt">· {{ formatRelativeTime(item.publishedAt) }}</span>
                 <span class="ml-auto inline-flex items-center gap-2">

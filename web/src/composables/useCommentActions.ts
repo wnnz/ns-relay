@@ -6,17 +6,24 @@ import { useToastStore } from '@/stores/toast'
 import type { CommentItem, CommentReactionAction, PostDetail } from '@/types/feed'
 import { ApiRequestError } from '@/types/api'
 
+export type CommentBusyAction = CommentReactionAction | 'pin'
+export type CommentConfirmAction = 'like' | 'dislike' | 'pin' | 'unpin'
+
 export interface PendingPaidReaction {
   comment: CommentItem
-  action: 'like' | 'dislike'
+  action: CommentConfirmAction
 }
 
-export function useCommentActions(detail: Ref<PostDetail | null>, currentPage: Ref<number>) {
+export function useCommentActions(
+  detail: Ref<PostDetail | null>,
+  currentPage: Ref<number>,
+  onReload?: () => void,
+) {
   const ns = useNsAccountStore()
   const toast = useToastStore()
 
   const pendingCommentId = ref<number | null>(null)
-  const pendingAction = ref<CommentReactionAction | null>(null)
+  const pendingAction = ref<CommentBusyAction | null>(null)
   const confirmTarget = ref<PendingPaidReaction | null>(null)
   const editingComment = ref<CommentItem | null>(null)
   const editCommentOpen = ref(false)
@@ -30,7 +37,25 @@ export function useCommentActions(detail: Ref<PostDetail | null>, currentPage: R
     return Boolean(ns.account.username && comment.author && ns.account.username === comment.author)
   }
 
-  function pendingActionFor(comment: CommentItem): CommentReactionAction | null {
+  function canPinComment(comment: CommentItem): boolean {
+    if (
+      !detail.value ||
+      detail.value.source !== 'web' ||
+      !ns.account.bound ||
+      !comment.commentId ||
+      comment.floor <= 0
+    ) {
+      return false
+    }
+    if (ns.account.uid && detail.value.authorUid) {
+      return ns.account.uid === detail.value.authorUid
+    }
+    return Boolean(
+      ns.account.username && detail.value.author && ns.account.username === detail.value.author,
+    )
+  }
+
+  function pendingActionFor(comment: CommentItem): CommentBusyAction | null {
     if (!comment.commentId || pendingCommentId.value !== comment.commentId) return null
     return pendingAction.value
   }
@@ -82,22 +107,50 @@ export function useCommentActions(detail: Ref<PostDetail | null>, currentPage: R
     }
   }
 
-  function requestReaction(comment: CommentItem, action: CommentReactionAction) {
+  async function executePin(comment: CommentItem, nextPinned: boolean) {
+    if (!detail.value || !comment.commentId || pendingCommentId.value !== null) return
+    pendingCommentId.value = comment.commentId
+    pendingAction.value = 'pin'
+    try {
+      const res = await feedApi.pinComment(detail.value.id, comment.commentId, nextPinned)
+      for (const item of detail.value.comments) {
+        if (item.commentId === comment.commentId) {
+          item.isPinned = res.pinned
+        }
+      }
+      postCache.invalidatePrefix(`${detail.value.id}:`)
+      toast.push(res.pinned ? '已置顶该回复' : '已取消置顶该回复', { variant: 'success' })
+      onReload?.()
+    } catch (err) {
+      const msg = err instanceof ApiRequestError ? err.message : '置顶操作未成功'
+      toast.push(nextPinned ? '置顶回复失败' : '取消置顶失败', { description: msg, variant: 'error' })
+    } finally {
+      pendingCommentId.value = null
+      pendingAction.value = null
+    }
+  }
+
+  function ensureBoundAndValid(comment: CommentItem): boolean {
     if (!ns.account.bound) {
       toast.push('请先绑定 NodeSeek Cookie', {
-        description: '绑定有效会话后即可点赞、投喂鸡腿与点踩',
+        description: '绑定有效会话后即可进行楼层互动与置顶管理',
         variant: 'error',
       })
       ns.cookieModalOpen = true
-      return
+      return false
     }
     if (!comment.commentId) {
       toast.push('当前数据源暂不支持楼层互动', {
         description: '请切换至网页模式并刷新帖子以加载完整楼层信息',
         variant: 'error',
       })
-      return
+      return false
     }
+    return true
+  }
+
+  function requestReaction(comment: CommentItem, action: CommentReactionAction) {
+    if (!ensureBoundAndValid(comment)) return
     if (action === 'upvote') {
       void executeReaction(comment, 'upvote')
       return
@@ -105,10 +158,22 @@ export function useCommentActions(detail: Ref<PostDetail | null>, currentPage: R
     confirmTarget.value = { comment, action }
   }
 
+  function requestPinComment(comment: CommentItem) {
+    if (!ensureBoundAndValid(comment) || !canPinComment(comment)) return
+    confirmTarget.value = {
+      comment,
+      action: comment.isPinned ? 'unpin' : 'pin',
+    }
+  }
+
   async function confirmPaidReaction() {
     const target = confirmTarget.value
     if (!target) return
     confirmTarget.value = null
+    if (target.action === 'pin' || target.action === 'unpin') {
+      await executePin(target.comment, target.action === 'pin')
+      return
+    }
     await executeReaction(target.comment, target.action)
   }
 
@@ -117,9 +182,11 @@ export function useCommentActions(detail: Ref<PostDetail | null>, currentPage: R
     editingComment,
     editCommentOpen,
     canEditComment,
+    canPinComment,
     pendingActionFor,
     openEditComment,
     requestReaction,
+    requestPinComment,
     confirmPaidReaction,
   }
 }

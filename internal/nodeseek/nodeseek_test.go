@@ -140,7 +140,7 @@ func TestParseFeedAndPostHTML(t *testing.T) {
 <ul class="post-list">
   <li class="post-list-item">
     <a href="/space/42"><img class="avatar-normal" src="/avatar/42.png" /></a>
-    <div class="post-title"><a href="/post-889900-1">Vue + Go 轻量客户端</a></div>
+    <div class="post-title"><a href="/post-889900-1">Vue + Go 轻量客户端</a> <span style="color: rgb(255 152 152);"><svg class="iconpark-icon"><use href="#lock"></use></svg>2</span></div>
     <span class="info-author"><a href="/space/42">alice</a></span>
     <a class="post-category" href="/categories/dev">Dev</a>
     <span class="info-views-count">320</span>
@@ -157,7 +157,7 @@ func TestParseFeedAndPostHTML(t *testing.T) {
 	if len(items) != 1 || !hasMore {
 		t.Fatalf("got len=%d hasMore=%v", len(items), hasMore)
 	}
-	if items[0].ID != 889900 || items[0].AuthorUID != 42 || items[0].Category != "dev" || items[0].Replies != 18 {
+	if items[0].ID != 889900 || items[0].AuthorUID != 42 || items[0].Category != "dev" || items[0].Replies != 18 || items[0].Rank != 2 {
 		t.Fatalf("unexpected parsed summary: %+v", items[0])
 	}
 
@@ -240,7 +240,8 @@ func TestFilterSearchItemsByCategory(t *testing.T) {
 func TestNormalizeHTMLUnwrapsJumpAndStickers(t *testing.T) {
 	raw := `<p><a href="/jump?to=https%3A%2F%2Filatency.com%2F">ilatency</a> ` +
 		`<a href="/jump?to=javascript%3Aalert(1)">bad</a> ` +
-		`<img class="sticker" src="/static/image/sticker/xhj/010.gif" alt="xhj010"></p>`
+		`<img class="sticker" src="/static/image/sticker/xhj/010.gif" alt="xhj010">` +
+		`<video class="sticker" autoplay loop muted><source src="/static/image/sticker/emoji/00.webm" type="video/webm"></video></p>`
 	got := normalizeHTMLFragment(raw, "https://www.nodeseek.com")
 	if !strings.Contains(got, `href="https://ilatency.com/"`) {
 		t.Fatalf("expected unwrapped jump URL, got: %s", got)
@@ -250,6 +251,9 @@ func TestNormalizeHTMLUnwrapsJumpAndStickers(t *testing.T) {
 	}
 	if !strings.Contains(got, `src="https://www.nodeseek.com/static/image/sticker/xhj/010.gif"`) {
 		t.Fatalf("expected resolved sticker URL, got: %s", got)
+	}
+	if !strings.Contains(got, `src="https://www.nodeseek.com/static/image/sticker/emoji/00.webm"`) {
+		t.Fatalf("expected resolved Fluent video sticker URL, got: %s", got)
 	}
 }
 
@@ -472,14 +476,16 @@ func TestParsePostFloorMetaAndCommentActions(t *testing.T) {
 		"postData": {
 			"postId": 889900,
 			"title": "互动测试贴",
-			"rank": 0,
+			"rank": 3,
 			"collected": false,
+			"op": {"uid": 10, "name": "op"},
 			"comments": [
 				{"commentId": 9000, "floorIndex": 0, "markdown": "主楼原文"},
 				{
 					"commentId": 9002,
 					"floorIndex": 2,
 					"hot": true,
+					"pined": true,
 					"markdown": "买线路机啊，买落地机有啥用",
 					"upvoteCount": 3,
 					"likeCount": 1,
@@ -494,7 +500,7 @@ func TestParsePostFloorMetaAndCommentActions(t *testing.T) {
 		}
 	}`))
 	rawHTML := []byte(`<html><body>
-		<h1 class="post-title">互动测试贴</h1>
+		<div class="nsk-post"><div class="post-title"><h1><a class="post-title-link" href="/post-889900-1">互动测试贴</a> <span><svg><use href="#lock"></use></svg>3</span></h1></div></div>
 		<div class="content-item op" data-comment-id="9000">
 			<a class="author-name" href="/space/10">op</a>
 			<article class="post-content"><p>主楼原文</p></article>
@@ -502,6 +508,7 @@ func TestParsePostFloorMetaAndCommentActions(t *testing.T) {
 		<ul class="comments">
 			<li class="content-item" id="2" data-comment-id="9002">
 				<a class="author-name" href="/space/20">Wize</a>
+				<div class="pined-comment-badge"></div>
 				<div class="hot-badge"></div>
 				<span class="floor-link">#2</span>
 				<article class="post-content"><p>买线路机啊，买落地机有啥用</p></article>
@@ -514,22 +521,29 @@ func TestParsePostFloorMetaAndCommentActions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParsePostHTML failed: %v", err)
 	}
+	if detail.Title != "互动测试贴" || detail.Rank != 3 || detail.AuthorUID != 10 {
+		t.Fatalf("unexpected post title/rank/op: title=%q rank=%d uid=%d", detail.Title, detail.Rank, detail.AuthorUID)
+	}
 	if len(detail.Comments) != 1 {
 		t.Fatalf("expected 1 comment, got %d", len(detail.Comments))
 	}
 	c := detail.Comments[0]
-	if c.CommentID != 9002 || !c.IsMe || !c.IsHot || c.UpvoteCount != 3 || c.LikeCount != 1 || !c.Upvoted || c.EditedAt != "5min ago" || c.Markdown != "买线路机啊，买落地机有啥用" {
+	if c.CommentID != 9002 || !c.IsMe || !c.IsHot || !c.IsPinned || c.UpvoteCount != 3 || c.LikeCount != 1 || !c.Upvoted || c.EditedAt != "5min ago" || c.Markdown != "买线路机啊，买落地机有啥用" {
 		t.Fatalf("unexpected floor comment meta: %+v", c)
 	}
 
 	var gotEdit map[string]any
 	var gotReact map[string]any
+	var gotPin map[string]any
 	var gotReactPath string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/content/edit-comment":
 			_ = json.NewDecoder(r.Body).Decode(&gotEdit)
 			_, _ = w.Write([]byte(`{"success":true}`))
+		case "/api/content/pin-comment":
+			_ = json.NewDecoder(r.Body).Decode(&gotPin)
+			_, _ = w.Write([]byte(`{"success":true,"message":"added"}`))
 		case "/api/statistics/upvote", "/api/statistics/like", "/api/statistics/dislike":
 			gotReactPath = r.URL.Path
 			_ = json.NewDecoder(r.Body).Decode(&gotReact)
@@ -568,6 +582,14 @@ func TestParsePostFloorMetaAndCommentActions(t *testing.T) {
 	}
 	if res.Current != 2 || res.Coin != 518 {
 		t.Fatalf("unexpected reaction result: %+v", res)
+	}
+
+	pinRes, err := client.PinComment(context.Background(), 889900, 9002, true)
+	if err != nil {
+		t.Fatalf("PinComment failed: %v", err)
+	}
+	if int64FromAnyLoose(gotPin["commentId"]) != 9002 || gotPin["action"] != "add" || !pinRes.Pinned {
+		t.Fatalf("unexpected pin-comment request/result: body=%+v res=%+v", gotPin, pinRes)
 	}
 }
 

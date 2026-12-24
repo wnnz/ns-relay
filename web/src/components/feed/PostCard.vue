@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onUnmounted } from 'vue'
-import { Eye, FileText, MessageSquare, Pin, Sparkles } from 'lucide-vue-next'
+import { Eye, FileText, Lock, MessageSquare, Pin, Sparkles } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import AvatarImg from '@/components/ui/AvatarImg.vue'
 import { prefetchPost } from '@/lib/viewCache'
@@ -34,6 +34,16 @@ function onTouchStart() {
   prefetchPost(props.post.id)
 }
 
+function rankLabel(rank?: number): string {
+  if (!rank || rank <= 0) return ''
+  return rank === 255 ? '私有' : `Lv.${rank}`
+}
+
+function rankTitle(rank?: number): string {
+  if (!rank || rank <= 0) return ''
+  return rank === 255 ? '私有主题（仅作者可见）' : `需要 Lv.${rank} 及以上阅读权限`
+}
+
 onUnmounted(onMouseLeave)
 </script>
 
@@ -60,6 +70,14 @@ onUnmounted(onMouseLeave)
         </span>
         <code class="ml-2 inline-flex items-center rounded-md border border-border bg-secondary px-1.5 py-0 font-mono text-[11px] text-muted-foreground">
           {{ post.categoryName }} #{{ post.id }}
+        </code>
+        <code
+          v-if="post.rank && post.rank > 0"
+          :title="rankTitle(post.rank)"
+          class="ml-1.5 inline-flex items-center gap-0.5 rounded-md border border-amber-500/35 bg-amber-500/10 px-1.5 py-0 font-mono text-[11px] text-amber-700 dark:text-amber-300"
+        >
+          <Lock class="h-2.5 w-2.5" />
+          <span>{{ rankLabel(post.rank) }}</span>
         </code>
       </div>
       <div class="flex items-center gap-2 shrink-0 text-[11.5px] text-muted-foreground">
@@ -105,6 +123,14 @@ onUnmounted(onMouseLeave)
           <FileText class="h-2.5 w-2.5 opacity-70" />
           {{ post.categoryName }}
         </span>
+        <span
+          v-if="post.rank && post.rank > 0"
+          :title="rankTitle(post.rank)"
+          class="inline-flex items-center gap-0.5 rounded-md bg-amber-500/12 px-1.5 py-0 text-[10.5px] font-mono font-medium text-amber-700 dark:text-amber-300"
+        >
+          <Lock class="h-2.5 w-2.5" />
+          <span>{{ rankLabel(post.rank) }}</span>
+        </span>
         <span class="font-mono text-[11px] opacity-75">#{{ post.id }}</span>
         <span class="truncate max-w-[140px]">{{ post.author }}</span>
         <span class="opacity-50">·</span>
@@ -137,6 +163,15 @@ onUnmounted(onMouseLeave)
         >
           {{ post.title }}
         </h3>
+        <Badge
+          v-if="post.rank && post.rank > 0"
+          variant="warning"
+          class="shrink-0 text-[10px] leading-tight px-1.5 py-0"
+          :title="rankTitle(post.rank)"
+        >
+          <Lock class="h-2.5 w-2.5" />
+          {{ rankLabel(post.rank) }}
+        </Badge>
       </div>
 
       <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">

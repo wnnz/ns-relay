@@ -100,15 +100,17 @@
   cursor: zoom-in;
 }
 
-.ns-prose img.sticker {
+.ns-prose img.sticker,
+.ns-prose video.sticker {
   display: inline-block;
-  height: 2rem;
+  height: 2.1rem;
   width: auto;
   margin: 0 0.15rem;
   vertical-align: middle;
   border: none;
   border-radius: 0.25rem;
   cursor: default;
+  object-fit: contain;
 }
 
 .ns-prose ul,

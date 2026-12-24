@@ -16,6 +16,7 @@ export interface PostSummary {
   summary?: string
   views: number
   replies: number
+  rank?: number
   isPinned?: boolean
   isFeatured?: boolean
   publishedAt: string
@@ -53,6 +54,7 @@ export interface CommentItem {
   isOp?: boolean
   isMe?: boolean
   isHot?: boolean
+  isPinned?: boolean
   markdown?: string
   contentHtml: string
   createdAt: string

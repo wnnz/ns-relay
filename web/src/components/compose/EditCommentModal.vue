@@ -10,6 +10,7 @@ import { useImageUpload } from '@/composables/useImageUpload'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { useToastStore } from '@/stores/toast'
 import { feedApi } from '@/api/feed'
+import { insertSnippetAtCursor } from '@/lib/editorInsert'
 import { postCache } from '@/lib/viewCache'
 import type { CommentItem } from '@/types/feed'
 import { ApiRequestError } from '@/types/api'
@@ -47,7 +48,7 @@ const {
 } = useImageUpload(content, rawTextarea)
 
 function appendSnippet(snippet: string) {
-  content.value = `${content.value}${snippet}`
+  insertSnippetAtCursor(content, rawTextarea.value, snippet, previewMode.value)
 }
 
 function htmlToPlainText(html: string): string {

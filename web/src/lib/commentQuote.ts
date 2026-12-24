@@ -24,9 +24,19 @@ export function extractCleanQuoteText(comment: CommentItem): string {
   return (full.textContent || '').trim()
 }
 
+export function floorPageOf(floor: number): number {
+  return floor <= 0 ? 1 : Math.floor((floor - 1) / 10) + 1
+}
+
+export function buildReplyMention(postId: number, author: string, floor: number): string {
+  const page = floorPageOf(floor)
+  return `@${author} [#${floor}](/post-${postId}-${page}#${floor}) `
+}
+
 export function buildQuoteMarkdown(postId: number, comment: CommentItem): { head: string; block: string } {
+  const page = floorPageOf(comment.floor)
   const timeSuffix = comment.createdAt ? ` 发布于${comment.createdAt}` : ''
-  const head = `> @${comment.author} [#${comment.floor}](/post-${postId}-1#${comment.floor})${timeSuffix}`
+  const head = `> @${comment.author} [#${comment.floor}](/post-${postId}-${page}#${comment.floor})${timeSuffix}`
   const text = extractCleanQuoteText(comment)
   const body = text
     ? text

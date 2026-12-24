@@ -135,7 +135,8 @@ func FetchProxyImage(ctx context.Context, rawURL string) (*ProxiedImage, error) 
 	}
 
 	ct := strings.ToLower(strings.TrimSpace(resp.Header.Get("Content-Type")))
-	if ct != "" && !strings.HasPrefix(ct, "image/") && !strings.HasPrefix(ct, "application/octet-stream") {
+	allowStickerVideo := isTrustedRefererHost(hostLower) && strings.HasPrefix(parsed.Path, "/static/image/sticker/") && strings.HasPrefix(ct, "video/")
+	if ct != "" && !strings.HasPrefix(ct, "image/") && !strings.HasPrefix(ct, "application/octet-stream") && !allowStickerVideo {
 		_ = resp.Body.Close()
 		return nil, &ProxyError{Status: http.StatusUnsupportedMediaType, Code: "NOT_AN_IMAGE", Message: "目标资源不是图片"}
 	}

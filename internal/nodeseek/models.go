@@ -42,6 +42,7 @@ type PostSummary struct {
 	Summary       string    `json:"summary,omitempty"`
 	Views         int       `json:"views"`
 	Replies       int       `json:"replies"`
+	Rank          int       `json:"rank,omitempty"`
 	IsPinned      bool      `json:"isPinned,omitempty"`
 	IsFeatured    bool      `json:"isFeatured,omitempty"`
 	PublishedAt   string    `json:"publishedAt"`
@@ -72,6 +73,7 @@ type CommentItem struct {
 	IsOP         bool   `json:"isOp,omitempty"`
 	IsMe         bool   `json:"isMe,omitempty"`
 	IsHot        bool   `json:"isHot,omitempty"`
+	IsPinned     bool   `json:"isPinned,omitempty"`
 	Markdown     string `json:"markdown,omitempty"`
 	ContentHTML  string `json:"contentHtml"`
 	CreatedAt    string `json:"createdAt"`

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Check, ChevronRight, Copy } from 'lucide-vue-next'
+import { Check, ChevronRight, Copy, Pin } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import AvatarImg from '@/components/ui/AvatarImg.vue'
 import MarkdownBody from './MarkdownBody.vue'
@@ -8,17 +8,21 @@ import CommentActionBar from './CommentActionBar.vue'
 import { formatRelativeTime } from '@/lib/utils'
 import { isWorkspaceSkin } from '@/lib/skins'
 import { usePreferencesStore } from '@/stores/preferences'
+import type { CommentBusyAction } from '@/composables/useCommentActions'
 import type { CommentItem, CommentReactionAction } from '@/types/feed'
 
 const props = defineProps<{
   comment: CommentItem
   highlighted?: boolean
   canEdit?: boolean
-  pendingAction?: CommentReactionAction | null
+  canPin?: boolean
+  pendingAction?: CommentBusyAction | null
 }>()
 
 const emit = defineEmits<{
   quote: [comment: CommentItem]
+  reply: [comment: CommentItem]
+  pin: [comment: CommentItem]
   edit: [comment: CommentItem]
   react: [comment: CommentItem, action: CommentReactionAction]
 }>()
@@ -65,15 +69,26 @@ function copyPlainText() {
       <MarkdownBody :html="comment.contentHtml" />
     </div>
     <div class="flex flex-wrap items-center justify-end gap-2 px-1 text-[11px] text-muted-foreground/80">
+      <span
+        v-if="comment.isPinned"
+        class="inline-flex h-4 items-center gap-0.5 rounded-md bg-emerald-600 px-1.5 text-[10px] font-semibold leading-none text-white"
+        title="楼主置顶回复"
+      >
+        <Pin class="h-2.5 w-2.5" />
+        置顶
+      </span>
       <span>{{ comment.author }}</span>
       <span class="font-mono">#{{ comment.floor }}</span>
       <span>{{ formatRelativeTime(comment.createdAt) }}</span>
       <CommentActionBar
         :comment="comment"
         :can-edit="canEdit"
+        :can-pin="canPin"
         :pending-action="pendingAction"
         @react="emit('react', comment, $event)"
+        @pin="emit('pin', comment)"
         @quote="emit('quote', comment)"
+        @reply="emit('reply', comment)"
         @edit="emit('edit', comment)"
       />
     </div>
@@ -104,6 +119,14 @@ function copyPlainText() {
         <ChevronRight class="h-3.5 w-3.5 opacity-65 shrink-0" />
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
+        <span
+          v-if="comment.isPinned"
+          class="inline-flex h-5 items-center gap-0.5 rounded-md bg-emerald-600 px-1.5 text-[10px] font-semibold leading-none text-white"
+          title="楼主置顶回复"
+        >
+          <Pin class="h-2.5 w-2.5" />
+          置顶
+        </span>
         <Badge v-if="comment.isHot" variant="warning" class="text-[10px] px-1.5 py-0 font-semibold uppercase">
           HOT
         </Badge>
@@ -131,9 +154,12 @@ function copyPlainText() {
       <CommentActionBar
         :comment="comment"
         :can-edit="canEdit"
+        :can-pin="canPin"
         :pending-action="pendingAction"
         @react="emit('react', comment, $event)"
+        @pin="emit('pin', comment)"
         @quote="emit('quote', comment)"
+        @reply="emit('reply', comment)"
         @edit="emit('edit', comment)"
       />
     </footer>
@@ -182,6 +208,14 @@ function copyPlainText() {
 
       <div class="flex items-center gap-1.5 shrink-0">
         <span
+          v-if="comment.isPinned"
+          class="inline-flex h-5 items-center gap-0.5 rounded-md bg-emerald-600 px-1.5 text-[10px] font-semibold leading-none text-white"
+          title="楼主置顶回复"
+        >
+          <Pin class="h-2.5 w-2.5" />
+          置顶
+        </span>
+        <span
           v-if="comment.isHot"
           class="inline-flex h-5 items-center rounded-md bg-rose-500 px-1.5 text-[10px] font-semibold uppercase leading-none text-white"
           title="热门回复"
@@ -199,9 +233,12 @@ function copyPlainText() {
     <CommentActionBar
       :comment="comment"
       :can-edit="canEdit"
+      :can-pin="canPin"
       :pending-action="pendingAction"
       @react="emit('react', comment, $event)"
+      @pin="emit('pin', comment)"
       @quote="emit('quote', comment)"
+      @reply="emit('reply', comment)"
       @edit="emit('edit', comment)"
     />
   </article>

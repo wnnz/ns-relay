@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import { Drumstick, Loader2, Pencil, Quote, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
+import { Drumstick, Loader2, Pencil, Pin, Quote, Reply, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
+import type { CommentBusyAction } from '@/composables/useCommentActions'
 import type { CommentItem, CommentReactionAction } from '@/types/feed'
 
 defineProps<{
   comment: CommentItem
   canEdit?: boolean
-  pendingAction?: CommentReactionAction | null
+  canPin?: boolean
+  pendingAction?: CommentBusyAction | null
 }>()
 
 const emit = defineEmits<{
   react: [action: CommentReactionAction]
+  pin: []
   quote: []
+  reply: []
   edit: []
 }>()
 </script>
@@ -69,6 +73,24 @@ const emit = defineEmits<{
     </button>
 
     <button
+      v-if="canPin"
+      type="button"
+      class="inline-flex h-6 items-center gap-1 rounded-md px-1.5 transition-colors cursor-pointer disabled:cursor-default"
+      :class="
+        comment.isPinned
+          ? 'bg-emerald-500/14 text-emerald-600 dark:text-emerald-400 font-medium'
+          : 'hover:bg-accent/70 hover:text-foreground'
+      "
+      :disabled="Boolean(pendingAction)"
+      :title="comment.isPinned ? '取消置顶该回复' : '置顶该回复（消耗 5 鸡腿）'"
+      @click="emit('pin')"
+    >
+      <Loader2 v-if="pendingAction === 'pin'" class="h-3 w-3 animate-spin" />
+      <Pin v-else class="h-3 w-3" />
+      <span>{{ comment.isPinned ? '已置顶' : '置顶' }}</span>
+    </button>
+
+    <button
       type="button"
       class="inline-flex h-6 items-center gap-1 rounded-md px-1.5 hover:bg-accent/70 hover:text-foreground transition-colors cursor-pointer"
       :title="`引用回复 @${comment.author} #${comment.floor}`"
@@ -87,6 +109,17 @@ const emit = defineEmits<{
     >
       <Pencil class="h-3 w-3" />
       <span>编辑</span>
+    </button>
+
+    <button
+      v-else
+      type="button"
+      class="inline-flex h-6 items-center gap-1 rounded-md px-1.5 hover:bg-accent/70 hover:text-foreground transition-colors cursor-pointer"
+      :title="`回复 @${comment.author} #${comment.floor}`"
+      @click="emit('reply')"
+    >
+      <Reply class="h-3 w-3" />
+      <span>回复</span>
     </button>
   </div>
 </template>

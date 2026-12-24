@@ -97,3 +97,58 @@ func (c *Client) ReactComment(ctx context.Context, postID, commentID int64, acti
 		Message: msg,
 	}, nil
 }
+
+// CommentPinRequest represents a pin/unpin request on a floor comment by the thread OP.
+type CommentPinRequest struct {
+	Pinned bool `json:"pinned"`
+}
+
+// CommentPinResult captures the updated pinned state returned from NodeSeek.
+type CommentPinResult struct {
+	Pinned  bool   `json:"pinned"`
+	Message string `json:"message,omitempty"`
+}
+
+// PinComment pins ("add", costs 5 coins) or unpins ("remove") a floor comment on an own thread.
+func (c *Client) PinComment(ctx context.Context, postID, commentID int64, pin bool) (CommentPinResult, error) {
+	if commentID <= 0 {
+		return CommentPinResult{}, newRejectedError("无效的评论 ID")
+	}
+	action := "add"
+	if !pin {
+		action = "remove"
+	}
+	referer := "/"
+	if postID > 0 {
+		referer = fmt.Sprintf("/post-%d-1", postID)
+	}
+	payload := map[string]any{
+		"commentId": commentID,
+		"action":    action,
+	}
+	res, err := c.postJSONWithReferer(ctx, "/api/content/pin-comment", referer, payload, generateCSRFToken(16))
+	if err != nil {
+		return CommentPinResult{}, err
+	}
+	if ok, exists := res["success"].(bool); !exists || !ok {
+		msg, _ := res["message"].(string)
+		if strings.TrimSpace(msg) == "" {
+			msg = "置顶评论操作未成功，请确认你是该帖楼主且鸡腿充足"
+		}
+		return CommentPinResult{}, newRejectedError(msg)
+	}
+	msg, _ := res["message"].(string)
+	pinned := pin
+	if msg == "added" {
+		pinned = true
+	} else if msg == "removed" {
+		pinned = false
+	}
+	if postID > 0 {
+		c.cache.DeletePrefix(fmt.Sprintf("post:%d:", postID))
+	}
+	return CommentPinResult{
+		Pinned:  pinned,
+		Message: msg,
+	}, nil
+}

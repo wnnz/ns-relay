@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onActivated, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ChevronLeft, ChevronRight, RefreshCw, Rss, Search, X } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Rss, Search, X } from 'lucide-vue-next'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Input from '@/components/ui/Input.vue'
@@ -152,9 +152,10 @@ usePullRefreshHandler(() => loadSearch({ force: true }))
             <X class="h-3.5 w-3.5" />
           </button>
         </div>
-        <Button type="submit" size="md" class="h-9 shrink-0" :disabled="!draftKeyword.trim() || loading">
-          <Search class="h-3.5 w-3.5" />
-          搜索
+        <Button type="submit" size="md" class="h-9 shrink-0" :disabled="!draftKeyword.trim() || loading || refreshing">
+          <Loader2 v-if="loading || refreshing" class="h-3.5 w-3.5 animate-spin" />
+          <Search v-else class="h-3.5 w-3.5" />
+          {{ loading || refreshing ? '搜索中...' : '搜索' }}
         </Button>
       </form>
 
@@ -184,7 +185,7 @@ usePullRefreshHandler(() => loadSearch({ force: true }))
     <template v-else>
       <UpstreamBanner :notice="result.notice" />
 
-      <PostListSkeleton v-if="loading && result.items.length === 0" />
+      <PostListSkeleton v-if="loading" />
 
       <div v-else-if="error" class="glass-card rounded-2xl p-8 text-center space-y-3">
         <p class="text-sm text-destructive">{{ error }}</p>
@@ -205,7 +206,7 @@ usePullRefreshHandler(() => loadSearch({ force: true }))
         </div>
       </div>
 
-      <div v-else class="space-y-2.5">
+      <div v-else class="space-y-2.5 transition-opacity" :class="refreshing ? 'opacity-60 pointer-events-none' : ''">
         <div
           v-if="mutedCount > 0 || showMuted"
           class="flex items-center justify-between px-1 text-[11px] text-muted-foreground"
@@ -237,7 +238,7 @@ usePullRefreshHandler(() => loadSearch({ force: true }))
           <Button
             size="sm"
             variant="secondary"
-            :disabled="currentPage <= 1 || loading"
+            :disabled="currentPage <= 1 || loading || refreshing"
             @click="goPage(currentPage - 1)"
           >
             <ChevronLeft class="h-4 w-4" />
@@ -247,7 +248,7 @@ usePullRefreshHandler(() => loadSearch({ force: true }))
           <Button
             size="sm"
             variant="secondary"
-            :disabled="!result.hasMore || loading"
+            :disabled="!result.hasMore || loading || refreshing"
             @click="goPage(currentPage + 1)"
           >
             下一页

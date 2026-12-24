@@ -9,6 +9,7 @@ import { normalizeImageSrc, shouldProxyUpfront, toImageProxyUrl } from '@/lib/im
 import { registerMagicTabsPlugin } from '@/lib/magicTabs'
 import { enhanceMagicTabs } from '@/lib/magicTabsDom'
 import { renderPlainTextWithLinks, resolveInternalRoute, unwrapJumpHref } from '@/lib/richLinks'
+import { registerStickerPlugin } from '@/lib/stickers'
 
 const props = defineProps<{
   html?: string
@@ -27,6 +28,7 @@ const md = new MarkdownIt({
   breaks: true,
 })
 registerMagicTabsPlugin(md)
+registerStickerPlugin(md)
 
 const containerRef = ref<HTMLElement | null>(null)
 const lightboxSrc = ref<string | null>(null)
@@ -50,6 +52,14 @@ const safeHtml = computed(() => {
       const inTabs = Boolean(node.closest?.('.nsk-magic-tabs'))
       node.setAttribute('loading', inTabs ? 'eager' : 'lazy')
     }
+    if (node.tagName === 'VIDEO' || node.tagName === 'SOURCE') {
+      for (const attr of ['src', 'poster']) {
+        const candidate = normalizeImageSrc(node.getAttribute(attr) || '')
+        if (candidate) {
+          node.setAttribute(attr, shouldProxyUpfront(candidate) ? toImageProxyUrl(candidate) : candidate)
+        }
+      }
+    }
     if (node.tagName === 'A') {
       const href = node.getAttribute('href') || ''
       if (href && !href.startsWith('#')) {
@@ -66,7 +76,21 @@ const safeHtml = computed(() => {
     }
   })
   const clean = DOMPurify.sanitize(raw, {
-    ADD_ATTR: ['target', 'rel', 'loading', 'referrerpolicy', 'data-orig-src', 'data-ansicode'],
+    ADD_TAGS: ['video', 'source'],
+    ADD_ATTR: [
+      'target',
+      'rel',
+      'loading',
+      'referrerpolicy',
+      'data-orig-src',
+      'data-ansicode',
+      'autoplay',
+      'loop',
+      'muted',
+      'playsinline',
+      'poster',
+      'type',
+    ],
   })
   DOMPurify.removeAllHooks()
   return clean
