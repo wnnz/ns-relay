@@ -34,6 +34,7 @@ const baseWrapEl = ref<HTMLElement | null>(null)
 const snapWrapEl = ref<HTMLElement | null>(null)
 const detailWrapEl = ref<HTMLElement | null>(null)
 const cachedBaseComponent = shallowRef<VueComponent | null>(null)
+const cachedBaseKey = ref('feed')
 
 const stackEnabled = computed(() => !isWorkspaceSkin(prefs.skin))
 const onDetail = computed(() => stackEnabled.value && isDetailRouteName(route.name))
@@ -112,6 +113,7 @@ watch(
       const comp = rec?.components?.default
       if (comp && typeof comp === 'object') {
         cachedBaseComponent.value = comp as VueComponent
+        cachedBaseKey.value = String(route.name)
       }
     }
   },
@@ -128,7 +130,10 @@ watch(
       void nextTick(syncUnderlayScroll)
       if (!cachedBaseComponent.value) {
         void import('@/views/FeedView.vue').then((m) => {
-          if (!cachedBaseComponent.value) cachedBaseComponent.value = m.default
+          if (!cachedBaseComponent.value) {
+            cachedBaseComponent.value = m.default
+            cachedBaseKey.value = 'feed'
+          }
         })
       }
       return
@@ -146,7 +151,10 @@ onMounted(() => {
   registerDetailSnapshotSource(() => detailWrapEl.value)
   if (onDetail.value && !cachedBaseComponent.value) {
     void import('@/views/FeedView.vue').then((m) => {
-      if (!cachedBaseComponent.value) cachedBaseComponent.value = m.default
+      if (!cachedBaseComponent.value) {
+        cachedBaseComponent.value = m.default
+        cachedBaseKey.value = 'feed'
+      }
     })
   }
 })
@@ -157,10 +165,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <RouterView v-slot="{ Component }">
+  <RouterView v-slot="{ Component, route: viewRoute }">
     <!-- Desktop disguise skins (Codex / Antigravity) keep standard KeepAlive view switching -->
     <KeepAlive v-if="!stackEnabled" :include="keepAliveViews">
-      <component :is="Component" />
+      <component :is="Component" :key="String(viewRoute.name || viewRoute.path)" />
     </KeepAlive>
 
     <!-- Mobile / Tablet / Default skin: dual-layer live stack for zero-blank iOS interactive swipe-back -->
@@ -180,12 +188,9 @@ onUnmounted(() => {
         :inert="onDetail || undefined"
         :aria-hidden="onDetail ? 'true' : undefined"
       >
-        <div :style="onDetail ? underlayInnerStyle : undefined">
+        <div v-if="cachedBaseComponent" :style="onDetail ? underlayInnerStyle : undefined">
           <KeepAlive :include="keepAliveViews">
-            <component
-              :is="!onDetail ? Component || cachedBaseComponent : cachedBaseComponent"
-              v-if="!onDetail ? Component || cachedBaseComponent : cachedBaseComponent"
-            />
+            <component :is="cachedBaseComponent" :key="cachedBaseKey" />
           </KeepAlive>
         </div>
       </div>
@@ -217,7 +222,7 @@ onUnmounted(() => {
         :class="swipeActive ? 'relative z-30 will-change-transform nav-swipe-sheet' : 'w-full'"
         :style="swipeActive ? detailSheetStyle : undefined"
       >
-        <component :is="Component" />
+        <component :is="Component" :key="viewRoute.path" />
       </div>
     </div>
   </RouterView>
