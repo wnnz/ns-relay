@@ -20,6 +20,7 @@ export function isDetailRouteName(name: unknown): boolean {
 
 export const savedBaseRoute = ref({ fullPath: '/', name: 'feed', scrollY: 0 })
 export const detailSnapshots = ref<DetailSnapshot[]>([])
+export const isSwipeGestureActive = ref(false)
 
 let detailCaptureGetter: (() => HTMLElement | null) | null = null
 let popPending = false
@@ -77,7 +78,7 @@ export function recordRouteStackTransition(
     if (fromDetail && to.fullPath === savedBaseRoute.value.fullPath) {
       pendingRouterScrollY = savedBaseRoute.value.scrollY
       pendingPostPatchScrollY = savedBaseRoute.value.scrollY
-    } else if (fromBase && to.fullPath !== from.fullPath) {
+    } else if (to.fullPath !== from.fullPath) {
       savedBaseRoute.value = { fullPath: to.fullPath, name: String(to.name), scrollY: 0 }
     }
     detailSnapshots.value = []

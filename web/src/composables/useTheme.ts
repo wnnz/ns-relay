@@ -10,6 +10,17 @@ function updateFavicon(href: string) {
   }
 }
 
+function updateThemeColorMeta(color: string) {
+  if (!color) return
+  const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+  metas.forEach((m) => {
+    m.removeAttribute('media')
+    if (m.getAttribute('content') !== color) {
+      m.setAttribute('content', color)
+    }
+  })
+}
+
 function updateDocumentTitleSuffix(suffix: string) {
   const parts = document.title.split(' · ')
   if (parts.length >= 2) {
@@ -40,6 +51,8 @@ export function useTheme() {
     const meta = getSkinMeta(prefs.skin)
     updateFavicon(meta.faviconHref)
     updateDocumentTitleSuffix(meta.tabSuffix)
+    const canvasColor = getComputedStyle(root).getPropertyValue('--canvas').trim()
+    updateThemeColorMeta(canvasColor)
   }
 
   watchEffect(() => {

@@ -174,7 +174,20 @@ function copyPlainText() {
   >
     <header class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
+        <RouterLink
+          v-if="comment.authorUid"
+          :to="`/user/${comment.authorUid}`"
+          class="shrink-0"
+          :title="`查看 ${comment.author} 的主页`"
+        >
+          <AvatarImg
+            :src="comment.authorAvatar"
+            :name="comment.author || 'U'"
+            class="h-7 w-7 rounded-lg text-[11px]"
+          />
+        </RouterLink>
         <AvatarImg
+          v-else
           :src="comment.authorAvatar"
           :name="comment.author || 'U'"
           class="h-7 w-7 rounded-lg text-[11px] shrink-0"

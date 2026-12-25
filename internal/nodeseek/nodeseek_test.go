@@ -761,3 +761,37 @@ func TestOfficialCategoriesAndInsidePostCategoryExtraction(t *testing.T) {
 		t.Fatalf("expected post category inside (内版), got slug=%q name=%q", detail.Category, detail.CategoryName)
 	}
 }
+
+func TestFetchFeedWithForceBypassesCache(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		n := hits.Add(1)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if n == 1 {
+			_, _ = w.Write([]byte(`<ul class="post-list"><li class="post-list-item"><div class="post-title"><a href="/post-1-1">第一版帖子</a></div></li></ul>`))
+			return
+		}
+		_, _ = w.Write([]byte(`<ul class="post-list"><li class="post-list-item"><div class="post-title"><a href="/post-2-1">刷新后新帖</a></div></li></ul>`))
+	}))
+	defer srv.Close()
+
+	client, err := NewClient(ClientOptions{BaseURL: srv.URL, RSSURL: srv.URL + "/rss.xml", RateLimitRPS: 100})
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+
+	r1, err := client.FetchFeed(context.Background(), "all", 1, "web")
+	if err != nil || len(r1.Items) != 1 || r1.Items[0].ID != 1 {
+		t.Fatalf("first FetchFeed unexpected: %+v err=%v", r1, err)
+	}
+	// Cached call without force returns post #1
+	r2, err := client.FetchFeed(context.Background(), "all", 1, "web")
+	if err != nil || len(r2.Items) != 1 || r2.Items[0].ID != 1 {
+		t.Fatalf("cached FetchFeed expected ID 1, got %+v err=%v", r2, err)
+	}
+	// Forced refresh bypasses TTL cache and immediately returns post #2
+	r3, err := client.FetchFeedWithForce(context.Background(), "all", 1, "web", true)
+	if err != nil || len(r3.Items) != 1 || r3.Items[0].ID != 2 {
+		t.Fatalf("FetchFeedWithForce expected ID 2, got %+v err=%v", r3, err)
+	}
+}

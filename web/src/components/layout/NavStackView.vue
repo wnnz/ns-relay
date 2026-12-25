@@ -93,11 +93,15 @@ const detailSheetStyle = computed(() => ({
 }))
 
 function syncUnderlayScroll() {
-  if (useSnapshotUnderlay.value && topSnapshot.value) {
-    if (snapWrapEl.value) snapWrapEl.value.scrollTop = topSnapshot.value.scrollY
-  } else if (baseWrapEl.value) {
-    baseWrapEl.value.scrollTop = savedBaseRoute.value.scrollY
+  const apply = () => {
+    if (useSnapshotUnderlay.value && topSnapshot.value) {
+      if (snapWrapEl.value) snapWrapEl.value.scrollTop = topSnapshot.value.scrollY
+    } else if (baseWrapEl.value) {
+      baseWrapEl.value.scrollTop = savedBaseRoute.value.scrollY
+    }
   }
+  apply()
+  void nextTick(apply)
 }
 
 watch(

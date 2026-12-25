@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import MarkdownIt from 'markdown-it'
 import DOMPurify from 'dompurify'
 import { X } from 'lucide-vue-next'
 import { enhanceAnsiBlocks } from '@/lib/ansi'
 import { normalizeImageSrc, shouldProxyUpfront, toImageProxyUrl } from '@/lib/imageProxy'
-import { registerMagicTabsPlugin } from '@/lib/magicTabs'
 import { enhanceMagicTabs } from '@/lib/magicTabsDom'
+import { renderSharedMarkdown } from '@/lib/markdownInstance'
 import { renderPlainTextWithLinks, resolveInternalRoute, unwrapJumpHref } from '@/lib/richLinks'
-import { registerStickerPlugin } from '@/lib/stickers'
 
 const props = defineProps<{
   html?: string
@@ -22,13 +20,6 @@ const emit = defineEmits<{
 }>()
 
 const router = useRouter()
-const md = new MarkdownIt({
-  html: true,
-  linkify: true,
-  breaks: true,
-})
-registerMagicTabsPlugin(md)
-registerStickerPlugin(md)
 
 const containerRef = ref<HTMLElement | null>(null)
 const lightboxSrc = ref<string | null>(null)
@@ -38,7 +29,7 @@ const safeHtml = computed(() => {
     ? props.html
     : props.plainText !== undefined
       ? renderPlainTextWithLinks(props.plainText)
-      : md.render(props.markdown ?? '')
+      : renderSharedMarkdown(props.markdown ?? '')
   DOMPurify.addHook('afterSanitizeAttributes', (node) => {
     if (node.tagName === 'IMG') {
       const candidate = normalizeImageSrc(
@@ -195,13 +186,16 @@ onBeforeUnmount(() => {
     <Teleport to="body">
       <div
         v-if="lightboxSrc"
+        role="dialog"
+        aria-modal="true"
+        aria-label="图片大图预览"
         data-ns-lightbox="true"
         class="glass-scrim-dark fixed inset-0 z-[70] flex items-center justify-center p-4"
         @click.self="lightboxSrc = null"
       >
         <button
           type="button"
-          class="glass-overlay fixed right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-xl text-foreground cursor-pointer"
+          class="glass-overlay fixed right-4 top-[max(1rem,calc(env(safe-area-inset-top,0px)+0.5rem))] inline-flex h-10 w-10 items-center justify-center rounded-xl text-foreground cursor-pointer"
           aria-label="关闭大图预览"
           @click="lightboxSrc = null"
         >

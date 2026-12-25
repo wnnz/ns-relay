@@ -46,6 +46,7 @@ export function useFeed() {
         category,
         page,
         source: prefs.feedSource,
+        force,
       })
       if (seq !== requestSeq) return
       feed.value = fresh

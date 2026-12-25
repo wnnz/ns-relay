@@ -10,6 +10,11 @@ import (
 
 // FetchFeed retrieves posts for a category and page using web SSR, RSS, or auto fallback.
 func (c *Client) FetchFeed(ctx context.Context, category string, page int, source string) (FeedResult, error) {
+	return c.FetchFeedWithForce(ctx, category, page, source, false)
+}
+
+// FetchFeedWithForce retrieves posts for a category and page, optionally bypassing local TTL caches.
+func (c *Client) FetchFeedWithForce(ctx context.Context, category string, page int, source string, force bool) (FeedResult, error) {
 	cat := NormalizeCategory(category)
 	if page < 1 {
 		page = 1
@@ -17,6 +22,10 @@ func (c *Client) FetchFeed(ctx context.Context, category string, page int, sourc
 	src := strings.ToLower(strings.TrimSpace(source))
 	if src != "web" && src != "rss" {
 		src = "auto"
+	}
+	if force {
+		c.cache.Delete(fmt.Sprintf("feed:%s:%d", cat, page))
+		c.cache.Delete("rss:feed")
 	}
 	if src == "rss" {
 		if IsWebOnlyCategory(cat) {

@@ -19,12 +19,13 @@ func (h *feedHandler) feed(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	cat := q.Get("category")
 	source := q.Get("source")
+	force := q.Get("force") == "1" || q.Get("force") == "true"
 	page, _ := strconv.Atoi(q.Get("page"))
 	if page < 1 {
 		page = 1
 	}
 
-	result, err := h.ns.FetchFeed(r.Context(), cat, page, source)
+	result, err := h.ns.FetchFeedWithForce(r.Context(), cat, page, source, force)
 	if err != nil {
 		writeUpstreamError(w, err)
 		return

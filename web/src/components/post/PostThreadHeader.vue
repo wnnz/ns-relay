@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Bookmark, Drumstick, Loader2, Lock, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
+import AvatarImg from '@/components/ui/AvatarImg.vue'
 import Badge from '@/components/ui/Badge.vue'
 import MarkdownBody from './MarkdownBody.vue'
 import { formatRelativeTime } from '@/lib/utils'
@@ -59,7 +60,12 @@ const prefs = usePreferencesStore()
       </RouterLink>
       <span v-else-if="detail.author">{{ detail.author }}</span>
       <span class="opacity-50">·</span>
-      <span>{{ detail.categoryName }}</span>
+      <RouterLink
+        :to="detail.category && detail.category !== 'all' ? { path: '/', query: { category: detail.category } } : '/'"
+        class="hover:text-foreground transition-colors"
+      >
+        {{ detail.categoryName }}
+      </RouterLink>
       <span class="font-mono opacity-80">#{{ detail.id }}</span>
       <span
         v-if="detail.rank && detail.rank > 0"
@@ -126,7 +132,14 @@ const prefs = usePreferencesStore()
   <article v-else class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
     <header :class="detail.contentHtml || bodyLoading ? 'space-y-2 pb-2.5 border-b border-border/70' : 'space-y-2'">
       <div class="flex flex-wrap items-center gap-2">
-        <Badge variant="default" class="text-[11px] px-2 py-0">{{ detail.categoryName }}</Badge>
+        <RouterLink
+          :to="detail.category && detail.category !== 'all' ? { path: '/', query: { category: detail.category } } : '/'"
+          :title="`查看「${detail.categoryName}」板块更多主题`"
+        >
+          <Badge variant="default" class="text-[11px] px-2 py-0 hover:brightness-110 transition-all cursor-pointer">
+            {{ detail.categoryName }}
+          </Badge>
+        </RouterLink>
         <Badge
           v-if="detail.rank && detail.rank > 0"
           variant="warning"
@@ -152,11 +165,15 @@ const prefs = usePreferencesStore()
           <RouterLink
             v-if="detail.authorUid"
             :to="`/user/${detail.authorUid}`"
-            class="font-medium text-foreground hover:text-primary"
+            class="inline-flex items-center gap-1.5 font-medium text-foreground hover:text-primary transition-colors"
           >
-            {{ detail.author }}
+            <AvatarImg :src="detail.authorAvatar" :name="detail.author || 'U'" class="h-5 w-5 rounded-md text-[10px]" />
+            <span>{{ detail.author }}</span>
           </RouterLink>
-          <span v-else-if="detail.author" class="font-medium text-foreground">{{ detail.author }}</span>
+          <span v-else-if="detail.author" class="inline-flex items-center gap-1.5 font-medium text-foreground">
+            <AvatarImg :src="detail.authorAvatar" :name="detail.author" class="h-5 w-5 rounded-md text-[10px]" />
+            <span>{{ detail.author }}</span>
+          </span>
           <span v-if="detail.views > 0">· {{ detail.views }} 浏览</span>
           <span v-if="detail.replies > 0">· {{ detail.replies }} 回复</span>
           <span v-if="detail.collectionCount && detail.collectionCount > 0" class="inline-flex items-center gap-0.5">

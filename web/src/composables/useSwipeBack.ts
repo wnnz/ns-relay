@@ -1,6 +1,6 @@
 import { computed, onMounted, onUnmounted, ref, type Ref } from 'vue'
 import type { Router } from 'vue-router'
-import { isDetailRouteName, markProgrammaticBack } from '@/lib/navStack'
+import { isDetailRouteName, isSwipeGestureActive, markProgrammaticBack } from '@/lib/navStack'
 import { isWorkspaceSkin } from '@/lib/skins'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -50,6 +50,7 @@ export function useSwipeBack(opts: {
     dragging = false
     completingRoute = false
     swipeActive.value = false
+    isSwipeGestureActive.value = false
     settling.value = false
     offsetX.value = 0
   }
@@ -117,6 +118,7 @@ export function useSwipeBack(opts: {
       }
       dragging = true
       swipeActive.value = true
+      isSwipeGestureActive.value = true
     }
 
     if (e.cancelable) e.preventDefault()

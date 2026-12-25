@@ -10,12 +10,13 @@ import type { CollectionResult, ReadHistoryItem } from '@/types/account'
 
 export const feedApi = {
   categories: () => apiRequest<Category[]>('/categories'),
-  feed: (params: { category: string; page: number; source: string }) => {
+  feed: (params: { category: string; page: number; source: string; force?: boolean }) => {
     const q = new URLSearchParams({
       category: params.category,
       page: String(params.page),
       source: params.source,
     })
+    if (params.force) q.set('force', '1')
     return apiRequest<FeedResult>(`/feed?${q.toString()}`)
   },
   search: (keyword: string, page = 1, category = 'all', force = false) => {
