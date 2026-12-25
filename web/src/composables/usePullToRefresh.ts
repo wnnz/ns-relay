@@ -11,16 +11,17 @@ const pullDistance = ref(0)
 const refreshing = ref(false)
 const pulling = ref(false)
 
-let activeHandler: RefreshHandler | null = null
+const handlerStack: RefreshHandler[] = []
 
 export function usePullRefreshHandler(handler: RefreshHandler) {
   const bind = () => {
-    activeHandler = handler
+    const idx = handlerStack.indexOf(handler)
+    if (idx !== -1) handlerStack.splice(idx, 1)
+    handlerStack.push(handler)
   }
   const unbind = () => {
-    if (activeHandler === handler) {
-      activeHandler = null
-    }
+    const idx = handlerStack.indexOf(handler)
+    if (idx !== -1) handlerStack.splice(idx, 1)
   }
   onMounted(bind)
   onActivated(bind)
@@ -113,7 +114,8 @@ export function usePullToRefresh() {
     pullDistance.value = 52
     const started = Date.now()
     try {
-      const fn = activeHandler ?? (() => ns.bootstrap())
+      const topHandler = handlerStack.length > 0 ? handlerStack[handlerStack.length - 1] : null
+      const fn = topHandler ?? (() => ns.bootstrap())
       await Promise.race([
         Promise.resolve(fn()),
         new Promise((resolve) => setTimeout(resolve, 10000)),

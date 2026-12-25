@@ -11,6 +11,7 @@ import UserActivityPanel, { type UserActivityTab } from '@/components/user/UserA
 import MessageChatDialog from '@/components/notifications/MessageChatDialog.vue'
 import { accountApi } from '@/api/account'
 import { extrasApi } from '@/api/extras'
+import { userProfileCache } from '@/lib/viewCache'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useToastStore } from '@/stores/toast'
@@ -60,7 +61,7 @@ const formattedJoinedAt = computed(() => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 })
 
-async function load() {
+async function load(force = false) {
   if (!uid.value && memberQuery.value) {
     loading.value = true
     error.value = ''
@@ -75,12 +76,25 @@ async function load() {
     }
   }
   if (!uid.value) return
-  loading.value = true
+  const cacheKey = String(uid.value)
+  const cached = userProfileCache.get(cacheKey)
+  if (cached && !force) {
+    profile.value = cached.data
+    error.value = ''
+    loading.value = false
+    if (cached.fresh) return
+  } else {
+    loading.value = !cached
+  }
   error.value = ''
   try {
-    profile.value = await accountApi.userProfile(uid.value)
+    const fresh = await accountApi.userProfile(uid.value)
+    profile.value = fresh
+    userProfileCache.set(cacheKey, fresh)
   } catch (err) {
-    error.value = err instanceof ApiRequestError ? err.message : '无法加载用户主页'
+    if (!cached) {
+      error.value = err instanceof ApiRequestError ? err.message : '无法加载用户主页'
+    }
   } finally {
     loading.value = false
   }
@@ -120,7 +134,7 @@ watch(
 
 watch([uid, memberQuery], () => void load(), { immediate: true })
 usePullRefreshHandler(async () => {
-  await load()
+  await load(true)
   activityRef.value?.reload()
 })
 </script>

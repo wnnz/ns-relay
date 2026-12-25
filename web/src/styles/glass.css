@@ -176,3 +176,29 @@
     isolation: isolate;
   }
 }
+
+.nav-underlay-bg {
+  background-color: var(--canvas);
+}
+
+.nav-swipe-scrim {
+  background: rgba(2, 6, 23, 0.22);
+}
+
+.nav-swipe-sheet {
+  position: relative;
+}
+
+.nav-swipe-sheet::before {
+  content: '';
+  position: absolute;
+  top: -100vh;
+  bottom: -100vh;
+  left: -14px;
+  right: -20px;
+  z-index: -1;
+  background-color: var(--canvas);
+  border-left: 1px solid var(--glass-border-outer);
+  box-shadow: -16px 0 36px -6px rgba(2, 6, 23, 0.26);
+  pointer-events: none;
+}

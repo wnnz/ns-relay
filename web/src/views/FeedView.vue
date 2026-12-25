@@ -28,8 +28,17 @@ const prefs = usePreferencesStore()
 const { loading, refreshing, error, feed, load } = useFeed()
 const isActive = ref(true)
 
-const activeCategory = computed(() => String(route.query.category || 'all'))
-const currentPage = computed(() => Math.max(1, Number(route.query.page || 1)))
+const activeCategory = ref(String(route.query.category || 'all'))
+const currentPage = ref(Math.max(1, Number(route.query.page || 1)))
+watch(
+  () => [route.name, route.query.category, route.query.page] as const,
+  ([name, cat, p]) => {
+    if (name !== 'feed') return
+    activeCategory.value = String(cat || 'all')
+    currentPage.value = Math.max(1, Number(p || 1))
+  },
+  { immediate: true },
+)
 const categoryTitle = computed(
   () => ns.categories.find((c) => c.slug === activeCategory.value)?.name ?? '广场',
 )
@@ -53,9 +62,9 @@ const filteredItems = computed(() => {
 const mutedCount = computed(() => Math.max(0, feed.value.items.length - filteredItems.value.length))
 
 watch(
-  [categoryTitle, () => prefs.skin],
-  ([title, skin]) => {
-    if (!isActive.value || route.name !== 'feed') return
+  [categoryTitle, () => prefs.skin, () => route.name],
+  ([title, skin, name]) => {
+    if (!isActive.value || name !== 'feed') return
     document.title = `${title} · ${getSkinMeta(skin).tabSuffix}`
   },
   { immediate: true },

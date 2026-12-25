@@ -70,9 +70,9 @@ function focusInputIfEmpty() {
 }
 
 watch(
-  [activeQuery, () => prefs.skin],
-  ([q, skin]) => {
-    if (!isActive.value || route.name !== 'search') return
+  [activeQuery, () => prefs.skin, () => route.name],
+  ([q, skin, name]) => {
+    if (!isActive.value || name !== 'search') return
     const label = q ? `搜索：${q}` : '站内搜索'
     document.title = `${label} · ${getSkinMeta(skin).tabSuffix}`
   },
@@ -207,7 +207,7 @@ usePullRefreshHandler(() => loadSearch({ force: true }))
         </div>
       </div>
 
-      <div v-else class="space-y-2.5 transition-opacity" :class="refreshing ? 'opacity-60 pointer-events-none' : ''">
+      <div v-else class="space-y-2.5">
         <div
           v-if="mutedCount > 0 || showMuted"
           class="flex items-center justify-between px-1 text-[11px] text-muted-foreground"

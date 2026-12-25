@@ -1,4 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import {
+  consumeRouterInstantScroll,
+  recordRouteStackTransition,
+} from '@/lib/navStack'
 import { useAuthStore } from '@/stores/auth'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -20,6 +24,10 @@ const router = createRouter({
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
   scrollBehavior(to, _from, saved) {
+    const instantY = consumeRouterInstantScroll()
+    if (instantY !== null) {
+      return { top: instantY, behavior: 'instant' as ScrollBehavior }
+    }
     if (saved) {
       return new Promise((resolve) => {
         requestAnimationFrame(() => resolve(saved))
@@ -32,7 +40,8 @@ const router = createRouter({
   },
 })
 
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
+  recordRouteStackTransition(to, from)
   const auth = useAuthStore()
   if (!auth.loaded) {
     try {

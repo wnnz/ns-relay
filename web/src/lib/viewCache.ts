@@ -1,5 +1,5 @@
 import { feedApi } from '@/api/feed'
-import type { CollectionResult, NotificationResponse, ReadHistoryItem } from '@/types/account'
+import type { CollectionResult, NotificationResponse, ReadHistoryItem, UserProfile } from '@/types/account'
 import type { FeedResult, PostDetail, PostSummary } from '@/types/feed'
 
 interface CacheEntry<T> {
@@ -55,11 +55,12 @@ export class ViewCache<T> {
   }
 }
 
-export const feedCache = new ViewCache<FeedResult>(32, 45_000, 10 * 60_000)
-export const searchCache = new ViewCache<FeedResult>(24, 30_000, 5 * 60_000)
-export const postCache = new ViewCache<PostDetail>(40, 25_000, 5 * 60_000)
-export const notificationsCache = new ViewCache<NotificationResponse>(6, 30_000, 5 * 60_000)
-export const bookmarksCache = new ViewCache<CollectionResult>(12, 45_000, 10 * 60_000)
+export const feedCache = new ViewCache<FeedResult>(32, 2 * 60_000, 15 * 60_000)
+export const searchCache = new ViewCache<FeedResult>(32, 15 * 60_000, 30 * 60_000)
+export const postCache = new ViewCache<PostDetail>(40, 60_000, 10 * 60_000)
+export const userProfileCache = new ViewCache<UserProfile>(24, 2 * 60_000, 10 * 60_000)
+export const notificationsCache = new ViewCache<NotificationResponse>(6, 45_000, 5 * 60_000)
+export const bookmarksCache = new ViewCache<CollectionResult>(12, 60_000, 10 * 60_000)
 export const historyCache = new ViewCache<ReadHistoryItem[]>(2, 20_000, 5 * 60_000)
 
 const postSummaryMap = new Map<number, PostSummary>()
@@ -111,6 +112,7 @@ export function clearAllViewCaches() {
   feedCache.clear()
   searchCache.clear()
   postCache.clear()
+  userProfileCache.clear()
   notificationsCache.clear()
   bookmarksCache.clear()
   historyCache.clear()

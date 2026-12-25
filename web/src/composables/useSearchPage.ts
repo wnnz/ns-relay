@@ -33,11 +33,23 @@ export function useSearchPage() {
   const ns = useNsAccountStore()
   const history = useSearchHistory()
 
-  const activeQuery = computed(() => (typeof route.query.q === 'string' ? route.query.q.trim() : ''))
-  const activeCategory = computed(() =>
+  // Freeze route-derived parameters while navigated away (e.g. viewing a post detail underneath swipe stack)
+  const activeQuery = ref(typeof route.query.q === 'string' ? route.query.q.trim() : '')
+  const activeCategory = ref(
     typeof route.query.category === 'string' && route.query.category ? route.query.category : 'all',
   )
-  const currentPage = computed(() => Math.max(1, Number(route.query.page || 1)))
+  const currentPage = ref(Math.max(1, Number(route.query.page || 1)))
+
+  watch(
+    () => [route.name, route.query.q, route.query.category, route.query.page] as const,
+    ([name, q, cat, p]) => {
+      if (name !== 'search') return
+      activeQuery.value = typeof q === 'string' ? q.trim() : ''
+      activeCategory.value = typeof cat === 'string' && cat ? cat : 'all'
+      currentPage.value = Math.max(1, Number(p || 1))
+    },
+    { immediate: true },
+  )
 
   const draftKeyword = ref(activeQuery.value)
   const loading = ref(false)
@@ -77,6 +89,13 @@ export function useSearchPage() {
       return
     }
     const isSameKey = loadedKey.value === cacheKey
+    // Returning from a post to the exact same already-loaded search query must never re-run a slow search
+    if (!force && isSameKey && !error.value) {
+      loading.value = false
+      refreshing.value = false
+      return
+    }
+
     const cached = searchCache.get(cacheKey)
     if (cached && !force) {
       result.value = cached.data
@@ -84,7 +103,7 @@ export function useSearchPage() {
       error.value = ''
       loading.value = false
       refreshing.value = false
-      if (cached.fresh) return
+      return
     }
 
     const seq = ++requestSeq
@@ -96,12 +115,9 @@ export function useSearchPage() {
       }
       loading.value = true
       refreshing.value = false
-    } else if (cached || isSameKey) {
+    } else {
       refreshing.value = true
       loading.value = false
-    } else {
-      loading.value = true
-      refreshing.value = false
     }
 
     if (page === 1) {
@@ -121,7 +137,7 @@ export function useSearchPage() {
       seedPostSummaries(fresh.items)
     } catch (err) {
       if (seq !== requestSeq) return
-      if (!cached) {
+      if (!cached && !isSameKey) {
         error.value = err instanceof ApiRequestError ? err.message : '搜索请求失败'
       }
     } finally {
