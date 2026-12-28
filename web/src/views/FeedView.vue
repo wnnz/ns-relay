@@ -127,7 +127,7 @@ const sourceTabs: Array<{ value: FeedSource; label: string }> = [
 
     <div
       v-else
-      class="sticky top-0 z-30 -mx-2.5 px-2.5 -mt-2 pt-[max(0.5rem,env(safe-area-inset-top,0px))] pb-2 md:mx-0 md:px-0 md:-mt-3 md:pt-3 md:rounded-b-2xl space-y-2 glass-feed-sticky"
+      class="sticky top-0 z-30 -mx-2.5 px-2.5 -mt-2 pt-[max(0.5rem,env(safe-area-inset-top,0px))] pb-2 mb-1 md:mx-0 md:px-0 md:-mt-3 md:pt-3 md:rounded-b-2xl flex flex-col gap-2 glass-feed-sticky"
     >
       <PageHeader :title="categoryTitle" :icon="Compass" tone="blue">
         <template #title-extra>
