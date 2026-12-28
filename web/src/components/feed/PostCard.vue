@@ -6,7 +6,7 @@ import Badge from '@/components/ui/Badge.vue'
 import AvatarImg from '@/components/ui/AvatarImg.vue'
 import { ensureReadHistoryLoaded, getLastReadPage } from '@/composables/useReadTracker'
 import { prefetchPost } from '@/lib/viewCache'
-import { formatRelativeTime } from '@/lib/utils'
+import { formatRelativeTime } from '@/lib/time'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { PostSummary } from '@/types/feed'
 

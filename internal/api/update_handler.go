@@ -25,8 +25,8 @@ func (h *updateHandler) check(w http.ResponseWriter, r *http.Request) {
 
 func (h *updateHandler) saveConfig(w http.ResponseWriter, r *http.Request) {
 	var cfg updater.Config
-	if err := decodeJSON(r, &cfg); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &cfg); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	st, err := h.svc.UpdateConfig(r.Context(), cfg)

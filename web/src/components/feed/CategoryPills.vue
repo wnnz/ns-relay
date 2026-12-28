@@ -24,7 +24,7 @@ const emit = defineEmits<{
         type="button"
         role="tab"
         :aria-selected="active === cat.slug"
-        class="shrink-0 h-9 rounded-xl px-3.5 text-[13px] font-medium transition-all cursor-pointer whitespace-nowrap"
+        class="shrink-0 h-9 rounded-xl px-3.5 text-[13px] font-medium transition-[color,background-color,border-color,box-shadow] duration-150 cursor-pointer whitespace-nowrap"
         :class="
           active === cat.slug
             ? 'bg-primary text-primary-foreground shadow-xs'

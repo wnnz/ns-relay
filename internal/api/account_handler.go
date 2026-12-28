@@ -1,6 +1,8 @@
 package api
 
 import (
+	"errors"
+	"io"
 	"net/http"
 
 	"github.com/wnnz/ns-relay/internal/checkin"
@@ -28,8 +30,8 @@ func (h *accountHandler) importCookie(w http.ResponseWriter, r *http.Request) {
 		Raw       string `json:"raw"`
 		UserAgent string `json:"userAgent"`
 	}
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	info, err := h.ns.ImportAndVerifyCredentials(r.Context(), body.Raw, body.UserAgent)
@@ -52,7 +54,10 @@ func (h *accountHandler) checkinNow(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Random bool `json:"random"`
 	}
-	_ = decodeJSON(r, &body)
+	if err := decodeJSON(w, r, &body); err != nil && !errors.Is(err, io.EOF) {
+		writeDecodeError(w, err, "请求体格式无效")
+		return
+	}
 	var (
 		res nodeseek.CheckinResult
 		err error

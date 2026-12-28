@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/cn'
 
 const props = withDefaults(
   defineProps<{

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"sort"
 	"strconv"
@@ -17,10 +18,15 @@ func (c *Client) FetchMessageThread(ctx context.Context, peerUID int64) (DirectM
 	}
 	target := fmt.Sprintf("%s/api/notification/message/with/%d", c.baseURL, peerUID)
 	referer := fmt.Sprintf("%s/notification#/message?to=%d", c.baseURL, peerUID)
-	body, _, status, err := c.doRequest(ctx, http.MethodGet, target, nil, map[string]string{
-		"Accept":  "application/json, text/plain, */*",
-		"Referer": referer,
-	}, true)
+	body, _, status, err := c.doRequest(ctx, upstreamRequest{
+		method: http.MethodGet,
+		url:    target,
+		headers: map[string]string{
+			"Accept":  "application/json, text/plain, */*",
+			"Referer": referer,
+		},
+		requireAuth: true,
+	})
 	if err != nil {
 		return DirectMessageThread{}, err
 	}
@@ -48,7 +54,9 @@ func (c *Client) FetchMessageThread(ctx context.Context, peerUID int64) (DirectM
 	}
 	thread, unreadIDs := parseMessageThread(raw, peerUID, meUID, meName, c.baseURL)
 	if len(unreadIDs) > 0 {
-		_ = c.MarkNotificationsRead(ctx, "message", unreadIDs, false)
+		if markErr := c.MarkNotificationsRead(ctx, "message", unreadIDs, false); markErr != nil {
+			log.Printf("mark message thread read failed (peer=%d): %v", peerUID, markErr)
+		}
 	}
 	return thread, nil
 }
@@ -63,11 +71,16 @@ func (c *Client) SendDirectMessage(ctx context.Context, peerUID int64, content s
 		return newRejectedError("私信内容不能为空")
 	}
 	referer := fmt.Sprintf("/notification#/message?to=%d", peerUID)
-	res, err := c.postJSONWithReferer(ctx, "/api/notification/message/send", referer, map[string]any{
-		"receiverUid": peerUID,
-		"content":     content,
-		"markdown":    markdown,
-	}, generateCSRFToken(16))
+	res, err := c.postJSONReq(ctx, jsonPostRequest{
+		path:        "/api/notification/message/send",
+		refererPath: referer,
+		payload: map[string]any{
+			"receiverUid": peerUID,
+			"content":     content,
+			"markdown":    markdown,
+		},
+		csrfToken: generateCSRFToken(16),
+	})
 	if err != nil {
 		return err
 	}

@@ -34,6 +34,23 @@ type Dependencies struct {
 	CookieSecure bool
 }
 
+type routerHandlers struct {
+	auth    *authHandler
+	account *accountHandler
+	checkin *checkinHandler
+	push    *pushHandler
+	webPush *webPushHandler
+	watch   *watchHandler
+	mute    *muteHandler
+	feed    *feedHandler
+	post    *postHandler
+	notif   *notificationHandler
+	user    *userHandler
+	image   *imageHandler
+	update  *updateHandler
+	limiter *ipRateLimiter
+}
+
 // NewRouter builds the full HTTP handler serving both /api/v1 and the embedded Vue SPA.
 func NewRouter(deps Dependencies) http.Handler {
 	r := chi.NewRouter()
@@ -41,145 +58,162 @@ func NewRouter(deps Dependencies) http.Handler {
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Timeout(50 * time.Second))
 
-	checkinSvc := deps.Checkin
-	if checkinSvc == nil {
-		checkinSvc = checkin.NewService(deps.Store, deps.NodeSeek)
-	}
-	notifySvc := deps.Notify
-	if notifySvc == nil {
-		notifySvc = notify.NewService(nil)
-	}
-	webPushSvc := deps.WebPush
-	if webPushSvc == nil {
-		webPushSvc = webpush.NewService(deps.Store, nil)
-	}
-	updaterSvc := deps.Updater
-	if updaterSvc == nil {
-		updaterSvc = updater.NewService(updater.Options{})
-	}
-
-	authH := &authHandler{svc: deps.Auth, cookieSecure: deps.CookieSecure}
-	accountH := &accountHandler{ns: deps.NodeSeek, checkin: checkinSvc, monitor: deps.Monitor}
-	checkinH := &checkinHandler{svc: checkinSvc}
-	pushH := &pushHandler{svc: notifySvc}
-	webPushH := &webPushHandler{svc: webPushSvc}
-	watchH := &watchHandler{repo: deps.Store, monitor: deps.Monitor}
-	muteH := &muteHandler{repo: deps.Store}
-	feedH := &feedHandler{ns: deps.NodeSeek}
-	postH := &postHandler{ns: deps.NodeSeek, lib: deps.Store}
-	notifH := &notificationHandler{ns: deps.NodeSeek}
-	userH := &userHandler{ns: deps.NodeSeek, lib: deps.Store}
-	imageH := &imageHandler{client: deps.NodeImage}
-	updateH := &updateHandler{svc: updaterSvc}
-	loginLimiter := newLoginRateLimiter()
+	deps = fillDefaultDeps(deps)
+	h := buildRouterHandlers(deps)
 
 	r.Route("/api/v1", func(api chi.Router) {
 		api.Use(sameOriginGuard)
-
-		api.Get("/health", func(w http.ResponseWriter, r *http.Request) {
-			if err := deps.Store.Ping(r.Context()); err != nil {
-				writeError(w, http.StatusServiceUnavailable, "DB_UNAVAILABLE", "数据库连接异常")
-				return
-			}
-			writeJSON(w, http.StatusOK, map[string]any{
-				"status":  "ok",
-				"version": version.Version,
-				"time":    time.Now().UTC().Format(time.RFC3339),
-			})
-		})
-
-		// Public gate auth endpoints
-		api.Get("/auth/status", authH.status)
-		api.Post("/auth/setup", loginLimiter.middleware(authH.setup))
-		api.Post("/auth/login", loginLimiter.middleware(authH.login))
-		api.Post("/auth/logout", authH.logout)
-
-		// Protected NSRelay APIs
+		mountPublicRoutes(api, deps, h)
 		api.Group(func(pr chi.Router) {
 			pr.Use(auth.RequireGateAuth(deps.Auth))
-			pr.Use(func(next http.Handler) http.Handler {
-				return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-					if origin := detectRequestOrigin(r); origin != "" {
-						notifySvc.ObserveBaseURL(r.Context(), origin)
-						webPushSvc.SetSubscriber(origin)
-					}
-					next.ServeHTTP(w, r)
-				})
-			})
-
-			pr.Put("/auth/password", authH.changePassword)
-
-			pr.Get("/account/status", accountH.status)
-			pr.Post("/account/cookie", accountH.importCookie)
-			pr.Delete("/account/cookie", accountH.unbind)
-			pr.Post("/account/health-check", accountH.healthCheck)
-			pr.Post("/account/checkin", accountH.checkinNow)
-			pr.Get("/account/auto-checkin", checkinH.state)
-			pr.Put("/account/auto-checkin", checkinH.update)
-
-			pr.Get("/push/config", pushH.getConfig)
-			pr.Put("/push/config", pushH.updateConfig)
-			pr.Post("/push/test", pushH.sendTest)
-			pr.Get("/push/webpush/status", webPushH.status)
-			pr.Post("/push/webpush/subscribe", webPushH.subscribe)
-			pr.Delete("/push/webpush/subscribe", webPushH.unsubscribe)
-
-			pr.Get("/watch/rules", watchH.listRules)
-			pr.Post("/watch/rules", watchH.createRule)
-			pr.Put("/watch/rules/{id}", watchH.updateRule)
-			pr.Delete("/watch/rules/{id}", watchH.deleteRule)
-			pr.Get("/watch/hits", watchH.listHits)
-			pr.Post("/watch/run", watchH.scanNow)
-			pr.Get("/watch/options", watchH.getOptions)
-			pr.Put("/watch/options", watchH.saveOptions)
-
-			pr.Get("/mute/rules", muteH.list)
-			pr.Post("/mute/rules", muteH.create)
-			pr.Delete("/mute/rules/{id}", muteH.remove)
-
-			pr.Get("/categories", feedH.categories)
-			pr.Get("/feed", feedH.feed)
-			pr.Get("/search", feedH.search)
-
-			pr.Get("/posts/{id}", postH.detail)
-			pr.Post("/posts", postH.create)
-			pr.Put("/posts/{id}", postH.update)
-			pr.Post("/posts/{id}/comments", postH.comment)
-			pr.Put("/posts/{id}/comments/{commentId}", postH.updateComment)
-			pr.Post("/posts/{id}/comments/{commentId}/react", postH.reactComment)
-			pr.Post("/posts/{id}/comments/{commentId}/pin", postH.pinComment)
-			pr.Post("/posts/{id}/collect", postH.collect)
-
-			pr.Get("/notifications", notifH.list)
-			pr.Get("/notifications/unread", notifH.unread)
-			pr.Post("/notifications/read", notifH.markRead)
-			pr.Get("/messages/{uid}", notifH.messageThread)
-			pr.Post("/messages/{uid}", notifH.sendMessage)
-
-			pr.Get("/users/by-name", userH.resolveByName)
-			pr.Get("/users/{uid}", userH.profile)
-			pr.Get("/users/{uid}/posts", userH.posts)
-			pr.Get("/users/{uid}/comments", userH.comments)
-			pr.Get("/library/bookmarks", userH.listBookmarks)
-			pr.Delete("/library/bookmarks/{id}", userH.deleteBookmark)
-			pr.Get("/library/history", userH.listHistory)
-			pr.Delete("/library/history", userH.clearHistory)
-
-			pr.Get("/images/config", imageH.configStatus)
-			pr.Post("/images/config", imageH.saveConfig)
-			pr.Delete("/images/config", imageH.deleteConfig)
-			pr.Post("/images/upload", imageH.upload)
-			pr.Get("/images/proxy", imageH.proxy)
-			pr.Get("/images", imageH.list)
-			pr.Delete("/images/{id}", imageH.delete)
-
-			pr.Get("/system/update", updateH.status)
-			pr.Post("/system/update/check", updateH.check)
-			pr.Put("/system/update/config", updateH.saveConfig)
-			pr.Post("/system/update/apply", updateH.apply)
+			pr.Use(observeOriginMiddleware(deps.Notify, deps.WebPush))
+			mountProtectedRoutes(pr, h)
 		})
 	})
 
 	r.Handle("/*", webui.SPAHandler())
 	return r
+}
+
+func fillDefaultDeps(deps Dependencies) Dependencies {
+	if deps.Checkin == nil {
+		deps.Checkin = checkin.NewService(deps.Store, deps.NodeSeek)
+	}
+	if deps.Notify == nil {
+		deps.Notify = notify.NewService(nil)
+	}
+	if deps.WebPush == nil {
+		deps.WebPush = webpush.NewService(deps.Store, nil)
+	}
+	if deps.Updater == nil {
+		deps.Updater = updater.NewService(updater.Options{})
+	}
+	return deps
+}
+
+func buildRouterHandlers(deps Dependencies) routerHandlers {
+	return routerHandlers{
+		auth:    &authHandler{svc: deps.Auth, cookieSecure: deps.CookieSecure},
+		account: &accountHandler{ns: deps.NodeSeek, checkin: deps.Checkin, monitor: deps.Monitor},
+		checkin: &checkinHandler{svc: deps.Checkin},
+		push:    &pushHandler{svc: deps.Notify},
+		webPush: &webPushHandler{svc: deps.WebPush},
+		watch:   &watchHandler{repo: deps.Store, monitor: deps.Monitor},
+		mute:    &muteHandler{repo: deps.Store},
+		feed:    &feedHandler{ns: deps.NodeSeek},
+		post:    &postHandler{ns: deps.NodeSeek, lib: deps.Store},
+		notif:   &notificationHandler{ns: deps.NodeSeek},
+		user:    &userHandler{ns: deps.NodeSeek, lib: deps.Store},
+		image:   &imageHandler{client: deps.NodeImage},
+		update:  &updateHandler{svc: deps.Updater},
+		limiter: newLoginRateLimiter(),
+	}
+}
+
+func observeOriginMiddleware(notifySvc *notify.Service, webPushSvc *webpush.Service) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if origin := detectRequestOrigin(r); origin != "" {
+				notifySvc.ObserveBaseURL(r.Context(), origin)
+				webPushSvc.SetSubscriber(origin)
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+func mountPublicRoutes(api chi.Router, deps Dependencies, h routerHandlers) {
+	api.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+		if err := deps.Store.Ping(r.Context()); err != nil {
+			writeError(w, http.StatusServiceUnavailable, "DB_UNAVAILABLE", "数据库连接异常")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"status":  "ok",
+			"version": version.Version,
+			"time":    time.Now().UTC().Format(time.RFC3339),
+		})
+	})
+
+	api.Get("/auth/status", h.auth.status)
+	api.Post("/auth/setup", h.limiter.middleware(h.auth.setup))
+	api.Post("/auth/login", h.limiter.middleware(h.auth.login))
+	api.Post("/auth/logout", h.auth.logout)
+}
+
+func mountProtectedRoutes(pr chi.Router, h routerHandlers) {
+	pr.Put("/auth/password", h.auth.changePassword)
+
+	pr.Get("/account/status", h.account.status)
+	pr.Post("/account/cookie", h.account.importCookie)
+	pr.Delete("/account/cookie", h.account.unbind)
+	pr.Post("/account/health-check", h.account.healthCheck)
+	pr.Post("/account/checkin", h.account.checkinNow)
+	pr.Get("/account/auto-checkin", h.checkin.state)
+	pr.Put("/account/auto-checkin", h.checkin.update)
+
+	pr.Get("/push/config", h.push.getConfig)
+	pr.Put("/push/config", h.push.updateConfig)
+	pr.Post("/push/test", h.push.sendTest)
+	pr.Get("/push/webpush/status", h.webPush.status)
+	pr.Post("/push/webpush/subscribe", h.webPush.subscribe)
+	pr.Delete("/push/webpush/subscribe", h.webPush.unsubscribe)
+
+	pr.Get("/watch/rules", h.watch.listRules)
+	pr.Post("/watch/rules", h.watch.createRule)
+	pr.Put("/watch/rules/{id}", h.watch.updateRule)
+	pr.Delete("/watch/rules/{id}", h.watch.deleteRule)
+	pr.Get("/watch/hits", h.watch.listHits)
+	pr.Post("/watch/run", h.watch.scanNow)
+	pr.Get("/watch/options", h.watch.getOptions)
+	pr.Put("/watch/options", h.watch.saveOptions)
+
+	pr.Get("/mute/rules", h.mute.list)
+	pr.Post("/mute/rules", h.mute.create)
+	pr.Delete("/mute/rules/{id}", h.mute.remove)
+
+	mountContentRoutes(pr, h)
+}
+
+func mountContentRoutes(pr chi.Router, h routerHandlers) {
+	pr.Get("/categories", h.feed.categories)
+	pr.Get("/feed", h.feed.feed)
+	pr.Get("/search", h.feed.search)
+
+	pr.Get("/posts/{id}", h.post.detail)
+	pr.Post("/posts", h.post.create)
+	pr.Put("/posts/{id}", h.post.update)
+	pr.Post("/posts/{id}/comments", h.post.comment)
+	pr.Put("/posts/{id}/comments/{commentId}", h.post.updateComment)
+	pr.Post("/posts/{id}/comments/{commentId}/react", h.post.reactComment)
+	pr.Post("/posts/{id}/comments/{commentId}/pin", h.post.pinComment)
+	pr.Post("/posts/{id}/collect", h.post.collect)
+
+	pr.Get("/notifications", h.notif.list)
+	pr.Get("/notifications/unread", h.notif.unread)
+	pr.Post("/notifications/read", h.notif.markRead)
+	pr.Get("/messages/{uid}", h.notif.messageThread)
+	pr.Post("/messages/{uid}", h.notif.sendMessage)
+
+	pr.Get("/users/by-name", h.user.resolveByName)
+	pr.Get("/users/{uid}", h.user.profile)
+	pr.Get("/users/{uid}/posts", h.user.posts)
+	pr.Get("/users/{uid}/comments", h.user.comments)
+	pr.Get("/library/bookmarks", h.user.listBookmarks)
+	pr.Delete("/library/bookmarks/{id}", h.user.deleteBookmark)
+	pr.Get("/library/history", h.user.listHistory)
+	pr.Delete("/library/history", h.user.clearHistory)
+
+	pr.Get("/images/config", h.image.configStatus)
+	pr.Post("/images/config", h.image.saveConfig)
+	pr.Delete("/images/config", h.image.deleteConfig)
+	pr.Post("/images/upload", h.image.upload)
+	pr.Get("/images/proxy", h.image.proxy)
+	pr.Get("/images", h.image.list)
+	pr.Delete("/images/{id}", h.image.delete)
+
+	pr.Get("/system/update", h.update.status)
+	pr.Post("/system/update/check", h.update.check)
+	pr.Put("/system/update/config", h.update.saveConfig)
+	pr.Post("/system/update/apply", h.update.apply)
 }

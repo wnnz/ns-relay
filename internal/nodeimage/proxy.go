@@ -78,8 +78,14 @@ func checkImageRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) >= 5 {
 		return errors.New("too many redirects")
 	}
-	if _, err := ValidateProxyTarget(req.URL.String()); err != nil {
+	parsed, err := ValidateProxyTarget(req.URL.String())
+	if err != nil {
 		return err
+	}
+	if pURL, pErr := resolveImageProxy(req); pErr == nil && pURL != nil {
+		if dnsErr := verifyProxiedHostDNS(req.Context(), parsed.Hostname()); dnsErr != nil {
+			return dnsErr
+		}
 	}
 	if !isTrustedRefererHost(strings.ToLower(req.URL.Hostname())) {
 		req.Header.Del("Referer")
@@ -126,7 +132,13 @@ func FetchProxyImage(ctx context.Context, rawURL string) (*ProxiedImage, error) 
 		req.Header.Set("Referer", "https://www.nodeseek.com/")
 	}
 
-	resp, err := selectImageHTTPClient(req).Do(req)
+	client := selectImageHTTPClient(req)
+	if client == proxiedClient {
+		if err := verifyProxiedHostDNS(ctx, parsed.Hostname()); err != nil {
+			return nil, &ProxyError{Status: http.StatusBadRequest, Code: "INVALID_IMAGE_URL", Message: err.Error()}
+		}
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, &ProxyError{Status: http.StatusBadGateway, Code: "IMAGE_PROXY_FAILED", Message: "拉取上游图片失败"}
 	}
@@ -201,16 +213,44 @@ func isTrustedRefererHost(hostLower string) bool {
 		strings.HasSuffix(hostLower, ".111666.best")
 }
 
-func isBlockedIP(ip net.IP) bool {
+func verifyProxiedHostDNS(ctx context.Context, host string) error {
+	if net.ParseIP(host) != nil {
+		return nil
+	}
+	lookupCtx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
+	defer cancel()
+	ips, err := net.DefaultResolver.LookupIPAddr(lookupCtx, host)
+	if err != nil {
+		// In proxy-only DNS setups local DNS may be isolated; allow proxy to resolve.
+		return nil
+	}
+	for _, ip := range ips {
+		if isProxiedBlockedIP(ip.IP) {
+			return errors.New("拒绝代理指向私网或环回地址的域名")
+		}
+	}
+	return nil
+}
+
+func isProxiedBlockedIP(ip net.IP) bool {
 	if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
 		ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified() {
 		return true
 	}
 	if ip4 := ip.To4(); ip4 != nil {
-		// RFC 6598 Carrier-Grade NAT / Tailscale / cloud metadata (100.64.0.0/10)
+		// RFC 6598 CGNAT / Tailscale / cloud metadata (100.64.0.0/10); keep 198.18.0.0/15 allowed for TUN fake-ip proxies.
 		if ip4[0] == 100 && ip4[1] >= 64 && ip4[1] <= 127 {
 			return true
 		}
+	}
+	return false
+}
+
+func isBlockedIP(ip net.IP) bool {
+	if isProxiedBlockedIP(ip) {
+		return true
+	}
+	if ip4 := ip.To4(); ip4 != nil {
 		// RFC 2544 benchmark range (198.18.0.0/15)
 		if ip4[0] == 198 && (ip4[1] == 18 || ip4[1] == 19) {
 			return true

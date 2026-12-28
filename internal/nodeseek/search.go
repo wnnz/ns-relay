@@ -10,24 +10,37 @@ import (
 	"time"
 )
 
-// Search queries NodeSeek posts by keyword with optional category filtering.
-func (c *Client) Search(ctx context.Context, query, category string, page int) (FeedResult, error) {
-	return c.SearchWithForce(ctx, query, category, page, false)
+// SearchQuery defines structured parameters for searching NodeSeek posts.
+type SearchQuery struct {
+	Query    string
+	Category string
+	Page     int
+	Force    bool
 }
 
-// SearchWithForce queries NodeSeek posts by keyword and optionally bypasses the local search TTL cache.
-func (c *Client) SearchWithForce(ctx context.Context, query, category string, page int, force bool) (FeedResult, error) {
-	q := strings.TrimSpace(query)
-	cat := NormalizeCategory(category)
+// Search queries NodeSeek posts by keyword with optional category filtering.
+func (c *Client) Search(ctx context.Context, query, category string, page int) (FeedResult, error) {
+	return c.SearchWithOptions(ctx, SearchQuery{
+		Query:    query,
+		Category: category,
+		Page:     page,
+	})
+}
+
+// SearchWithOptions queries NodeSeek posts by keyword and optionally bypasses the local search TTL cache.
+func (c *Client) SearchWithOptions(ctx context.Context, opts SearchQuery) (FeedResult, error) {
+	q := strings.TrimSpace(opts.Query)
+	cat := NormalizeCategory(opts.Category)
 	if q == "" {
 		return FeedResult{Category: cat, Page: 1, Source: "web", Items: []PostSummary{}}, nil
 	}
+	page := opts.Page
 	if page < 1 {
 		page = 1
 	}
 
 	cacheKey := fmt.Sprintf("search:%s:%d:%s", cat, page, strings.ToLower(q))
-	if force {
+	if opts.Force {
 		c.cache.Delete(cacheKey)
 	}
 	v, err := c.cache.Do(cacheKey, 30*time.Second, func() (any, error) {
@@ -113,38 +126,33 @@ func (c *Client) searchUncached(ctx context.Context, q, cat string, page int) (F
 	}, nil
 }
 
-// doSearchHTTP serializes upstream /search requests against NodeSeek's 2-second per-account cooldown
-// and automatically waits + retries when upstream responds with HTTP 429 ("每隔2秒可以操作一次").
+// doSearchHTTP paces upstream /search requests against NodeSeek's 2-second per-account cooldown
+// without holding searchMu across slow network I/O, and retries on HTTP 429.
 func (c *Client) doSearchHTTP(ctx context.Context, target string) ([]byte, int, error) {
-	c.searchMu.Lock()
-	defer c.searchMu.Unlock()
-
-	cooldown := c.searchCooldown
-	if cooldown > 0 && !c.lastSearchAt.IsZero() {
-		if wait := cooldown - time.Since(c.lastSearchAt); wait > 0 {
-			if err := sleepWithContext(ctx, wait); err != nil {
-				return nil, 0, err
-			}
-		}
-	}
-
 	retryWait := c.searchRetryWait
 	if retryWait <= 0 {
 		retryWait = 2250 * time.Millisecond
 	}
-
 	headers := map[string]string{
 		"Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
 	}
 
-	var body []byte
-	var status int
-	var err error
+	var (
+		body   []byte
+		status int
+		err    error
+	)
 	for attempt := 0; attempt < 3; attempt++ {
-		c.lastSearchAt = time.Now()
-		body, _, status, err = c.doRequest(ctx, http.MethodGet, target, nil, headers, false)
-		c.lastSearchAt = time.Now()
+		if err = c.reserveSearchSlot(ctx, c.searchCooldown); err != nil {
+			return nil, 0, err
+		}
+		body, _, status, err = c.doRequest(ctx, upstreamRequest{
+			method:  http.MethodGet,
+			url:     target,
+			headers: headers,
+		})
 		if err == nil && status == http.StatusTooManyRequests && attempt < 2 {
+			c.bumpSearchCooldown(retryWait)
 			if sleepErr := sleepWithContext(ctx, retryWait); sleepErr != nil {
 				return body, status, sleepErr
 			}
@@ -153,6 +161,37 @@ func (c *Client) doSearchHTTP(ctx context.Context, target string) ([]byte, int, 
 		return body, status, err
 	}
 	return body, status, err
+}
+
+func (c *Client) reserveSearchSlot(ctx context.Context, gap time.Duration) error {
+	if gap <= 0 {
+		return nil
+	}
+	c.searchMu.Lock()
+	now := time.Now()
+	slot := now
+	if c.nextSearchAt.After(now) {
+		slot = c.nextSearchAt
+	}
+	c.nextSearchAt = slot.Add(gap)
+	c.searchMu.Unlock()
+
+	if wait := time.Until(slot); wait > 0 {
+		return sleepWithContext(ctx, wait)
+	}
+	return nil
+}
+
+func (c *Client) bumpSearchCooldown(wait time.Duration) {
+	if wait <= 0 {
+		return
+	}
+	c.searchMu.Lock()
+	target := time.Now().Add(wait)
+	if target.After(c.nextSearchAt) {
+		c.nextSearchAt = target
+	}
+	c.searchMu.Unlock()
 }
 
 func sleepWithContext(ctx context.Context, d time.Duration) error {

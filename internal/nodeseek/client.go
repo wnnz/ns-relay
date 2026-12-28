@@ -29,7 +29,7 @@ type Client struct {
 	baseURL         string
 	rssURL          string
 	searchMu        sync.Mutex
-	lastSearchAt    time.Time
+	nextSearchAt    time.Time
 	searchCooldown  time.Duration
 	searchRetryWait time.Duration
 }
@@ -96,8 +96,23 @@ func (c *Client) ClearCredentials(ctx context.Context) error {
 	return err
 }
 
+type upstreamRequest struct {
+	method      string
+	url         string
+	body        []byte
+	headers     map[string]string
+	requireAuth bool
+}
+
+type jsonPostRequest struct {
+	path        string
+	refererPath string
+	payload     any
+	csrfToken   string
+}
+
 // doRequest executes a rate-limited request against upstream with optional credentials and headers.
-func (c *Client) doRequest(ctx context.Context, method, targetURL string, body []byte, extraHeaders map[string]string, requireAuth bool) ([]byte, http.Header, int, error) {
+func (c *Client) doRequest(ctx context.Context, opts upstreamRequest) ([]byte, http.Header, int, error) {
 	if err := c.limiter.Wait(ctx); err != nil {
 		return nil, nil, 0, err
 	}
@@ -105,15 +120,15 @@ func (c *Client) doRequest(ctx context.Context, method, targetURL string, body [
 	if err != nil {
 		return nil, nil, 0, err
 	}
-	if requireAuth && (!bound || strings.TrimSpace(creds.Cookie) == "") {
+	if opts.requireAuth && (!bound || strings.TrimSpace(creds.Cookie) == "") {
 		return nil, nil, 0, newNotBoundError()
 	}
 
 	var reader io.Reader
-	if len(body) > 0 {
-		reader = bytes.NewReader(body)
+	if len(opts.body) > 0 {
+		reader = bytes.NewReader(opts.body)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, targetURL, reader)
+	req, err := http.NewRequestWithContext(ctx, opts.method, opts.url, reader)
 	if err != nil {
 		return nil, nil, 0, err
 	}
@@ -131,7 +146,7 @@ func (c *Client) doRequest(ctx context.Context, method, targetURL string, body [
 			req.Header.Set("Cookie", creds.Cookie)
 		}
 	}
-	for k, v := range extraHeaders {
+	for k, v := range opts.headers {
 		req.Header.Set(k, v)
 	}
 
@@ -156,11 +171,15 @@ func (c *Client) doRequest(ctx context.Context, method, targetURL string, body [
 }
 
 func (c *Client) postJSON(ctx context.Context, path string, payload any, csrfToken string) (map[string]any, error) {
-	return c.postJSONWithReferer(ctx, path, "", payload, csrfToken)
+	return c.postJSONReq(ctx, jsonPostRequest{
+		path:      path,
+		payload:   payload,
+		csrfToken: csrfToken,
+	})
 }
 
-func (c *Client) postJSONWithReferer(ctx context.Context, path, refererPath string, payload any, csrfToken string) (map[string]any, error) {
-	raw, err := json.Marshal(payload)
+func (c *Client) postJSONReq(ctx context.Context, opts jsonPostRequest) (map[string]any, error) {
+	raw, err := json.Marshal(opts.payload)
 	if err != nil {
 		return nil, err
 	}
@@ -169,14 +188,20 @@ func (c *Client) postJSONWithReferer(ctx context.Context, path, refererPath stri
 		"Accept":           "application/json, text/plain, */*",
 		"X-Requested-With": "XMLHttpRequest",
 	}
-	if refererPath != "" {
-		headers["Referer"] = c.baseURL + refererPath
+	if opts.refererPath != "" {
+		headers["Referer"] = c.baseURL + opts.refererPath
 	}
-	if csrfToken != "" {
-		headers["csrf-token"] = csrfToken
+	if opts.csrfToken != "" {
+		headers["csrf-token"] = opts.csrfToken
 	}
 
-	body, _, status, err := c.doRequest(ctx, http.MethodPost, c.baseURL+path, raw, headers, true)
+	body, _, status, err := c.doRequest(ctx, upstreamRequest{
+		method:      http.MethodPost,
+		url:         c.baseURL + opts.path,
+		body:        raw,
+		headers:     headers,
+		requireAuth: true,
+	})
 	if err != nil {
 		return nil, err
 	}

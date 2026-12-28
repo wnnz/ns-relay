@@ -27,8 +27,8 @@ func (h *imageHandler) saveConfig(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		APIKey string `json:"apiKey"`
 	}
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	st, err := h.client.SaveAPIKey(r.Context(), body.APIKey)

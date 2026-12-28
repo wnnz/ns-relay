@@ -8,22 +8,35 @@ import (
 	"time"
 )
 
-// FetchFeed retrieves posts for a category and page using web SSR, RSS, or auto fallback.
-func (c *Client) FetchFeed(ctx context.Context, category string, page int, source string) (FeedResult, error) {
-	return c.FetchFeedWithForce(ctx, category, page, source, false)
+// FeedQuery defines query parameters for fetching a NodeSeek board feed.
+type FeedQuery struct {
+	Category string
+	Page     int
+	Source   string
+	Force    bool
 }
 
-// FetchFeedWithForce retrieves posts for a category and page, optionally bypassing local TTL caches.
-func (c *Client) FetchFeedWithForce(ctx context.Context, category string, page int, source string, force bool) (FeedResult, error) {
-	cat := NormalizeCategory(category)
+// FetchFeed retrieves posts for a category and page using web SSR, RSS, or auto fallback.
+func (c *Client) FetchFeed(ctx context.Context, category string, page int, source string) (FeedResult, error) {
+	return c.FetchFeedWithOptions(ctx, FeedQuery{
+		Category: category,
+		Page:     page,
+		Source:   source,
+	})
+}
+
+// FetchFeedWithOptions retrieves posts using structured options, optionally bypassing local TTL caches.
+func (c *Client) FetchFeedWithOptions(ctx context.Context, q FeedQuery) (FeedResult, error) {
+	cat := NormalizeCategory(q.Category)
+	page := q.Page
 	if page < 1 {
 		page = 1
 	}
-	src := strings.ToLower(strings.TrimSpace(source))
+	src := strings.ToLower(strings.TrimSpace(q.Source))
 	if src != "web" && src != "rss" {
 		src = "auto"
 	}
-	if force {
+	if q.Force {
 		c.cache.Delete(fmt.Sprintf("feed:%s:%d", cat, page))
 		c.cache.Delete("rss:feed")
 	}
@@ -76,9 +89,13 @@ func (c *Client) fetchWebFeedCached(ctx context.Context, cat string, page int) (
 	cacheKey := fmt.Sprintf("feed:%s:%d", cat, page)
 	v, err := c.cache.Do(cacheKey, 25*time.Second, func() (any, error) {
 		target := c.buildListURL(cat, page)
-		body, _, status, err := c.doRequest(ctx, http.MethodGet, target, nil, map[string]string{
-			"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-		}, false)
+		body, _, status, err := c.doRequest(ctx, upstreamRequest{
+			method: http.MethodGet,
+			url:    target,
+			headers: map[string]string{
+				"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+			},
+		})
 		if err != nil {
 			return nil, err
 		}

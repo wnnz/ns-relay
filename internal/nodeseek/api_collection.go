@@ -19,10 +19,15 @@ func (c *Client) FetchCollections(ctx context.Context, page int) (CollectionResu
 		referer = c.baseURL + "/space/" + strconv.FormatInt(acc.UID, 10) + "#collections"
 	}
 	target := fmt.Sprintf("%s/api/statistics/list-collection?page=%d", c.baseURL, page)
-	body, _, status, err := c.doRequest(ctx, http.MethodGet, target, nil, map[string]string{
-		"Accept":  "application/json, text/plain, */*",
-		"Referer": referer,
-	}, true)
+	body, _, status, err := c.doRequest(ctx, upstreamRequest{
+		method: http.MethodGet,
+		url:    target,
+		headers: map[string]string{
+			"Accept":  "application/json, text/plain, */*",
+			"Referer": referer,
+		},
+		requireAuth: true,
+	})
 	if err != nil {
 		return CollectionResult{}, err
 	}

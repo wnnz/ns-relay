@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/wnnz/ns-relay/internal/auth"
@@ -103,5 +104,21 @@ func TestValidateProxyTargetBlocksPrivateHosts(t *testing.T) {
 	}
 	if _, err := nodeimage.ValidateProxyTarget("https://cdn.nodeimage.com/i/test.png"); err != nil {
 		t.Fatalf("expected valid public image URL, got %v", err)
+	}
+}
+
+func TestDecodeJSONReturns413OnOversizedBody(t *testing.T) {
+	oversized := `{"username":"` + strings.Repeat("a", (2<<20)+128) + `","password":"password123"}`
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(oversized))
+	rec := httptest.NewRecorder()
+
+	var dst map[string]any
+	err := decodeJSON(rec, req, &dst)
+	if err == nil {
+		t.Fatal("expected oversized payload decode error")
+	}
+	writeDecodeError(rec, err, "请求体格式无效")
+	if rec.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("expected 413 Payload Too Large, got %d (%s)", rec.Code, rec.Body.String())
 	}
 }

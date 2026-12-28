@@ -24,7 +24,12 @@ func (c *Client) EditComment(ctx context.Context, postID, commentID int64, conte
 	if postID > 0 {
 		referer = fmt.Sprintf("/post-%d-1", postID)
 	}
-	res, err := c.postJSONWithReferer(ctx, "/api/content/edit-comment", referer, payload, generateCSRFToken(16))
+	res, err := c.postJSONReq(ctx, jsonPostRequest{
+		path:        "/api/content/edit-comment",
+		refererPath: referer,
+		payload:     payload,
+		csrfToken:   generateCSRFToken(16),
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -65,7 +70,12 @@ func (c *Client) ReactComment(ctx context.Context, postID, commentID int64, acti
 		"commentId": commentID,
 		"action":    "add",
 	}
-	res, err := c.postJSONWithReferer(ctx, "/api/statistics/"+act, referer, payload, generateCSRFToken(16))
+	res, err := c.postJSONReq(ctx, jsonPostRequest{
+		path:        "/api/statistics/" + act,
+		refererPath: referer,
+		payload:     payload,
+		csrfToken:   generateCSRFToken(16),
+	})
 	if err != nil {
 		return CommentReactionResult{}, err
 	}
@@ -126,7 +136,12 @@ func (c *Client) PinComment(ctx context.Context, postID, commentID int64, pin bo
 		"commentId": commentID,
 		"action":    action,
 	}
-	res, err := c.postJSONWithReferer(ctx, "/api/content/pin-comment", referer, payload, generateCSRFToken(16))
+	res, err := c.postJSONReq(ctx, jsonPostRequest{
+		path:        "/api/content/pin-comment",
+		refererPath: referer,
+		payload:     payload,
+		csrfToken:   generateCSRFToken(16),
+	})
 	if err != nil {
 		return CommentPinResult{}, err
 	}

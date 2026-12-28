@@ -10,10 +10,15 @@ import (
 
 // FetchUnreadCounts queries NodeSeek's official unread-count endpoint.
 func (c *Client) FetchUnreadCounts(ctx context.Context) (NotificationCounts, error) {
-	body, _, status, err := c.doRequest(ctx, http.MethodGet, c.baseURL+"/api/notification/unread-count", nil, map[string]string{
-		"Accept":  "application/json, text/plain, */*",
-		"Referer": c.baseURL + "/notification",
-	}, true)
+	body, _, status, err := c.doRequest(ctx, upstreamRequest{
+		method: http.MethodGet,
+		url:    c.baseURL + "/api/notification/unread-count",
+		headers: map[string]string{
+			"Accept":  "application/json, text/plain, */*",
+			"Referer": c.baseURL + "/notification",
+		},
+		requireAuth: true,
+	})
 	if err != nil {
 		return NotificationCounts{}, err
 	}
@@ -42,10 +47,15 @@ func (c *Client) FetchNotifications(ctx context.Context, kind string) (Notificat
 		kind = "reply"
 	}
 
-	body, _, status, err := c.doRequest(ctx, http.MethodGet, c.baseURL+endpoint, nil, map[string]string{
-		"Accept":  "application/json, text/plain, */*",
-		"Referer": c.baseURL + "/notification",
-	}, true)
+	body, _, status, err := c.doRequest(ctx, upstreamRequest{
+		method: http.MethodGet,
+		url:    c.baseURL + endpoint,
+		headers: map[string]string{
+			"Accept":  "application/json, text/plain, */*",
+			"Referer": c.baseURL + "/notification",
+		},
+		requireAuth: true,
+	})
 	if err != nil {
 		return NotificationResponse{}, err
 	}

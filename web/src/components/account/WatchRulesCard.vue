@@ -10,7 +10,7 @@ import GlassSelect from '@/components/ui/GlassSelect.vue'
 import { extrasApi } from '@/api/extras'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { useToastStore } from '@/stores/toast'
-import { formatRelativeTime } from '@/lib/utils'
+import { formatRelativeTime } from '@/lib/time'
 import type { WatchHit, WatchRule } from '@/types/extras'
 import { ApiRequestError } from '@/types/api'
 

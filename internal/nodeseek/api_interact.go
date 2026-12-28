@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"log"
 	"math/big"
 	"strings"
 	"time"
@@ -35,7 +36,11 @@ func generateCSRFToken(length int) string {
 // CheckIn triggers NodeSeek's official daily attendance endpoint.
 func (c *Client) CheckIn(ctx context.Context, random bool) (CheckinResult, error) {
 	path := fmt.Sprintf("/api/attendance?random=%t", random)
-	res, err := c.postJSONWithReferer(ctx, path, "/board", map[string]any{}, "")
+	res, err := c.postJSONReq(ctx, jsonPostRequest{
+		path:        path,
+		refererPath: "/board",
+		payload:     map[string]any{},
+	})
 	if err != nil {
 		return CheckinResult{}, err
 	}
@@ -82,7 +87,9 @@ func (c *Client) syncAccountCoin(ctx context.Context, current, gain int) {
 		}
 	}
 	nextMeta["updatedAt"] = time.Now().UTC().Format(time.RFC3339)
-	_ = c.vault.SaveJSON(ctx, vault.KeyNodeSeekCreds, creds, nextMeta)
+	if err := c.vault.SaveJSON(ctx, vault.KeyNodeSeekCreds, creds, nextMeta); err != nil {
+		log.Printf("sync account coin save error: %v", err)
+	}
 }
 
 // CreateComment posts a Markdown reply to an existing NodeSeek post.
@@ -97,7 +104,12 @@ func (c *Client) CreateComment(ctx context.Context, postID int64, content string
 		"mode":    "new-comment",
 	}
 	referer := fmt.Sprintf("/post-%d-1", postID)
-	res, err := c.postJSONWithReferer(ctx, "/api/content/new-comment", referer, payload, generateCSRFToken(16))
+	res, err := c.postJSONReq(ctx, jsonPostRequest{
+		path:        "/api/content/new-comment",
+		refererPath: referer,
+		payload:     payload,
+		csrfToken:   generateCSRFToken(16),
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -139,7 +151,12 @@ func (c *Client) CreateDiscussion(ctx context.Context, req NewPostRequest) (map[
 	if hidden := strings.TrimSpace(req.Hidden); hidden != "" {
 		payload["hidden"] = hidden
 	}
-	res, err := c.postJSONWithReferer(ctx, "/api/content/new-discussion", "/new-discussion", payload, generateCSRFToken(16))
+	res, err := c.postJSONReq(ctx, jsonPostRequest{
+		path:        "/api/content/new-discussion",
+		refererPath: "/new-discussion",
+		payload:     payload,
+		csrfToken:   generateCSRFToken(16),
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +193,12 @@ func (c *Client) EditDiscussion(ctx context.Context, postID int64, req EditPostR
 		"mode":    "edit-discussion",
 	}
 	referer := fmt.Sprintf("/post-%d-1", postID)
-	res, err := c.postJSONWithReferer(ctx, "/api/content/edit-discussion", referer, payload, generateCSRFToken(16))
+	res, err := c.postJSONReq(ctx, jsonPostRequest{
+		path:        "/api/content/edit-discussion",
+		refererPath: referer,
+		payload:     payload,
+		csrfToken:   generateCSRFToken(16),
+	})
 	if err != nil {
 		return nil, err
 	}

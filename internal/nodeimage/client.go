@@ -125,24 +125,15 @@ func (c *Client) Upload(ctx context.Context, filename string, data []byte) (Uplo
 		return UploadResult{}, err
 	}
 
-	var buf bytes.Buffer
-	writer := multipart.NewWriter(&buf)
-	part, err := writer.CreateFormFile("image", safeName)
+	buf, contentType, err := buildUploadMultipart(safeName, data)
 	if err != nil {
 		return UploadResult{}, err
 	}
-	if _, err := part.Write(data); err != nil {
-		return UploadResult{}, err
-	}
-	if err := writer.Close(); err != nil {
-		return UploadResult{}, err
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.apiBase+"/api/upload", &buf)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.apiBase+"/api/upload", buf)
 	if err != nil {
 		return UploadResult{}, err
 	}
-	req.Header.Set("Content-Type", writer.FormDataContentType())
+	req.Header.Set("Content-Type", contentType)
 	req.Header.Set("X-API-Key", apiKey)
 
 	resp, err := c.httpClient.Do(req)
@@ -155,7 +146,26 @@ func (c *Client) Upload(ctx context.Context, filename string, data []byte) (Uplo
 	if err != nil {
 		return UploadResult{}, err
 	}
+	return parseUploadResponse(resp.StatusCode, safeName, raw)
+}
 
+func buildUploadMultipart(safeName string, data []byte) (*bytes.Buffer, string, error) {
+	var buf bytes.Buffer
+	writer := multipart.NewWriter(&buf)
+	part, err := writer.CreateFormFile("image", safeName)
+	if err != nil {
+		return nil, "", err
+	}
+	if _, err := part.Write(data); err != nil {
+		return nil, "", err
+	}
+	if err := writer.Close(); err != nil {
+		return nil, "", err
+	}
+	return &buf, writer.FormDataContentType(), nil
+}
+
+func parseUploadResponse(statusCode int, safeName string, raw []byte) (UploadResult, error) {
 	var payload struct {
 		Success  bool   `json:"success"`
 		Message  string `json:"message"`
@@ -171,16 +181,16 @@ func (c *Client) Upload(ctx context.Context, filename string, data []byte) (Uplo
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(raw, &payload); err != nil {
-		return UploadResult{}, fmt.Errorf("NodeImage 返回非预期响应 (HTTP %d)", resp.StatusCode)
+		return UploadResult{}, fmt.Errorf("NodeImage 返回非预期响应 (HTTP %d)", statusCode)
 	}
 	direct := payload.Links.Direct
 	if direct == "" {
 		direct = payload.Data.URL
 	}
-	if resp.StatusCode >= 400 || (!payload.Success && direct == "") {
+	if statusCode >= 400 || (!payload.Success && direct == "") {
 		msg := payload.Message
 		if msg == "" {
-			msg = fmt.Sprintf("NodeImage 上传失败 (HTTP %d)", resp.StatusCode)
+			msg = fmt.Sprintf("NodeImage 上传失败 (HTTP %d)", statusCode)
 		}
 		return UploadResult{}, errors.New(msg)
 	}

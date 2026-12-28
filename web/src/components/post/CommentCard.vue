@@ -5,7 +5,7 @@ import Badge from '@/components/ui/Badge.vue'
 import AvatarImg from '@/components/ui/AvatarImg.vue'
 import MarkdownBody from './MarkdownBody.vue'
 import CommentActionBar from './CommentActionBar.vue'
-import { formatRelativeTime } from '@/lib/utils'
+import { formatRelativeTime } from '@/lib/time'
 import { isWorkspaceSkin } from '@/lib/skins'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { CommentBusyAction } from '@/composables/useCommentActions'
@@ -41,12 +41,15 @@ function copyPlainText() {
   el.innerHTML = props.comment.contentHtml
   const text = (el.textContent || '').trim()
   if (!text) return
-  void navigator.clipboard?.writeText(text).then(() => {
-    copied.value = true
-    window.setTimeout(() => {
-      copied.value = false
-    }, 1400)
-  })
+  void navigator.clipboard
+    ?.writeText(text)
+    .then(() => {
+      copied.value = true
+      window.setTimeout(() => {
+        copied.value = false
+      }, 1400)
+    })
+    .catch(() => {})
 }
 </script>
 
@@ -55,7 +58,7 @@ function copyPlainText() {
   <article
     v-if="isWorkspaceSkin(prefs.skin) && comment.isOp"
     :id="`floor-${comment.floor}`"
-    class="scroll-mt-16 flex flex-col items-end space-y-1 transition-all duration-300"
+    class="scroll-mt-16 flex flex-col items-end space-y-1 transition-[background-color,box-shadow,border-color] duration-300"
     :class="highlighted ? 'rounded-xl ring-2 ring-primary/65 bg-primary/8 px-3 py-2 -mx-3' : ''"
   >
     <div
@@ -98,7 +101,7 @@ function copyPlainText() {
   <article
     v-else-if="isWorkspaceSkin(prefs.skin)"
     :id="`floor-${comment.floor}`"
-    class="scroll-mt-16 space-y-1.5 transition-all duration-300"
+    class="scroll-mt-16 space-y-1.5 transition-[background-color,box-shadow,border-color] duration-300"
     :class="highlighted ? 'rounded-xl ring-2 ring-primary/65 bg-primary/8 px-3 py-2 -mx-3' : ''"
   >
     <header class="flex items-center justify-between gap-2 text-[12px] text-muted-foreground">

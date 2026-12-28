@@ -17,6 +17,9 @@ func (s *Store) ListWatchRules(context.Context) ([]storage.WatchRule, error) {
 		out = append(out, r)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID > out[j].ID })
+	if len(out) > 200 {
+		out = out[:200]
+	}
 	return out, nil
 }
 
@@ -25,7 +28,9 @@ func (s *Store) CreateWatchRule(_ context.Context, rule storage.WatchRule) (stor
 	defer s.mu.Unlock()
 	rule.ID = s.nextID
 	s.nextID++
-	rule.CreatedAt = time.Now()
+	now := time.Now()
+	rule.CreatedAt = now
+	rule.UpdatedAt = now
 	s.watchRules[rule.ID] = rule
 	return rule, nil
 }
@@ -38,6 +43,7 @@ func (s *Store) UpdateWatchRule(_ context.Context, rule storage.WatchRule) (stor
 		return storage.WatchRule{}, storage.ErrNotFound
 	}
 	rule.CreatedAt = old.CreatedAt
+	rule.UpdatedAt = time.Now()
 	s.watchRules[rule.ID] = rule
 	return rule, nil
 }
@@ -101,14 +107,20 @@ func (s *Store) ListMuteRules(context.Context) ([]storage.MuteRule, error) {
 		out = append(out, m)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID > out[j].ID })
+	if len(out) > 200 {
+		out = out[:200]
+	}
 	return out, nil
 }
 
 func (s *Store) CreateMuteRule(_ context.Context, kind, pattern string) (storage.MuteRule, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, existing := range s.muteRules {
+	now := time.Now()
+	for id, existing := range s.muteRules {
 		if existing.Kind == kind && existing.Pattern == pattern {
+			existing.UpdatedAt = now
+			s.muteRules[id] = existing
 			return existing, nil
 		}
 	}
@@ -116,7 +128,8 @@ func (s *Store) CreateMuteRule(_ context.Context, kind, pattern string) (storage
 		ID:        s.nextID,
 		Kind:      kind,
 		Pattern:   pattern,
-		CreatedAt: time.Now(),
+		CreatedAt: now,
+		UpdatedAt: now,
 	}
 	s.nextID++
 	s.muteRules[m.ID] = m

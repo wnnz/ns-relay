@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -23,9 +24,13 @@ func (c *Client) FetchUserProfile(ctx context.Context, uid int64) (UserProfile, 
 	cacheKey := fmt.Sprintf("user:%d", uid)
 	v, err := c.cache.Do(cacheKey, 60*time.Second, func() (any, error) {
 		target := fmt.Sprintf("%s/api/account/getInfo/%d?readme=1", c.baseURL, uid)
-		body, _, status, err := c.doRequest(ctx, http.MethodGet, target, nil, map[string]string{
-			"Accept": "application/json, text/plain, */*",
-		}, false)
+		body, _, status, err := c.doRequest(ctx, upstreamRequest{
+			method: http.MethodGet,
+			url:    target,
+			headers: map[string]string{
+				"Accept": "application/json, text/plain, */*",
+			},
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -124,7 +129,9 @@ func (c *Client) ImportAndVerifyCredentials(ctx context.Context, rawInput, userA
 	meta["coin"] = info.Coin
 	meta["statusNote"] = info.StatusNote
 	if c.vault != nil {
-		_ = c.vault.SaveJSON(ctx, vault.KeyNodeSeekCreds, creds, meta)
+		if saveErr := c.vault.SaveJSON(ctx, vault.KeyNodeSeekCreds, creds, meta); saveErr != nil {
+			log.Printf("save probed credential meta error: %v", saveErr)
+		}
 	}
 	return info, nil
 }
@@ -158,16 +165,23 @@ func (c *Client) CheckSessionHealth(ctx context.Context) (AccountInfo, bool, err
 	}
 	meta["updatedAt"] = time.Now().UTC().Format(time.RFC3339)
 	if c.vault != nil {
-		_ = c.vault.SaveJSON(ctx, vault.KeyNodeSeekCreds, creds, meta)
+		if saveErr := c.vault.SaveJSON(ctx, vault.KeyNodeSeekCreds, creds, meta); saveErr != nil {
+			log.Printf("save probed credential meta error: %v", saveErr)
+		}
 	}
 	info, err := c.AccountStatus(ctx)
 	return info, expired, err
 }
 
 func (c *Client) probeSignedInUser(ctx context.Context) (UserProfile, string) {
-	body, _, status, err := c.doRequest(ctx, http.MethodGet, c.baseURL+"/", nil, map[string]string{
-		"Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
-	}, true)
+	body, _, status, err := c.doRequest(ctx, upstreamRequest{
+		method: http.MethodGet,
+		url:    c.baseURL + "/",
+		headers: map[string]string{
+			"Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+		},
+		requireAuth: true,
+	})
 	if err != nil {
 		if ue, ok := AsUpstreamError(err); ok {
 			return UserProfile{}, "凭证已加密保存（" + ue.Message + "）"

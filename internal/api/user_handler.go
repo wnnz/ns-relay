@@ -1,6 +1,7 @@
 package api
 
 import (
+	"log"
 	"net/http"
 	"strconv"
 
@@ -101,7 +102,9 @@ func (h *userHandler) deleteBookmark(w http.ResponseWriter, r *http.Request) {
 		writeUpstreamError(w, err)
 		return
 	}
-	_ = h.lib.DeleteBookmark(r.Context(), id)
+	if err := h.lib.DeleteBookmark(r.Context(), id); err != nil {
+		log.Printf("[api] delete local bookmark mirror failed (post=%d): %v", id, err)
+	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 

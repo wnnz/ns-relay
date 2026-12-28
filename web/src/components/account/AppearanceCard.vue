@@ -57,7 +57,7 @@ function commitHexInput() {
           :key="s.id"
           type="button"
           :disabled="s.id !== 'default' && !prefs.canUseDisguiseSkin"
-          class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all"
+          class="flex items-center gap-3 rounded-xl border p-3 text-left transition-[color,background-color,border-color,box-shadow] duration-150"
           :class="
             s.id !== 'default' && !prefs.canUseDisguiseSkin
               ? 'glass-pill opacity-50 cursor-not-allowed text-muted-foreground'
@@ -140,7 +140,7 @@ function commitHexInput() {
           type="button"
           :title="`${preset.name} (${preset.hex})`"
           :aria-label="`选择主题色 ${preset.name}`"
-          class="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-all cursor-pointer"
+          class="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer"
           :class="
             prefs.accentColor === preset.hex
               ? 'border-primary bg-primary/12 text-foreground shadow-xs'

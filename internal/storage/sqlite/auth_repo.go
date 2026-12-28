@@ -17,14 +17,14 @@ func (s *Store) CountAdmins(ctx context.Context) (int, error) {
 
 func (s *Store) CreateAdmin(ctx context.Context, username, passwordHash string) (storage.AdminUser, error) {
 	var u storage.AdminUser
-	var createdRaw string
+	var createdRaw, updatedRaw string
 	now := formatTime(time.Now())
 	err := s.db.QueryRowContext(ctx, `
-		INSERT INTO admin_users (username, password_hash, created_at)
-		SELECT ?, ?, ?
+		INSERT INTO admin_users (username, password_hash, created_at, updated_at)
+		SELECT ?, ?, ?, ?
 		WHERE NOT EXISTS (SELECT 1 FROM admin_users)
-		RETURNING id, username, password_hash, created_at
-	`, username, passwordHash, now).Scan(&u.ID, &u.Username, &u.PasswordHash, &createdRaw)
+		RETURNING id, username, password_hash, created_at, updated_at
+	`, username, passwordHash, now, now).Scan(&u.ID, &u.Username, &u.PasswordHash, &createdRaw, &updatedRaw)
 	if errors.Is(err, sql.ErrNoRows) {
 		return u, storage.ErrConflict
 	}
@@ -32,17 +32,18 @@ func (s *Store) CreateAdmin(ctx context.Context, username, passwordHash string) 
 		return u, err
 	}
 	u.CreatedAt = parseTime(createdRaw)
+	u.UpdatedAt = parseTime(updatedRaw)
 	return u, nil
 }
 
 func (s *Store) GetAdminByUsername(ctx context.Context, username string) (storage.AdminUser, error) {
 	var u storage.AdminUser
-	var createdRaw string
+	var createdRaw, updatedRaw string
 	err := s.db.QueryRowContext(ctx, `
-		SELECT id, username, password_hash, created_at
+		SELECT id, username, password_hash, created_at, updated_at
 		FROM admin_users
 		WHERE username = ?
-	`, username).Scan(&u.ID, &u.Username, &u.PasswordHash, &createdRaw)
+	`, username).Scan(&u.ID, &u.Username, &u.PasswordHash, &createdRaw, &updatedRaw)
 	if errors.Is(err, sql.ErrNoRows) {
 		return u, storage.ErrNotFound
 	}
@@ -50,17 +51,18 @@ func (s *Store) GetAdminByUsername(ctx context.Context, username string) (storag
 		return u, err
 	}
 	u.CreatedAt = parseTime(createdRaw)
+	u.UpdatedAt = parseTime(updatedRaw)
 	return u, nil
 }
 
 func (s *Store) GetAdminByID(ctx context.Context, id int64) (storage.AdminUser, error) {
 	var u storage.AdminUser
-	var createdRaw string
+	var createdRaw, updatedRaw string
 	err := s.db.QueryRowContext(ctx, `
-		SELECT id, username, password_hash, created_at
+		SELECT id, username, password_hash, created_at, updated_at
 		FROM admin_users
 		WHERE id = ?
-	`, id).Scan(&u.ID, &u.Username, &u.PasswordHash, &createdRaw)
+	`, id).Scan(&u.ID, &u.Username, &u.PasswordHash, &createdRaw, &updatedRaw)
 	if errors.Is(err, sql.ErrNoRows) {
 		return u, storage.ErrNotFound
 	}
@@ -68,11 +70,13 @@ func (s *Store) GetAdminByID(ctx context.Context, id int64) (storage.AdminUser, 
 		return u, err
 	}
 	u.CreatedAt = parseTime(createdRaw)
+	u.UpdatedAt = parseTime(updatedRaw)
 	return u, nil
 }
 
 func (s *Store) UpdateAdminPassword(ctx context.Context, id int64, passwordHash string) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE admin_users SET password_hash = ? WHERE id = ?`, passwordHash, id)
+	now := formatTime(time.Now())
+	res, err := s.db.ExecContext(ctx, `UPDATE admin_users SET password_hash = ?, updated_at = ? WHERE id = ?`, passwordHash, now, id)
 	if err != nil {
 		return err
 	}

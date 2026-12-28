@@ -158,3 +158,49 @@ func TestSQLiteStoreFullLifecycleAndPersistence(t *testing.T) {
 		t.Fatalf("expected persisted webpush sub after reopen, got %+v err=%v", subs, err)
 	}
 }
+
+func TestSQLiteWatchHitKeysetPruningAndAuditTimestamps(t *testing.T) {
+	ctx := context.Background()
+	store, err := Open(ctx, ":memory:")
+	if err != nil {
+		t.Fatalf("Open memory sqlite: %v", err)
+	}
+	defer store.Close()
+
+	admin, err := store.CreateAdmin(ctx, "root", "hash-a")
+	if err != nil || admin.UpdatedAt.IsZero() {
+		t.Fatalf("expected admin UpdatedAt populated, got %+v err=%v", admin, err)
+	}
+
+	rule, err := store.CreateWatchRule(ctx, storage.WatchRule{
+		Name:     "prune-test",
+		Category: "trade",
+		Keywords: "vps",
+		Enabled:  true,
+	})
+	if err != nil || rule.UpdatedAt.IsZero() {
+		t.Fatalf("expected rule UpdatedAt populated, got %+v err=%v", rule, err)
+	}
+
+	for i := 1; i <= 205; i++ {
+		inserted, err := store.RecordWatchHit(ctx, storage.WatchHit{
+			RuleID: rule.ID,
+			PostID: int64(i),
+			Title:  "post",
+		})
+		if err != nil || !inserted {
+			t.Fatalf("RecordWatchHit %d failed: inserted=%v err=%v", i, inserted, err)
+		}
+	}
+
+	hits, err := store.ListWatchHits(ctx, 250)
+	if err != nil {
+		t.Fatalf("ListWatchHits: %v", err)
+	}
+	if len(hits) != 200 {
+		t.Fatalf("expected watch_hits pruned to 200 rows, got %d", len(hits))
+	}
+	if hits[0].PostID != 205 || hits[len(hits)-1].PostID != 6 {
+		t.Fatalf("expected newest PostID 205..6, got first=%d last=%d", hits[0].PostID, hits[len(hits)-1].PostID)
+	}
+}

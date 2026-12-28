@@ -21,8 +21,8 @@ func (h *webPushHandler) status(w http.ResponseWriter, r *http.Request) {
 
 func (h *webPushHandler) subscribe(w http.ResponseWriter, r *http.Request) {
 	var body webpush.SubscribeInput
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "订阅请求格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "订阅请求格式无效")
 		return
 	}
 	st, err := h.svc.Subscribe(r.Context(), body, r.UserAgent())
@@ -37,8 +37,8 @@ func (h *webPushHandler) unsubscribe(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Endpoint string `json:"endpoint"`
 	}
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "取消订阅请求格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "取消订阅请求格式无效")
 		return
 	}
 	st, err := h.svc.Unsubscribe(r.Context(), body.Endpoint)

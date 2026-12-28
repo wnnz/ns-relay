@@ -64,11 +64,13 @@ func (s *Store) CreateAdmin(_ context.Context, username, passwordHash string) (s
 	if len(s.admins) > 0 {
 		return storage.AdminUser{}, storage.ErrConflict
 	}
+	now := time.Now()
 	u := storage.AdminUser{
 		ID:           s.nextID,
 		Username:     username,
 		PasswordHash: passwordHash,
-		CreatedAt:    time.Now(),
+		CreatedAt:    now,
+		UpdatedAt:    now,
 	}
 	s.nextID++
 	s.admins[u.ID] = u
@@ -104,6 +106,7 @@ func (s *Store) UpdateAdminPassword(_ context.Context, id int64, passwordHash st
 		return storage.ErrNotFound
 	}
 	u.PasswordHash = passwordHash
+	u.UpdatedAt = time.Now()
 	s.admins[id] = u
 	return nil
 }
@@ -203,7 +206,9 @@ func (s *Store) DeleteSecret(_ context.Context, key string) error {
 func (s *Store) UpsertBookmark(_ context.Context, item storage.Bookmark) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	item.CreatedAt = time.Now()
+	now := time.Now()
+	item.CreatedAt = now
+	item.UpdatedAt = now
 	s.bookmarks[item.PostID] = item
 	return nil
 }

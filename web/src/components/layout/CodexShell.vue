@@ -139,7 +139,7 @@ watch(
             <button
               v-if="route.name === 'post'"
               type="button"
-              class="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-border bg-secondary/80 px-3 text-[12.5px] font-medium text-foreground hover:bg-secondary active:scale-[0.98] transition-all cursor-pointer select-none -ml-1"
+              class="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-border bg-secondary/80 px-3 text-[12.5px] font-medium text-foreground hover:bg-secondary active:scale-[0.98] transition-[background-color,transform] duration-150 cursor-pointer select-none -ml-1"
               title="返回列表 (Esc)"
               @click="goBackFromPost"
             >

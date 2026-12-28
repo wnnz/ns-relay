@@ -57,6 +57,18 @@ html {
   }
 }
 
+@media (max-width: 767px), (pointer: coarse) {
+  .touch-target::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 body {
   min-height: 100%;
   background-color: var(--canvas);

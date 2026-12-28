@@ -122,7 +122,7 @@ function selectCategory(slug: string) {
           v-for="cat in ns.categories"
           :key="cat.slug"
           type="button"
-          class="flex h-9 items-center justify-center rounded-xl border px-3 text-[13px] font-medium transition-all cursor-pointer truncate"
+          class="flex h-9 items-center justify-center rounded-xl border px-3 text-[13px] font-medium transition-[color,background-color,border-color,box-shadow] duration-150 cursor-pointer truncate"
           :class="
             activeCategory === cat.slug
               ? 'bg-primary text-primary-foreground border-transparent shadow-sm shadow-sky-500/20'

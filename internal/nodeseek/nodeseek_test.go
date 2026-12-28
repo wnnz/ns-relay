@@ -711,7 +711,12 @@ func TestSearchRetries429AndSkipsCachingFallback(t *testing.T) {
 	if err != nil || len(deg.Items) != 2 {
 		t.Fatalf("expected cached full result before force, got len=%d err=%v", len(deg.Items), err)
 	}
-	degForced, err := client.SearchWithForce(context.Background(), "cstserver", "review", 1, true)
+	degForced, err := client.SearchWithOptions(context.Background(), SearchQuery{
+		Query:    "cstserver",
+		Category: "review",
+		Page:     1,
+		Force:    true,
+	})
 	if err != nil {
 		t.Fatalf("SearchWithForce degraded error: %v", err)
 	}
@@ -790,7 +795,12 @@ func TestFetchFeedWithForceBypassesCache(t *testing.T) {
 		t.Fatalf("cached FetchFeed expected ID 1, got %+v err=%v", r2, err)
 	}
 	// Forced refresh bypasses TTL cache and immediately returns post #2
-	r3, err := client.FetchFeedWithForce(context.Background(), "all", 1, "web", true)
+	r3, err := client.FetchFeedWithOptions(context.Background(), FeedQuery{
+		Category: "all",
+		Page:     1,
+		Source:   "web",
+		Force:    true,
+	})
 	if err != nil || len(r3.Items) != 1 || r3.Items[0].ID != 2 {
 		t.Fatalf("FetchFeedWithForce expected ID 2, got %+v err=%v", r3, err)
 	}

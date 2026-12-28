@@ -11,7 +11,7 @@ import {
 import { ChevronDown, Folder, ListFilter, Loader2, Lock, MessageSquare, Search, X } from 'lucide-vue-next'
 import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import { useSearchOverlay } from '@/composables/useSearchOverlay'
-import { formatRelativeTime } from '@/lib/utils'
+import { formatRelativeTime } from '@/lib/time'
 
 const {
   ns,

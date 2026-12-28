@@ -63,7 +63,9 @@ func (s *Service) SetVault(v *vault.Service) {
 func (s *Service) GetOptions(ctx context.Context) Options {
 	var opts Options
 	if s.vault != nil {
-		_, _, _ = s.vault.LoadJSON(ctx, vault.KeyWatchConfig, &opts)
+		if _, _, err := s.vault.LoadJSON(ctx, vault.KeyWatchConfig, &opts); err != nil {
+			log.Printf("load watch options error: %v", err)
+		}
 	}
 	return opts
 }
@@ -83,22 +85,22 @@ func (s *Service) SaveOptions(ctx context.Context, opts Options) (Options, error
 
 // Start runs the periodic pure-RSS keyword watcher (every 60s) and daily Cookie health probe.
 func (s *Service) Start(ctx context.Context) {
+	initial := time.NewTimer(3 * time.Second)
+	defer initial.Stop()
+	select {
+	case <-ctx.Done():
+		return
+	case <-initial.C:
+		s.maybeCheckCookieHealth(ctx)
+		if _, err := s.ScanOnce(ctx); err != nil {
+			log.Printf("initial watch scan error: %v", err)
+		}
+	}
+
 	watchTicker := time.NewTicker(60 * time.Second)
 	healthTicker := time.NewTicker(30 * time.Minute)
 	defer watchTicker.Stop()
 	defer healthTicker.Stop()
-
-	go func() {
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(3 * time.Second):
-			s.maybeCheckCookieHealth(ctx)
-			if _, err := s.ScanOnce(ctx); err != nil {
-				log.Printf("initial watch scan error: %v", err)
-			}
-		}
-	}()
 
 	for {
 		select {
@@ -170,7 +172,9 @@ func (s *Service) ScanOnce(ctx context.Context) (ScanSummary, error) {
 				log.Printf("watch notify error (rule=%d post=%d): %v", rule.ID, post.ID, err)
 			} else {
 				summary.Notified++
-				_ = s.repo.MarkWatchHitNotified(ctx, rule.ID, post.ID)
+				if markErr := s.repo.MarkWatchHitNotified(ctx, rule.ID, post.ID); markErr != nil {
+					log.Printf("mark watch hit notified error (rule=%d post=%d): %v", rule.ID, post.ID, markErr)
+				}
 			}
 		}
 	}
@@ -228,7 +232,9 @@ func (s *Service) sendExpiryAlertOncePerDay(ctx context.Context, note string) {
 		note = "检测到 NodeSeek 会话凭证已失效，请前往设置页更新 Cookie / cURL"
 	}
 	link := s.notify.PublicBaseURL(ctx) + "/settings"
-	_ = s.notify.Send(ctx, notify.EventCookieExpiry, "NSRelay 会话过期提醒", note, link)
+	if err := s.notify.Send(ctx, notify.EventCookieExpiry, "NSRelay 会话过期提醒", note, link); err != nil {
+		log.Printf("cookie expiry alert send error: %v", err)
+	}
 }
 
 func (s *Service) collectCandidatePosts(ctx context.Context, active []storage.WatchRule) ([]nodeseek.PostSummary, error) {

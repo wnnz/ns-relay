@@ -55,7 +55,7 @@ async function submit() {
       <ThemeToggle />
     </div>
 
-    <div class="glass-overlay w-full max-w-md rounded-2xl p-6 sm:p-7 space-y-5">
+    <div class="glass-overlay w-full max-w-md rounded-2xl p-6 space-y-5">
       <div class="space-y-2 text-center">
         <div class="flex justify-center">
           <BrandMark size="lg" />
@@ -66,7 +66,7 @@ async function submit() {
         </p>
       </div>
 
-      <form class="space-y-3.5" @submit.prevent="submit">
+      <form class="space-y-4" @submit.prevent="submit">
         <div class="space-y-1.5">
           <label class="text-xs font-medium">管理员用户名</label>
           <Input v-model="username" autocomplete="username" placeholder="至少 3 位字符" />

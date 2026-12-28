@@ -18,6 +18,7 @@ type AdminUser struct {
 	Username     string
 	PasswordHash string
 	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 // GateSession represents an authenticated NSRelay browser session.
@@ -45,6 +46,7 @@ type Bookmark struct {
 	Author    string    `json:"author"`
 	Summary   string    `json:"summary"`
 	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt,omitempty"`
 }
 
 // ReadHistoryItem records the user's recent reading progress for a post.
@@ -91,6 +93,7 @@ type WatchRule struct {
 	ExcludeKeywords string    `json:"excludeKeywords"`
 	Enabled         bool      `json:"enabled"`
 	CreatedAt       time.Time `json:"createdAt"`
+	UpdatedAt       time.Time `json:"updatedAt,omitempty"`
 }
 
 // WatchHit records a post matched by a WatchRule.
@@ -112,6 +115,7 @@ type MuteRule struct {
 	Kind      string    `json:"kind"`
 	Pattern   string    `json:"pattern"`
 	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt,omitempty"`
 }
 
 // WebPushSubscription stores one browser PushManager subscription.

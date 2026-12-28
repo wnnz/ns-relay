@@ -21,8 +21,8 @@ func (s *Store) CreateAdmin(ctx context.Context, username, passwordHash string) 
 		INSERT INTO admin_users (username, password_hash)
 		SELECT $1, $2
 		WHERE NOT EXISTS (SELECT 1 FROM admin_users)
-		RETURNING id, username, password_hash, created_at
-	`, username, passwordHash).Scan(&u.ID, &u.Username, &u.PasswordHash, &u.CreatedAt)
+		RETURNING id, username, password_hash, created_at, updated_at
+	`, username, passwordHash).Scan(&u.ID, &u.Username, &u.PasswordHash, &u.CreatedAt, &u.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return u, storage.ErrConflict
 	}
@@ -32,10 +32,10 @@ func (s *Store) CreateAdmin(ctx context.Context, username, passwordHash string) 
 func (s *Store) GetAdminByUsername(ctx context.Context, username string) (storage.AdminUser, error) {
 	var u storage.AdminUser
 	err := s.pool.QueryRow(ctx, `
-		SELECT id, username, password_hash, created_at
+		SELECT id, username, password_hash, created_at, updated_at
 		FROM admin_users
 		WHERE username = $1
-	`, username).Scan(&u.ID, &u.Username, &u.PasswordHash, &u.CreatedAt)
+	`, username).Scan(&u.ID, &u.Username, &u.PasswordHash, &u.CreatedAt, &u.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return u, storage.ErrNotFound
 	}
@@ -45,10 +45,10 @@ func (s *Store) GetAdminByUsername(ctx context.Context, username string) (storag
 func (s *Store) GetAdminByID(ctx context.Context, id int64) (storage.AdminUser, error) {
 	var u storage.AdminUser
 	err := s.pool.QueryRow(ctx, `
-		SELECT id, username, password_hash, created_at
+		SELECT id, username, password_hash, created_at, updated_at
 		FROM admin_users
 		WHERE id = $1
-	`, id).Scan(&u.ID, &u.Username, &u.PasswordHash, &u.CreatedAt)
+	`, id).Scan(&u.ID, &u.Username, &u.PasswordHash, &u.CreatedAt, &u.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return u, storage.ErrNotFound
 	}
@@ -56,7 +56,7 @@ func (s *Store) GetAdminByID(ctx context.Context, id int64) (storage.AdminUser, 
 }
 
 func (s *Store) UpdateAdminPassword(ctx context.Context, id int64, passwordHash string) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE admin_users SET password_hash = $1 WHERE id = $2`, passwordHash, id)
+	tag, err := s.pool.Exec(ctx, `UPDATE admin_users SET password_hash = $1, updated_at = NOW() WHERE id = $2`, passwordHash, id)
 	if err != nil {
 		return err
 	}

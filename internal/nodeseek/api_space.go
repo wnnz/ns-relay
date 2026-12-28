@@ -22,10 +22,14 @@ func (c *Client) FetchUserDiscussions(ctx context.Context, uid int64, page int) 
 	cacheKey := fmt.Sprintf("user:posts:%d:%d", uid, page)
 	v, err := c.cache.Do(cacheKey, 25*time.Second, func() (any, error) {
 		target := fmt.Sprintf("%s/api/content/list-discussions?uid=%d&page=%d", c.baseURL, uid, page)
-		body, _, status, err := c.doRequest(ctx, http.MethodGet, target, nil, map[string]string{
-			"Accept":  "application/json, text/plain, */*",
-			"Referer": fmt.Sprintf("%s/space/%d#discussions", c.baseURL, uid),
-		}, false)
+		body, _, status, err := c.doRequest(ctx, upstreamRequest{
+			method: http.MethodGet,
+			url:    target,
+			headers: map[string]string{
+				"Accept":  "application/json, text/plain, */*",
+				"Referer": fmt.Sprintf("%s/space/%d#discussions", c.baseURL, uid),
+			},
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -68,10 +72,14 @@ func (c *Client) FetchUserComments(ctx context.Context, uid int64, page int) (Us
 	cacheKey := fmt.Sprintf("user:comments:%d:%d", uid, page)
 	v, err := c.cache.Do(cacheKey, 25*time.Second, func() (any, error) {
 		target := fmt.Sprintf("%s/api/content/list-comments?uid=%d&page=%d", c.baseURL, uid, page)
-		body, _, status, err := c.doRequest(ctx, http.MethodGet, target, nil, map[string]string{
-			"Accept":  "application/json, text/plain, */*",
-			"Referer": fmt.Sprintf("%s/space/%d#comments", c.baseURL, uid),
-		}, false)
+		body, _, status, err := c.doRequest(ctx, upstreamRequest{
+			method: http.MethodGet,
+			url:    target,
+			headers: map[string]string{
+				"Accept":  "application/json, text/plain, */*",
+				"Referer": fmt.Sprintf("%s/space/%d#comments", c.baseURL, uid),
+			},
+		})
 		if err != nil {
 			return nil, err
 		}

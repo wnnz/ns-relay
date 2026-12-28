@@ -36,5 +36,8 @@ func (s *Store) ListWebPushSubs(context.Context) ([]storage.WebPushSubscription,
 	for _, sub := range s.webPushSubs {
 		out = append(out, sub)
 	}
+	if len(out) > 100 {
+		out = out[:100]
+	}
 	return out, nil
 }

@@ -25,8 +25,8 @@ func (h *pushHandler) getConfig(w http.ResponseWriter, r *http.Request) {
 func (h *pushHandler) updateConfig(w http.ResponseWriter, r *http.Request) {
 	h.svc.ObserveBaseURL(r.Context(), detectRequestOrigin(r))
 	var body notify.UpdateInput
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	view, err := h.svc.Update(r.Context(), body)

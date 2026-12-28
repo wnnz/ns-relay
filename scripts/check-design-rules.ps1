@@ -52,6 +52,14 @@ foreach ($root in $roots) {
             if ($text -cmatch 'rgba\(' -or $text -cmatch '\bbackdrop-blur-') {
                 Add-Violation $rel $ln 'NO_RAW_GLASS_STYLE' '禁止硬编码 rgba() 或 backdrop-blur-*，请使用 glass.css 语义类'
             }
+
+            if ($text -cmatch '\btransition-all\b') {
+                Add-Violation $rel $ln 'NO_TRANSITION_ALL' '禁止使用 transition-all，请精确声明过渡属性（如 transition-colors）'
+            }
+
+            if (($rel -like 'web/src/views/*') -and ($text -cmatch '<(button|input)\b')) {
+                Add-Violation $rel $ln 'NO_RAW_CONTROL_IN_VIEWS' '视图层禁止裸写 <button>/<input>，请复用 UI 原语或拆入 components/<domain>/'
+            }
         }
     }
 }

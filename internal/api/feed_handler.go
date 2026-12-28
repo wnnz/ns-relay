@@ -25,7 +25,12 @@ func (h *feedHandler) feed(w http.ResponseWriter, r *http.Request) {
 		page = 1
 	}
 
-	result, err := h.ns.FetchFeedWithForce(r.Context(), cat, page, source, force)
+	result, err := h.ns.FetchFeedWithOptions(r.Context(), nodeseek.FeedQuery{
+		Category: cat,
+		Page:     page,
+		Source:   source,
+		Force:    force,
+	})
 	if err != nil {
 		writeUpstreamError(w, err)
 		return
@@ -42,7 +47,12 @@ func (h *feedHandler) search(w http.ResponseWriter, r *http.Request) {
 	if page < 1 {
 		page = 1
 	}
-	result, err := h.ns.SearchWithForce(r.Context(), keyword, category, page, force)
+	result, err := h.ns.SearchWithOptions(r.Context(), nodeseek.SearchQuery{
+		Query:    keyword,
+		Category: category,
+		Page:     page,
+		Force:    force,
+	})
 	if err != nil {
 		writeUpstreamError(w, err)
 		return

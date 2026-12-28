@@ -18,7 +18,7 @@ import AntigravitySearchDialog from './AntigravitySearchDialog.vue'
 import { useSearchOverlay } from '@/composables/useSearchOverlay'
 import { isWorkspaceSkin } from '@/lib/skins'
 import { usePreferencesStore } from '@/stores/preferences'
-import { formatRelativeTime } from '@/lib/utils'
+import { formatRelativeTime } from '@/lib/time'
 
 const prefs = usePreferencesStore()
 const {
@@ -96,7 +96,7 @@ const {
               type="button"
               role="tab"
               :aria-selected="category === tag.slug"
-              class="rounded-md px-2.5 py-1 text-xs font-medium transition-all cursor-pointer"
+              class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer"
               :class="
                 category === tag.slug
                   ? 'bg-primary text-primary-foreground shadow-xs'

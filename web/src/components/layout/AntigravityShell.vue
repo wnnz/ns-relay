@@ -59,7 +59,7 @@ watch(
     <header class="hidden lg:flex h-[46px] sticky top-0 z-30 shrink-0 items-center justify-between bg-canvas px-3 select-none">
       <div class="flex items-center gap-1 min-w-0">
         <div
-          class="flex items-center gap-1.5 shrink-0 transition-all duration-200"
+          class="flex items-center gap-1.5 shrink-0 transition-[color,opacity,transform] duration-200"
           :class="sidebarOpen ? 'w-[258px]' : 'w-auto pr-2'"
         >
           <RouterLink

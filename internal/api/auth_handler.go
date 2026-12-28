@@ -2,6 +2,7 @@ package api
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"time"
 
@@ -36,8 +37,8 @@ func (h *authHandler) setup(w http.ResponseWriter, r *http.Request) {
 		Username string `json:"username"`
 		Password string `json:"password"`
 	}
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	token, user, err := h.svc.Setup(r.Context(), body.Username, body.Password, r.UserAgent())
@@ -65,8 +66,8 @@ func (h *authHandler) login(w http.ResponseWriter, r *http.Request) {
 		Username string `json:"username"`
 		Password string `json:"password"`
 	}
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	token, user, err := h.svc.Login(r.Context(), body.Username, body.Password, r.UserAgent())
@@ -84,7 +85,9 @@ func (h *authHandler) login(w http.ResponseWriter, r *http.Request) {
 
 func (h *authHandler) logout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(auth.SessionCookieName); err == nil && c.Value != "" {
-		_ = h.svc.Logout(r.Context(), c.Value)
+		if err := h.svc.Logout(r.Context(), c.Value); err != nil {
+			log.Printf("[api] logout session cleanup failed: %v", err)
+		}
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     auth.SessionCookieName,
@@ -108,8 +111,8 @@ func (h *authHandler) changePassword(w http.ResponseWriter, r *http.Request) {
 		CurrentPassword string `json:"currentPassword"`
 		NewPassword     string `json:"newPassword"`
 	}
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	currentToken := ""

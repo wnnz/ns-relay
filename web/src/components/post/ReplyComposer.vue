@@ -175,7 +175,7 @@ async function submit() {
 
     <div
       v-if="!previewMode"
-      class="rounded-xl transition-all"
+      class="rounded-xl transition-shadow"
       :class="isDragging ? 'ring-2 ring-sky-500 bg-sky-500/5' : ''"
     >
       <Textarea

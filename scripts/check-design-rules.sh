@@ -43,6 +43,16 @@ while IFS= read -r -d '' file; do
       echo "[NO_RAW_GLASS_STYLE] ${rel}:${ln} -> 禁止硬编码 rgba() 或 backdrop-blur-*，请使用 glass.css 语义类"
       violations=$((violations + 1))
     fi
+
+    if grep -qE '(^|[^a-zA-Z0-9_-])transition-all([^a-zA-Z0-9_-]|$)' <<<"$line"; then
+      echo "[NO_TRANSITION_ALL] ${rel}:${ln} -> 禁止使用 transition-all，请精确声明过渡属性（如 transition-colors）"
+      violations=$((violations + 1))
+    fi
+
+    if [[ "$rel" == web/src/views/* ]] && grep -qE '<(button|input)([[:space:]>]|$)' <<<"$line"; then
+      echo "[NO_RAW_CONTROL_IN_VIEWS] ${rel}:${ln} -> 视图层禁止裸写 <button>/<input>，请复用 UI 原语或拆入 components/<domain>/"
+      violations=$((violations + 1))
+    fi
   done <"$file"
 done < <(find web/src/views web/src/components -type f \( -name '*.vue' -o -name '*.ts' \) -print0 2>/dev/null)
 

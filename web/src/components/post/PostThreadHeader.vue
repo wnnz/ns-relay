@@ -3,7 +3,7 @@ import { Bookmark, Drumstick, Loader2, Lock, ThumbsDown, ThumbsUp } from 'lucide
 import AvatarImg from '@/components/ui/AvatarImg.vue'
 import Badge from '@/components/ui/Badge.vue'
 import MarkdownBody from './MarkdownBody.vue'
-import { formatRelativeTime } from '@/lib/utils'
+import { formatRelativeTime } from '@/lib/time'
 import { isWorkspaceSkin } from '@/lib/skins'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { CommentBusyAction } from '@/composables/useCommentActions'
@@ -136,7 +136,7 @@ const prefs = usePreferencesStore()
           :to="detail.category && detail.category !== 'all' ? { path: '/', query: { category: detail.category } } : '/'"
           :title="`查看「${detail.categoryName}」板块更多主题`"
         >
-          <Badge variant="default" class="text-[11px] px-2 py-0 hover:brightness-110 transition-all cursor-pointer">
+          <Badge variant="default" class="text-[11px] px-2 py-0 hover:brightness-110 transition-[filter] cursor-pointer">
             {{ detail.categoryName }}
           </Badge>
         </RouterLink>

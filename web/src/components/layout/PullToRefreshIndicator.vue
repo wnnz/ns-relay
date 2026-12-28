@@ -26,7 +26,7 @@ const label = computed(() => {
     aria-live="polite"
     :style="panelStyle"
     class="lg:hidden pointer-events-none fixed left-1/2 top-[calc(3.25rem+env(safe-area-inset-top))] md:top-3 z-40"
-    :class="pulling ? '' : 'transition-all duration-200'"
+    :class="pulling ? '' : 'transition-[height,opacity] duration-200'"
   >
     <div
       class="glass-overlay inline-flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-medium text-foreground"

@@ -38,8 +38,8 @@ func (h *notificationHandler) markRead(w http.ResponseWriter, r *http.Request) {
 		IDs  []int64 `json:"ids"`
 		All  bool    `json:"all"`
 	}
-	if err := decodeJSON(r, &req); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	if err := h.ns.MarkNotificationsRead(r.Context(), req.Kind, req.IDs, req.All); err != nil {
@@ -74,8 +74,8 @@ func (h *notificationHandler) sendMessage(w http.ResponseWriter, r *http.Request
 		Content  string `json:"content"`
 		Markdown bool   `json:"markdown"`
 	}
-	if err := decodeJSON(r, &req); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	if err := h.ns.SendDirectMessage(r.Context(), uid, req.Content, req.Markdown); err != nil {

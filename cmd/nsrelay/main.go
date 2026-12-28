@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -30,6 +31,13 @@ import (
 	"github.com/wnnz/ns-relay/internal/webpush"
 )
 
+type runtimeServices struct {
+	deps    api.Dependencies
+	checkin *checkin.Service
+	monitor *monitor.Service
+	updater *updater.Service
+}
+
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
 		os.Exit(runHealthcheck())
@@ -44,13 +52,7 @@ func main() {
 		pauseOnFatalIfDesktop(true)
 		os.Exit(1)
 	}
-
-	if err := sysproxy.InstallDefault(cfg.UpstreamProxy); err != nil {
-		fatalStartup(cfg.AutoLocalMode, "configure proxy: %v", err)
-	}
-	if err := nodeimage.ConfigureProxy(cfg.UpstreamProxy); err != nil {
-		fatalStartup(cfg.AutoLocalMode, "configure image proxy: %v", err)
-	}
+	configureProxies(cfg)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -61,11 +63,29 @@ func main() {
 	}
 	defer store.Close()
 
+	rt := buildRuntime(ctx, cfg, store, stop)
+	var bgWG sync.WaitGroup
+	startBackgroundWorkers(ctx, &bgWG, rt)
+
+	srv, ln := startHTTPServer(ctx, cfg, api.NewRouter(rt.deps))
+	<-ctx.Done()
+	gracefulShutdown(srv, ln, &bgWG, rt.updater)
+}
+
+func configureProxies(cfg config.Config) {
+	if err := sysproxy.InstallDefault(cfg.UpstreamProxy); err != nil {
+		fatalStartup(cfg.AutoLocalMode, "configure proxy: %v", err)
+	}
+	if err := nodeimage.ConfigureProxy(cfg.UpstreamProxy); err != nil {
+		fatalStartup(cfg.AutoLocalMode, "configure image proxy: %v", err)
+	}
+}
+
+func buildRuntime(ctx context.Context, cfg config.Config, store storage.Store, onRestart func()) runtimeServices {
 	cipher, err := crypto.NewCipher(cfg.SecretKey)
 	if err != nil {
 		fatalStartup(cfg.AutoLocalMode, "init cipher: %v", err)
 	}
-
 	vaultSvc := vault.NewService(store, cipher)
 	authSvc := auth.NewService(store)
 
@@ -96,36 +116,50 @@ func main() {
 		WebhookSecret: cfg.UpdateWebhookSecret,
 		Vault:         vaultSvc,
 		Notifier:      notifySvc,
-		OnRestart:     stop,
+		OnRestart:     onRestart,
 	})
 
-	go checkinSvc.Start(ctx)
-	go monitorSvc.Start(ctx)
-	go updaterSvc.Start(ctx)
+	return runtimeServices{
+		checkin: checkinSvc,
+		monitor: monitorSvc,
+		updater: updaterSvc,
+		deps: api.Dependencies{
+			Store:        store,
+			Auth:         authSvc,
+			NodeSeek:     nsClient,
+			NodeImage:    imgClient,
+			Checkin:      checkinSvc,
+			Notify:       notifySvc,
+			WebPush:      webPushSvc,
+			Monitor:      monitorSvc,
+			Updater:      updaterSvc,
+			CookieSecure: cfg.CookieSecure,
+		},
+	}
+}
 
-	router := api.NewRouter(api.Dependencies{
-		Store:        store,
-		Auth:         authSvc,
-		NodeSeek:     nsClient,
-		NodeImage:    imgClient,
-		Checkin:      checkinSvc,
-		Notify:       notifySvc,
-		WebPush:      webPushSvc,
-		Monitor:      monitorSvc,
-		Updater:      updaterSvc,
-		CookieSecure: cfg.CookieSecure,
-	})
+func startBackgroundWorkers(ctx context.Context, wg *sync.WaitGroup, rt runtimeServices) {
+	launch := func(fn func(context.Context)) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			fn(ctx)
+		}()
+	}
+	launch(rt.checkin.Start)
+	launch(rt.monitor.Start)
+	launch(rt.updater.Start)
+}
 
+func startHTTPServer(ctx context.Context, cfg config.Config, handler http.Handler) (*http.Server, net.Listener) {
 	ln, err := net.Listen("tcp", ":"+cfg.Port)
 	if err != nil {
 		fatalStartup(cfg.AutoLocalMode, "端口 :%s 启动失败（可能已被占用，可在同目录 .env 中设置 PORT=18080）: %v", cfg.Port, err)
 	}
-
 	srv := &http.Server{
-		Handler:           router,
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-
 	go func() {
 		localURL := "http://127.0.0.1:" + cfg.Port
 		log.Printf("NSRelay listening on :%s (%s) [storage=%s proxy=%s]", cfg.Port, localURL, cfg.StorageDriver, sysproxy.DescribeActive(cfg.UpstreamProxy))
@@ -136,22 +170,49 @@ func main() {
 			log.Printf("Secret key file: %s", cfg.AutoSecretKeyPath)
 		}
 		if cfg.OpenBrowser {
-			go func() {
-				time.Sleep(350 * time.Millisecond)
-				openLocalBrowser(localURL)
-			}()
+			go openBrowserAfterDelay(ctx, localURL)
 		}
 		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			fatalStartup(cfg.AutoLocalMode, "http server error: %v", err)
 		}
 	}()
+	return srv, ln
+}
 
-	<-ctx.Done()
+func openBrowserAfterDelay(ctx context.Context, localURL string) {
+	timer := time.NewTimer(350 * time.Millisecond)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+	case <-timer.C:
+		openLocalBrowser(localURL)
+	}
+}
+
+func gracefulShutdown(srv *http.Server, _ net.Listener, bgWG *sync.WaitGroup, updaterSvc *updater.Service) {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	_ = srv.Shutdown(shutdownCtx)
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Printf("http server shutdown error: %v", err)
+	}
+	waitWorkers(bgWG, 5*time.Second)
 	relaunchUpdatedBinaryIfDesktop(updaterSvc.PendingRelaunchTarget())
 	log.Println("NSRelay shutdown complete")
+}
+
+func waitWorkers(wg *sync.WaitGroup, timeout time.Duration) {
+	done := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(done)
+	}()
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case <-done:
+	case <-timer.C:
+		log.Printf("background workers did not stop within %s; proceeding with shutdown", timeout)
+	}
 }
 
 func fatalStartup(autoLocal bool, format string, args ...any) {

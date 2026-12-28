@@ -43,13 +43,14 @@ type Service struct {
 	httpClient    *http.Client
 	dlClient      *http.Client
 
-	mu          sync.Mutex
-	latest      *ReleaseInfo
-	checkedAt   time.Time
-	lastErr     string
+	mu             sync.Mutex
+	latest         *ReleaseInfo
+	checkedAt      time.Time
+	lastErr        string
 	applying       bool
 	lastAutoTag    string
 	relaunchTarget string
+	restartTimer   *time.Timer
 }
 
 // NewService creates an updater Service.
@@ -80,6 +81,7 @@ func NewService(opts Options) *Service {
 
 // Start runs periodic release checks until ctx is cancelled.
 func (s *Service) Start(ctx context.Context) {
+	defer s.cancelRestartTimer()
 	initial := time.NewTimer(25 * time.Second)
 	defer initial.Stop()
 	select {
@@ -197,12 +199,16 @@ func (s *Service) handleNewRelease(ctx context.Context, cfg Config, rel ReleaseI
 	if cfg.NotifyNewRelease && s.notifier != nil && cfg.LastNotifiedTag != rel.Tag {
 		title := fmt.Sprintf("NSRelay 发现新版本 %s", rel.Tag)
 		body := fmt.Sprintf("当前版本：%s -> 最新版本：%s", s.currentInfo().Version, rel.Tag)
-		_ = s.notifier.Send(ctx, notify.EventUpdate, title, body, rel.HTMLURL)
+		if err := s.notifier.Send(ctx, notify.EventUpdate, title, body, rel.HTMLURL); err != nil {
+			log.Printf("[updater] notify %s failed: %v", rel.Tag, err)
+		}
 		cfg.LastNotifiedTag = rel.Tag
 		if s.vault != nil {
-			_ = s.vault.SaveJSON(ctx, vault.KeyUpdateConfig, cfg, map[string]any{
+			if err := s.vault.SaveJSON(ctx, vault.KeyUpdateConfig, cfg, map[string]any{
 				"updatedAt": time.Now().UTC().Format(time.RFC3339),
-			})
+			}); err != nil {
+				log.Printf("[updater] save notified tag failed: %v", err)
+			}
 		}
 	}
 
@@ -247,4 +253,13 @@ func (s *Service) PendingRelaunchTarget() string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.relaunchTarget
+}
+
+func (s *Service) cancelRestartTimer() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.restartTimer != nil {
+		s.restartTimer.Stop()
+		s.restartTimer = nil
+	}
 }

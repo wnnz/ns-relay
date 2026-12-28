@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { resolveDisplayImage, toImageProxyUrl } from '@/lib/imageProxy'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/cn'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { HTMLAttributes } from 'vue'
 

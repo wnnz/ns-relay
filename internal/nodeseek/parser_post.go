@@ -27,9 +27,13 @@ func (c *Client) FetchPost(ctx context.Context, postID int64, page int) (PostDet
 	cacheKey := fmt.Sprintf("post:%d:%d", postID, page)
 	v, err := c.cache.Do(cacheKey, 20*time.Second, func() (any, error) {
 		target := fmt.Sprintf("%s/post-%d-%d", c.baseURL, postID, page)
-		body, _, status, err := c.doRequest(ctx, http.MethodGet, target, nil, map[string]string{
-			"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-		}, false)
+		body, _, status, err := c.doRequest(ctx, upstreamRequest{
+			method: http.MethodGet,
+			url:    target,
+			headers: map[string]string{
+				"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+			},
+		})
 		if err != nil {
 			return nil, err
 		}

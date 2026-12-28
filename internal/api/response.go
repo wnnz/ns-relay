@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 
@@ -41,8 +42,17 @@ func writeUpstreamError(w http.ResponseWriter, err error) {
 	writeError(w, http.StatusBadGateway, "UPSTREAM_ERROR", "上游或内部服务请求失败，请稍后重试")
 }
 
-func decodeJSON(r *http.Request, dst any) error {
+func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 	defer r.Body.Close()
-	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 2<<20))
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2<<20))
 	return dec.Decode(dst)
+}
+
+func writeDecodeError(w http.ResponseWriter, err error, fallbackMsg string) {
+	var maxErr *http.MaxBytesError
+	if errors.As(err, &maxErr) {
+		writeError(w, http.StatusRequestEntityTooLarge, "PAYLOAD_TOO_LARGE", "请求体超过大小限制")
+		return
+	}
+	writeError(w, http.StatusBadRequest, "INVALID_JSON", fallbackMsg)
 }

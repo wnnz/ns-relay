@@ -41,9 +41,13 @@ func (c *Client) FetchRSS(ctx context.Context) ([]PostSummary, map[int64]string,
 		contentByID map[int64]string
 	}
 	v, err := c.cache.Do("rss:latest", 45*time.Second, func() (any, error) {
-		body, _, status, err := c.doRequest(ctx, http.MethodGet, c.rssURL, nil, map[string]string{
-			"Accept": "application/rss+xml, application/xml, text/xml, */*",
-		}, false)
+		body, _, status, err := c.doRequest(ctx, upstreamRequest{
+			method: http.MethodGet,
+			url:    c.rssURL,
+			headers: map[string]string{
+				"Accept": "application/rss+xml, application/xml, text/xml, */*",
+			},
+		})
 		if err != nil {
 			return nil, err
 		}

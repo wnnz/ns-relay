@@ -30,6 +30,7 @@ func (s *Store) ListWebPushSubs(ctx context.Context) ([]storage.WebPushSubscript
 		SELECT id, endpoint, p256dh, auth_key, user_agent, created_at
 		FROM webpush_subscriptions
 		ORDER BY id DESC
+		LIMIT 100
 	`)
 	if err != nil {
 		return nil, err

@@ -138,12 +138,15 @@ function enhanceRichBlocks() {
     btn.addEventListener('click', (e) => {
       e.stopPropagation()
       const text = pre.querySelector('code')?.textContent ?? pre.textContent ?? ''
-      void navigator.clipboard?.writeText(text).then(() => {
-        btn.textContent = '已复制'
-        window.setTimeout(() => {
-          btn.textContent = '复制'
-        }, 1600)
-      })
+      void navigator.clipboard
+        ?.writeText(text)
+        .then(() => {
+          btn.textContent = '已复制'
+          window.setTimeout(() => {
+            btn.textContent = '复制'
+          }, 1600)
+        })
+        .catch(() => {})
     })
     pre.appendChild(btn)
   })

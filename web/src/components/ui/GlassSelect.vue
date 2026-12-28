@@ -12,7 +12,7 @@ import {
   SelectViewport,
 } from 'reka-ui'
 import { Check, ChevronDown } from 'lucide-vue-next'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/cn'
 
 export interface GlassSelectOption<V extends string | number = string | number> {
   value: V
@@ -76,7 +76,7 @@ const triggerSizeClass = computed(() => {
       :aria-label="ariaLabel"
       :class="
         cn(
-          'group inline-flex w-full items-center justify-between border border-input/90 bg-background/65 text-foreground shadow-xs backdrop-blur-md transition-all hover:bg-background/85 hover:border-primary/45 focus:outline-none focus:ring-2 focus:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+          'glass-panel group inline-flex w-full items-center justify-between text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 hover:border-primary/45 focus:outline-none focus:ring-2 focus:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
           triggerSizeClass,
           props.class,
         )

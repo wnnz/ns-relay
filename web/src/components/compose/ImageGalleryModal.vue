@@ -54,8 +54,14 @@ function choose(img: HostedImage) {
     toast.push('已插入图片 Markdown', { variant: 'success' })
     return
   }
-  void navigator.clipboard?.writeText(md)
-  toast.push('已复制 Markdown 图片链接', { variant: 'success' })
+  if (!navigator.clipboard) {
+    toast.push('当前环境不支持自动复制', { variant: 'error' })
+    return
+  }
+  void navigator.clipboard
+    .writeText(md)
+    .then(() => toast.push('已复制 Markdown 图片链接', { variant: 'success' }))
+    .catch(() => toast.push('复制失败，请检查剪贴板权限', { variant: 'error' }))
 }
 
 async function remove(id: string) {

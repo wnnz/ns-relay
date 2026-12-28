@@ -3,6 +3,7 @@ package nodeimage
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -99,5 +100,22 @@ func TestListImagesNormalizesNestedLinksAndFilename(t *testing.T) {
 	}
 	if items[1].ID != "GdBoKJ88" || items[1].URL != "https://cdn.nodeimage.com/i/GdBoKJ88.png" {
 		t.Fatalf("unexpected item[1]: %+v", items[1])
+	}
+}
+
+func TestProxiedBlockedIPAllowsFakeIPButBlocksPrivateAndMetadata(t *testing.T) {
+	blocked := []string{"127.0.0.1", "10.0.0.5", "172.16.1.2", "192.168.1.1", "169.254.169.254", "100.64.0.1", "::1"}
+	for _, raw := range blocked {
+		ip := net.ParseIP(raw)
+		if !isProxiedBlockedIP(ip) || !isBlockedIP(ip) {
+			t.Fatalf("expected %s to be blocked in both direct and proxied modes", raw)
+		}
+	}
+	fakeIP := net.ParseIP("198.18.0.1")
+	if isProxiedBlockedIP(fakeIP) {
+		t.Fatal("expected TUN fake-ip 198.18.0.1 to be permitted in proxied mode")
+	}
+	if !isBlockedIP(fakeIP) {
+		t.Fatal("expected 198.18.0.1 to remain blocked in direct mode")
 	}
 }

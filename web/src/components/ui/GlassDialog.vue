@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from 'reka-ui'
 import { X } from 'lucide-vue-next'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/cn'
 import type { HTMLAttributes } from 'vue'
 
 const props = defineProps<{

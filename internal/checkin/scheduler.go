@@ -170,28 +170,32 @@ func (s *Service) tick(ctx context.Context) {
 	res, err := s.execute(ctx, "auto", cfg.Random)
 	if err != nil {
 		log.Printf("auto-checkin failed (%s): %v", today, err)
-		if s.notifier != nil {
-			_ = s.notifier.Send(ctx, "checkin", "NSRelay 每日自动签到失败", err.Error(), s.notifier.PublicBaseURL(ctx)+"/settings")
-		}
+		s.sendNotice(ctx, "NSRelay 每日自动签到失败", err.Error())
 		return
 	}
 	already := strings.Contains(res.Message, "已") || strings.Contains(strings.ToLower(res.Message), "already")
 	if !res.Success && !already {
 		log.Printf("auto-checkin rejected (%s): msg=%s", today, res.Message)
-		if s.notifier != nil {
-			_ = s.notifier.Send(ctx, "checkin", "NSRelay 每日自动签到未成功", res.Message, s.notifier.PublicBaseURL(ctx)+"/settings")
-		}
+		s.sendNotice(ctx, "NSRelay 每日自动签到未成功", res.Message)
 		return
 	}
 	log.Printf("auto-checkin completed (%s): success=%v msg=%s gain=%d", today, res.Success, res.Message, res.Gain)
-	if s.notifier != nil {
-		title := "NSRelay 每日自动签到完成"
-		if res.Gain > 0 {
-			title = "NSRelay 每日自动签到 +" + strconv.Itoa(res.Gain) + " 鸡腿"
-		} else if already {
-			title = "NSRelay 今日已签到"
-		}
-		_ = s.notifier.Send(ctx, "checkin", title, res.Message, s.notifier.PublicBaseURL(ctx)+"/settings")
+	title := "NSRelay 每日自动签到完成"
+	if res.Gain > 0 {
+		title = "NSRelay 每日自动签到 +" + strconv.Itoa(res.Gain) + " 鸡腿"
+	} else if already {
+		title = "NSRelay 今日已签到"
+	}
+	s.sendNotice(ctx, title, res.Message)
+}
+
+func (s *Service) sendNotice(ctx context.Context, title, body string) {
+	if s.notifier == nil {
+		return
+	}
+	link := s.notifier.PublicBaseURL(ctx) + "/settings"
+	if err := s.notifier.Send(ctx, "checkin", title, body, link); err != nil {
+		log.Printf("auto-checkin notify error: %v", err)
 	}
 }
 
@@ -221,8 +225,7 @@ func (s *Service) execute(ctx context.Context, trigger string, random bool) (nod
 		cfg.LastStatus = "error"
 		cfg.LastMessage = msg
 		cfg.LastGain = 0
-		_ = s.repo.SaveAutoCheckinConfig(ctx, cfg)
-		_ = s.repo.AddAutoCheckinLog(ctx, storage.AutoCheckinLog{
+		s.persistCheckinOutcome(ctx, cfg, storage.AutoCheckinLog{
 			RunDate:     today,
 			TriggerType: trigger,
 			Random:      random,
@@ -246,8 +249,7 @@ func (s *Service) execute(ctx context.Context, trigger string, random bool) (nod
 	cfg.LastStatus = status
 	cfg.LastMessage = res.Message
 	cfg.LastGain = res.Gain
-	_ = s.repo.SaveAutoCheckinConfig(ctx, cfg)
-	_ = s.repo.AddAutoCheckinLog(ctx, storage.AutoCheckinLog{
+	s.persistCheckinOutcome(ctx, cfg, storage.AutoCheckinLog{
 		RunDate:     today,
 		TriggerType: trigger,
 		Random:      random,
@@ -256,6 +258,15 @@ func (s *Service) execute(ctx context.Context, trigger string, random bool) (nod
 		Message:     res.Message,
 	})
 	return res, nil
+}
+
+func (s *Service) persistCheckinOutcome(ctx context.Context, cfg storage.AutoCheckinConfig, entry storage.AutoCheckinLog) {
+	if err := s.repo.SaveAutoCheckinConfig(ctx, cfg); err != nil {
+		log.Printf("save auto-checkin config error: %v", err)
+	}
+	if err := s.repo.AddAutoCheckinLog(ctx, entry); err != nil {
+		log.Printf("save auto-checkin log error: %v", err)
+	}
 }
 
 func shouldRunNow(cfg storage.AutoCheckinConfig, now time.Time) bool {

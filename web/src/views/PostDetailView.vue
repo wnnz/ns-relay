@@ -2,7 +2,9 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from '@/components/ui/Button.vue'
+import StateCard from '@/components/ui/StateCard.vue'
 import PostDetailTopBar from '@/components/post/PostDetailTopBar.vue'
+import PostDetailSkeleton from '@/components/post/PostDetailSkeleton.vue'
 import PostThreadHeader from '@/components/post/PostThreadHeader.vue'
 import PostCommentsSection from '@/components/post/PostCommentsSection.vue'
 import ReactionConfirmDialog from '@/components/post/ReactionConfirmDialog.vue'
@@ -12,26 +14,22 @@ import EditCommentModal from '@/components/compose/EditCommentModal.vue'
 import ReadingProgress from '@/components/post/ReadingProgress.vue'
 import UpstreamBanner from '@/components/feed/UpstreamBanner.vue'
 import { usePostDetail } from '@/composables/usePostDetail'
+import { usePostBookmark } from '@/composables/usePostBookmark'
 import { useCommentActions } from '@/composables/useCommentActions'
 import { useFloorJump } from '@/composables/useFloorJump'
 import { usePullRefreshHandler } from '@/composables/usePullToRefresh'
 import { setShellPostTitle } from '@/composables/useShellNav'
 import { useNsAccountStore } from '@/stores/nsAccount'
 import { usePreferencesStore } from '@/stores/preferences'
-import { useToastStore } from '@/stores/toast'
 import { getSkinMeta, isWorkspaceSkin } from '@/lib/skins'
-import { feedApi } from '@/api/feed'
-import { bookmarksCache, postCache } from '@/lib/viewCache'
+import { postCache } from '@/lib/viewCache'
 import type { CommentItem } from '@/types/feed'
-import { ApiRequestError } from '@/types/api'
 
 const route = useRoute()
 const router = useRouter()
 const ns = useNsAccountStore()
 const prefs = usePreferencesStore()
-const toast = useToastStore()
 const { loading, bodyLoading, error, detail, load } = usePostDetail()
-const collecting = ref(false)
 const editModalOpen = ref(false)
 const opOnly = ref(false)
 const composerRef = ref<{
@@ -41,6 +39,8 @@ const composerRef = ref<{
 
 const postId = computed(() => Number(route.params.id))
 const currentPage = computed(() => Math.max(1, Number(route.query.page || 1)))
+const { collecting, toggleBookmark } = usePostBookmark(detail, currentPage)
+
 const {
   confirmTarget,
   editingComment,
@@ -57,6 +57,7 @@ const {
 } = useCommentActions(detail, currentPage, () => {
   void load(postId.value, currentPage.value, { force: true })
 })
+
 const canEdit = computed(() => {
   if (!detail.value || !ns.account.bound || detail.value.source !== 'web') return false
   if (ns.account.uid && detail.value.authorUid) return ns.account.uid === detail.value.authorUid
@@ -123,46 +124,9 @@ function onFloorReply(comment: CommentItem) {
 
 usePullRefreshHandler(() => load(postId.value, currentPage.value, { force: true }))
 
-function onReplySubmitted() {
+function refreshAfterMutation() {
   postCache.invalidatePrefix(`${postId.value}:`)
   void load(postId.value, currentPage.value, { force: true })
-}
-
-function onPostEdited() {
-  postCache.invalidatePrefix(`${postId.value}:`)
-  void load(postId.value, currentPage.value, { force: true })
-}
-
-async function toggleBookmark() {
-  if (!detail.value) return
-  if (!ns.account.bound) {
-    toast.push('请先绑定 NodeSeek Cookie', { description: '收藏操作直接同步至 NodeSeek 官方收藏夹', variant: 'error' })
-    ns.cookieModalOpen = true
-    return
-  }
-  collecting.value = true
-  try {
-    const add = !detail.value.bookmarked
-    const res = await feedApi.collectPost(detail.value.id, {
-      add,
-      syncNs: true,
-      title: detail.value.title,
-      category: detail.value.category,
-      author: detail.value.author,
-      summary: detail.value.title,
-    })
-    detail.value.bookmarked = res.bookmarked
-    postCache.set(`${detail.value.id}:${currentPage.value}`, { ...detail.value })
-    bookmarksCache.clear()
-    toast.push(add ? '已同步至 NodeSeek 官方收藏' : '已从 NodeSeek 官方收藏移除', {
-      variant: 'success',
-    })
-  } catch (err) {
-    const msg = err instanceof ApiRequestError ? err.message : '同步官方收藏失败'
-    toast.push('收藏操作失败', { description: msg, variant: 'error' })
-  } finally {
-    collecting.value = false
-  }
 }
 </script>
 
@@ -180,16 +144,13 @@ async function toggleBookmark() {
       @edit="editModalOpen = true"
     />
 
-    <div v-if="loading && !detail" class="glass-card rounded-2xl p-5 animate-pulse space-y-3">
-      <div class="h-6 w-3/4 rounded-lg bg-muted" />
-      <div class="h-4 w-1/3 rounded-lg bg-muted/80" />
-      <div class="h-32 w-full rounded-2xl bg-muted/60" />
-    </div>
+    <PostDetailSkeleton v-if="loading && !detail" />
 
-    <div v-else-if="error" class="glass-card rounded-2xl p-8 text-center space-y-3">
-      <p class="text-sm text-destructive">{{ error }}</p>
-      <Button size="sm" @click="load(postId, currentPage)">重新加载</Button>
-    </div>
+    <StateCard v-else-if="error" variant="error" :title="error">
+      <template #actions>
+        <Button size="sm" @click="load(postId, currentPage)">重新加载</Button>
+      </template>
+    </StateCard>
 
     <template v-else-if="detail">
       <UpstreamBanner :notice="detail.notice" />
@@ -223,7 +184,7 @@ async function toggleBookmark() {
         ref="composerRef"
         :post-id="detail.id"
         :read-only="detail.isReadOnly"
-        @submitted="onReplySubmitted"
+        @submitted="refreshAfterMutation"
       />
     </template>
 
@@ -231,7 +192,7 @@ async function toggleBookmark() {
       :open="editModalOpen"
       :detail="detail"
       @update:open="editModalOpen = $event"
-      @saved="onPostEdited"
+      @saved="refreshAfterMutation"
     />
 
     <EditCommentModal
@@ -240,7 +201,7 @@ async function toggleBookmark() {
       :page="currentPage"
       :comment="editingComment"
       @update:open="editCommentOpen = $event"
-      @saved="onPostEdited"
+      @saved="refreshAfterMutation"
     />
 
     <ReactionConfirmDialog

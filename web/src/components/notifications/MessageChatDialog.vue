@@ -9,7 +9,7 @@ import MarkdownBody from '@/components/post/MarkdownBody.vue'
 import StickerPickerPopover from '@/components/compose/StickerPickerPopover.vue'
 import { useDirectMessage } from '@/composables/useDirectMessage'
 import { useNsAccountStore } from '@/stores/nsAccount'
-import { formatRelativeTime } from '@/lib/utils'
+import { formatRelativeTime } from '@/lib/time'
 
 const props = defineProps<{
   open: boolean
@@ -145,7 +145,7 @@ function onKeydown(e: KeyboardEvent) {
       </div>
 
       <div class="pt-2.5 border-t border-border/60 space-y-2 shrink-0">
-        <div class="rounded-xl transition-all" :class="isDragging ? 'ring-2 ring-primary' : ''">
+        <div class="rounded-xl transition-shadow" :class="isDragging ? 'ring-2 ring-primary' : ''">
           <Textarea
             ref="areaComp"
             v-model="draft"

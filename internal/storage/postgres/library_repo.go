@@ -8,14 +8,15 @@ import (
 
 func (s *Store) UpsertBookmark(ctx context.Context, item storage.Bookmark) error {
 	_, err := s.pool.Exec(ctx, `
-		INSERT INTO local_bookmarks (post_id, title, category, author, summary, created_at)
-		VALUES ($1, $2, $3, $4, $5, NOW())
+		INSERT INTO local_bookmarks (post_id, title, category, author, summary, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
 		ON CONFLICT (post_id) DO UPDATE SET
 			title = EXCLUDED.title,
 			category = EXCLUDED.category,
 			author = EXCLUDED.author,
 			summary = EXCLUDED.summary,
-			created_at = NOW()
+			created_at = NOW(),
+			updated_at = NOW()
 	`, item.PostID, item.Title, item.Category, item.Author, item.Summary)
 	return err
 }
@@ -34,9 +35,11 @@ func (s *Store) IsBookmarked(ctx context.Context, postID int64) (bool, error) {
 func (s *Store) ListBookmarks(ctx context.Context, limit int) ([]storage.Bookmark, error) {
 	if limit <= 0 {
 		limit = 100
+	} else if limit > 200 {
+		limit = 200
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT post_id, title, category, author, summary, created_at
+		SELECT post_id, title, category, author, summary, created_at, updated_at
 		FROM local_bookmarks
 		ORDER BY created_at DESC
 		LIMIT $1
@@ -49,7 +52,7 @@ func (s *Store) ListBookmarks(ctx context.Context, limit int) ([]storage.Bookmar
 	var items []storage.Bookmark
 	for rows.Next() {
 		var b storage.Bookmark
-		if err := rows.Scan(&b.PostID, &b.Title, &b.Category, &b.Author, &b.Summary, &b.CreatedAt); err != nil {
+		if err := rows.Scan(&b.PostID, &b.Title, &b.Category, &b.Author, &b.Summary, &b.CreatedAt, &b.UpdatedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, b)
@@ -73,6 +76,8 @@ func (s *Store) UpsertHistory(ctx context.Context, item storage.ReadHistoryItem)
 func (s *Store) ListHistory(ctx context.Context, limit int) ([]storage.ReadHistoryItem, error) {
 	if limit <= 0 {
 		limit = 100
+	} else if limit > 200 {
+		limit = 200
 	}
 	rows, err := s.pool.Query(ctx, `
 		SELECT post_id, title, category, last_page, read_at

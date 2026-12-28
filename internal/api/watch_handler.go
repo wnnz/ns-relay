@@ -35,8 +35,8 @@ func (h *watchHandler) createRule(w http.ResponseWriter, r *http.Request) {
 		ExcludeKeywords string `json:"excludeKeywords"`
 		Enabled         *bool  `json:"enabled"`
 	}
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	kw := strings.TrimSpace(body.Keywords)
@@ -51,6 +51,11 @@ func (h *watchHandler) createRule(w http.ResponseWriter, r *http.Request) {
 	enabled := true
 	if body.Enabled != nil {
 		enabled = *body.Enabled
+	}
+	existing, err := h.repo.ListWatchRules(r.Context())
+	if err == nil && len(existing) >= 100 {
+		writeError(w, http.StatusBadRequest, "WATCH_LIMIT_EXCEEDED", "最多支持创建 100 条监控规则")
+		return
 	}
 	rule, err := h.repo.CreateWatchRule(r.Context(), storage.WatchRule{
 		Name:            name,
@@ -79,8 +84,8 @@ func (h *watchHandler) updateRule(w http.ResponseWriter, r *http.Request) {
 		ExcludeKeywords string `json:"excludeKeywords"`
 		Enabled         bool   `json:"enabled"`
 	}
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	kw := strings.TrimSpace(body.Keywords)
@@ -156,8 +161,8 @@ func (h *watchHandler) getOptions(w http.ResponseWriter, r *http.Request) {
 
 func (h *watchHandler) saveOptions(w http.ResponseWriter, r *http.Request) {
 	var body monitor.Options
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	if h.monitor == nil {

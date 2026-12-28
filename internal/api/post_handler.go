@@ -1,6 +1,7 @@
 package api
 
 import (
+	"log"
 	"net/http"
 	"strconv"
 
@@ -36,19 +37,21 @@ func (h *postHandler) detail(w http.ResponseWriter, r *http.Request) {
 	} else if bookmarked, err := h.lib.IsBookmarked(r.Context(), id); err == nil {
 		detail.Bookmarked = bookmarked
 	}
-	_ = h.lib.UpsertHistory(r.Context(), storage.ReadHistoryItem{
+	if err := h.lib.UpsertHistory(r.Context(), storage.ReadHistoryItem{
 		PostID:   detail.ID,
 		Title:    detail.Title,
 		Category: detail.Category,
 		LastPage: detail.Page,
-	})
+	}); err != nil {
+		log.Printf("[api] upsert read history failed (post=%d): %v", detail.ID, err)
+	}
 	writeJSON(w, http.StatusOK, detail)
 }
 
 func (h *postHandler) create(w http.ResponseWriter, r *http.Request) {
 	var body nodeseek.NewPostRequest
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	res, err := h.ns.CreateDiscussion(r.Context(), body)
@@ -66,8 +69,8 @@ func (h *postHandler) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body nodeseek.EditPostRequest
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	res, err := h.ns.EditDiscussion(r.Context(), id, body)
@@ -85,8 +88,8 @@ func (h *postHandler) comment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body nodeseek.NewCommentRequest
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	res, err := h.ns.CreateComment(r.Context(), id, body.Content)
@@ -109,8 +112,8 @@ func (h *postHandler) updateComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body nodeseek.EditCommentRequest
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	res, err := h.ns.EditComment(r.Context(), postID, commentID, body.Content)
@@ -133,8 +136,8 @@ func (h *postHandler) reactComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body nodeseek.CommentReactionRequest
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	res, err := h.ns.ReactComment(r.Context(), postID, commentID, body.Action)
@@ -157,8 +160,8 @@ func (h *postHandler) pinComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body nodeseek.CommentPinRequest
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 	res, err := h.ns.PinComment(r.Context(), postID, commentID, body.Pinned)
@@ -183,8 +186,8 @@ func (h *postHandler) collect(w http.ResponseWriter, r *http.Request) {
 		Author   string `json:"author"`
 		Summary  string `json:"summary"`
 	}
-	if err := decodeJSON(r, &body); err != nil {
-		writeError(w, http.StatusBadRequest, "INVALID_JSON", "请求体格式无效")
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDecodeError(w, err, "请求体格式无效")
 		return
 	}
 
@@ -193,15 +196,19 @@ func (h *postHandler) collect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.Add {
-		_ = h.lib.UpsertBookmark(r.Context(), storage.Bookmark{
+		if err := h.lib.UpsertBookmark(r.Context(), storage.Bookmark{
 			PostID:   id,
 			Title:    body.Title,
 			Category: body.Category,
 			Author:   body.Author,
 			Summary:  body.Summary,
-		})
+		}); err != nil {
+			log.Printf("[api] upsert local bookmark mirror failed (post=%d): %v", id, err)
+		}
 	} else {
-		_ = h.lib.DeleteBookmark(r.Context(), id)
+		if err := h.lib.DeleteBookmark(r.Context(), id); err != nil {
+			log.Printf("[api] delete local bookmark mirror failed (post=%d): %v", id, err)
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"bookmarked": body.Add,

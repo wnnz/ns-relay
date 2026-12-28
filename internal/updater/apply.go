@@ -75,13 +75,16 @@ func (s *Service) detectMode() string {
 }
 
 func (s *Service) applyViaWebhook(ctx context.Context, rel ReleaseInfo) (ApplyResult, error) {
-	payload, _ := json.Marshal(map[string]any{
+	payload, err := json.Marshal(map[string]any{
 		"event":         "nsrelay.update",
 		"targetVersion": rel.Tag,
 		"imageRef":      rel.ImageRef,
 		"releaseUrl":    rel.HTMLURL,
 		"timestamp":     time.Now().UTC().Format(time.RFC3339),
 	})
+	if err != nil {
+		return ApplyResult{}, fmt.Errorf("编码更新 Webhook 载荷失败: %w", err)
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.webhookURL, bytes.NewReader(payload))
 	if err != nil {
 		return ApplyResult{}, errors.New("更新 Webhook 地址格式无效")
@@ -145,14 +148,13 @@ func (s *Service) applyBinary(ctx context.Context, rel ReleaseInfo) (ApplyResult
 
 	s.mu.Lock()
 	s.relaunchTarget = target
-	s.mu.Unlock()
-
 	if s.onRestart != nil {
-		go func() {
-			time.Sleep(1200 * time.Millisecond)
-			s.onRestart()
-		}()
+		if s.restartTimer != nil {
+			s.restartTimer.Stop()
+		}
+		s.restartTimer = time.AfterFunc(1200*time.Millisecond, s.onRestart)
 	}
+	s.mu.Unlock()
 	return ApplyResult{
 		Applied:    true,
 		Mode:       ModeBinary,
